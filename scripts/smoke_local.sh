@@ -17,7 +17,6 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="$REPO/chess_ai/game_engine"
 PYTHON="${PYTHON:-python3}"
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -41,7 +40,7 @@ mkdir -p "$OUT"
 
 # ── A runnable copy of the code, plus a seeded random network ─────────────────
 RUN="$OUT"
-mkdir -p "$RUN/chess_ai/game_engine/model" "$RUN/third_party/BayesElo"
+mkdir -p "$RUN/models" "$RUN/third_party/BayesElo"
 cp -r "$REPO/chessai" "$RUN/"
 cp -r "$REPO/assets" "$RUN/"
 cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
@@ -50,13 +49,13 @@ cd "$RUN"
 import torch
 from chessai.model.cnn import ChessCNN
 torch.manual_seed(0)
-torch.save({"model_state_dict": ChessCNN().state_dict()}, "chess_ai/game_engine/model/best_model.pth")
+torch.save({"model_state_dict": ChessCNN().state_dict()}, "models/best_model.pth")
 PY
-cp chess_ai/game_engine/model/best_model.pth "$OUT/initial.pth"
+cp models/best_model.pth "$OUT/initial.pth"
 
 # ── The shipped settings, then toy sizes ──────────────────────────────────────
 VRAM_MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')
-source "$SRC/hyperparams.env.sh" > /dev/null
+source "$REPO/configs/hyperparams.env.sh" > /dev/null
 export SEED_BASE=0 ITERATIONS=2 MIN_TRAIN_ITERS=1 TRAIN_MIN_ITER=0
 export NUM_WORKERS=2 GAMES_PER_WORKER=2 RESERVED_CORES=0 WORKER_BATCH_SIZE=8
 export CUDA_BATCH_SIZE=16 CUDA_STREAMS=2

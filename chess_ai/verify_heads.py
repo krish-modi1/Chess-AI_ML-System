@@ -10,7 +10,7 @@ Runs three checks against crafted positions (no Stockfish, no training needed):
                    prints the value trajectory.
 
 Usage:
-    python chess_ai/verify_heads.py --model chess_ai/game_engine/model/best_model.pth --sims 200 --moves 20
+    python chess_ai/verify_heads.py --model models/best_model.pth --sims 200 --moves 20
 """
 
 import argparse
@@ -117,7 +117,7 @@ def play_game(model, device, sims, n_moves):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--model', default='chess_ai/game_engine/model/best_model.pth')
+    p.add_argument('--model', default='models/best_model.pth')
     p.add_argument('--sims', type=int, default=200)
     p.add_argument('--moves', type=int, default=20)
     args = p.parse_args()

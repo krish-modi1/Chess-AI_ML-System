@@ -394,8 +394,8 @@ class ChessDataset(Dataset):
         return out
 
 def train_model(data_path="data/self_play",
-                input_model_path="game_engine/model/best_model.pth",
-                output_model_path="game_engine/model/candidate.pth",
+                input_model_path="models/best_model.pth",
+                output_model_path="models/candidate.pth",
                 epochs=1,
                 batch_size=256,
                 lr=0.0001,

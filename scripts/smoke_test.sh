@@ -159,9 +159,9 @@ file_check "chessai/inference/inference_server.py"
 file_check "cpp/src/mcts_engine.cpp"
 file_check "cpp/src/mcts_engine.h"
 file_check "cpp/src/python_bridge.cpp"
-file_check "chess_ai/game_engine/model/best_model.pth"
+file_check "models/best_model.pth"
 file_check "results/metrics.json"
-file_check "chess_ai/game_engine/run_gcp.sh"
+file_check "scripts/run_gcp.sh"
 
 # C++ extension (.so for running Python version)
 PY_TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
@@ -247,7 +247,7 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-model_path = "chess_ai/game_engine/model/best_model.pth"
+model_path = "models/best_model.pth"
 
 raw = None
 def load_raw():
@@ -458,7 +458,7 @@ from chessai.game.chess_env import ChessGame
 from chessai.model.cnn import ChessCNN
 from chessai.search.mcts_worker_cpp import MCTSWorker
 
-raw = torch.load("chess_ai/game_engine/model/best_model.pth", map_location="cpu")
+raw = torch.load("models/best_model.pth", map_location="cpu")
 model = ChessCNN()
 model.load_state_dict(raw["model_state_dict"])
 model.eval()
@@ -907,7 +907,7 @@ header "14. GCP Launch Script" 11
 gcp_check() {
     local description="$1"
     local pattern="$2"
-    if grep -qe "$pattern" "$ROOT_DIR/chess_ai/game_engine/run_gcp.sh"; then
+    if grep -qe "$pattern" "$ROOT_DIR/scripts/run_gcp.sh"; then
         ok "$description"
     else
         fail "$description" "pattern '$pattern' not found in run_gcp.sh"
@@ -919,12 +919,12 @@ gcp_check "run_gcp.sh: builds stockfish"          'stockfish'
 gcp_check "run_gcp.sh: cmake build step"          'cmake'
 gcp_check "run_gcp.sh: make -j build"             'make -j'
 gcp_check "run_gcp.sh: copies .so to chessai" 'cp mcts_engine_cpp'
-src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "chess_ai/game_engine/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
+src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "configs/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
 gcp_check "run_gcp.sh: NUM_WORKERS from nproc"   'NUM_WORKERS'
 gcp_check "run_gcp.sh: runs chessai.pipeline.main" 'chessai.pipeline.main'
 gcp_check "run_gcp.sh: background mode flag"      '\-\-background'
 gcp_check "run_gcp.sh: tees the training log"     'training_log.txt' 
-src_check "hyperparams: exports EVAL_SIMULATIONS" "chess_ai/game_engine/hyperparams.env.sh" 'EVAL_SIMULATIONS' 
+src_check "hyperparams: exports EVAL_SIMULATIONS" "configs/hyperparams.env.sh" 'EVAL_SIMULATIONS' 
 
 # =============================================================================
 # SUMMARY

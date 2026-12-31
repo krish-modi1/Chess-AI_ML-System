@@ -15,9 +15,9 @@ miscalibrated on older data, that is the off-distribution-brittleness signal.
 
 Run from repo root:
     python3 tools/diagnostic_calibration.py \
-        champ=chess_ai/game_engine/model/best_model.pth \
-        cand=chess_ai/game_engine/model/candidate.pth \
-        swa=chess_ai/game_engine/model/swa_model.pth \
+        champ=models/best_model.pth \
+        cand=models/candidate.pth \
+        swa=models/swa_model.pth \
         --data chess_ai/data/self_play --files-per-iter 15 --per-game 12
 """
 import os, glob, argparse, numpy as np, torch

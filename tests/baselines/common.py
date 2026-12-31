@@ -17,10 +17,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
-CHESS_AI = ROOT / "chess_ai"
 GOLDEN = Path(__file__).parent / "golden"
-CHAMPION = CHESS_AI / "game_engine/model/best_model.pth"
-HYPERPARAMS = CHESS_AI / "game_engine/hyperparams.env.sh"
+CHAMPION = ROOT / "models/best_model.pth"
+HYPERPARAMS = ROOT / "configs/hyperparams.env.sh"
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 

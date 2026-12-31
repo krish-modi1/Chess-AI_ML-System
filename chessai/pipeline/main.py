@@ -1439,7 +1439,7 @@ def _champ_sf_score(iteration):
     the gate when the anchor was raised 2300→2500), or when the cache is missing. Measured at the SAME
     game count as the candidate (STOCKFISH_GAMES) so champ and cand are scored identically. Returns
     (win_rate, elo, elo_hi) — elo_hi is BayesElo's CI UPPER bound, the bar a candidate must CLEAR to
-    promote. Cache: model/champ_sf.json."""
+    promote. Cache: models/champ_sf.json."""
     try:
         mtime = os.path.getmtime(BEST_MODEL)
     except OSError:
@@ -1621,7 +1621,7 @@ if __name__ == "__main__":
     # and never enters the training loop. HIGH ≈ 50% → search SATURATED (the ceiling is the value
     # function, not depth; dropping self-play sims 2000→800 costs ~nothing). HIGH ≫ 55% → depth
     # buys real strength (dropping sims sacrifices it). On the box (foreground, NOT --background):
-    #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 bash chess_ai/game_engine/run_aws.sh
+    #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 bash scripts/run_aws.sh
     if os.environ.get("SIMS_DIAGNOSTIC", "0") == "1":
         import math
         hi = int(os.environ.get("SIMS_HIGH", "2000"))

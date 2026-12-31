@@ -39,9 +39,9 @@ run() {  # label  ckpt-path
     | tee "$OUT/${label}.log" | grep -iE "W-D-L|win rate|score|elo|result:" || true
 }
 
-run champ chess_ai/game_engine/model/best_model.pth
-run cand  chess_ai/game_engine/model/candidate.pth
-run swa   chess_ai/game_engine/model/swa_model.pth
+run champ models/best_model.pth
+run cand  models/candidate.pth
+run swa   models/swa_model.pth
 
 echo; echo "=== SUMMARY (score vs SF-$ELO; higher = stronger) ==="
 for l in champ cand swa; do

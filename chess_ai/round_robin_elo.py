@@ -195,8 +195,6 @@ def main():
     models = []
     for tok in args.players.split(","):
         name, path = tok.split(":", 1)
-        if not os.path.isabs(path) and not path.startswith("chess_ai"):
-            path = os.path.join("chess_ai", path)
         models.append(("model", name, path))
 
     pairings = list(itertools.combinations(models, 2)) + [(m, anchor_spec) for m in models]

@@ -24,11 +24,11 @@ import numpy as np
 import torch
 import torch.multiprocessing as mp
 
-HERE = os.path.dirname(os.path.abspath(__file__))      # .../chess_ai/game_engine
 from chessai.inference.inference_server import InferenceServer
 from chessai.model.cnn import ChessCNN
+from chessai.utils.paths import MODEL_DIR
 
-MODEL  = os.path.join(HERE, "model", "best_model.pth")
+MODEL  = os.path.join(MODEL_DIR, "best_model.pth")
 N      = int(os.environ.get("CERT_N", "12"))
 WB     = 8
 CB     = N * WB

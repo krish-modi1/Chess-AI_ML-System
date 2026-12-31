@@ -27,10 +27,8 @@ fi
 # ──────────────────────────────────────────────────────────────────────────────
 # 1. Resolve script directory so this works from any working directory
 # ──────────────────────────────────────────────────────────────────────────────
-CHESS_AI_DIR="$(cd "$(dirname "$0")" && pwd)"   # = chess_ai/game_engine (this script lives here)
-PARENT_DIR="$(dirname "$CHESS_AI_DIR")"          # = chess_ai/ — canonical home of training_log.txt
-ROOT="$(dirname "$PARENT_DIR")"                 # = the repo root
-cd "$CHESS_AI_DIR"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # = the repo root
+cd "$ROOT"
 mkdir -p "$ROOT/logs"
 
 BACKGROUND=false
@@ -40,7 +38,7 @@ done
 
 echo "============================================================"
 echo " Chess AI — GCP Training Setup"
-echo " Directory : $CHESS_AI_DIR"
+echo " Directory : $ROOT"
 echo " Date/Time : $(date)"
 echo "============================================================"
 
@@ -160,7 +158,7 @@ echo "[4/9] Installing Python dependencies ($(python3 --version))..."
 
 # --break-system-packages is REQUIRED on PEP-668 systems (Ubuntu 24.04 / py3.12) but is an UNKNOWN
 # option on older pip (Ubuntu 22.04 / py3.10). Try with the flag, fall back without it.
-REQ="$(dirname "$CHESS_AI_DIR")/requirements.txt"
+REQ="$ROOT/chess_ai/requirements.txt"
 pip3 install -q --break-system-packages -r "$REQ" 2>/dev/null \
   || pip3 install -q -r "$REQ"
 # The chessai package itself, editable: a git pull needs no reinstall.
@@ -174,7 +172,7 @@ echo "  pip install complete."
 echo ""
 echo "[5/9] Checking model checkpoint..."
 
-MODEL_PATH="$CHESS_AI_DIR/model/best_model.pth"
+MODEL_PATH="$ROOT/models/best_model.pth"
 GDRIVE_FILE_ID="${GDRIVE_MODEL_ID:-1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs}"
 
 if [[ -f "$MODEL_PATH" ]]; then
@@ -198,7 +196,6 @@ fi
 echo ""
 echo "[6/9] Building C++ MCTS extension..."
 
-GAME_ENGINE_DIR="$CHESS_AI_DIR"
 PYBIND11_CMAKE_DIR=$(python3 -c "import pybind11; print(pybind11.get_cmake_dir())")
 PYTHON3_EXE=python3
 
@@ -218,7 +215,7 @@ make -j"$(nproc)"
 # Copy the built .so into the chessai package
 cp mcts_engine_cpp*.so "$ROOT/chessai/"
 
-cd "$CHESS_AI_DIR"
+cd "$ROOT"
 echo "  C++ extension built and copied to $ROOT/chessai/"
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -239,7 +236,7 @@ echo ""
 echo "[8/9] Setting hyperparameters based on GPU VRAM (${VRAM_GB} GB)..."
 
 NCPU=$(nproc)
-source "$GAME_ENGINE_DIR/hyperparams.env.sh"
+source "$ROOT/configs/hyperparams.env.sh"
 
 # Optional per-platform override file, sourced AFTER hyperparams so its values WIN over the defaults.
 # run_aws.sh sets EXTRA_ENV to inject AWS/L4 config (eval workers, batch, anchor). No-op on GCP/local.

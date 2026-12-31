@@ -21,6 +21,7 @@ import chess.engine
 from chessai.game.chess_env import ChessGame
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
+from chessai.utils.paths import MODEL_DIR
 
 
 def find_stockfish() -> str:
@@ -75,7 +76,7 @@ def main():
     print(f"Stockfish: {sf_path}")
 
     # ── Load our model ───────────────────────────────────────────────────
-    model_path = os.path.join(os.path.dirname(__file__), "game_engine/model/best_model.pth")
+    model_path = os.path.join(MODEL_DIR, "best_model.pth")
     if not os.path.exists(model_path):
         print(f"ERROR: model not found at {model_path}")
         sys.exit(1)
