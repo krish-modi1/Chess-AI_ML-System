@@ -28,7 +28,7 @@ from game_engine.mcts_worker_cpp import MCTSWorker
 
 
 def move_to_index(uci):
-    """Python port of move_to_index in src/mcts_engine.h (AlphaZero 73x64 = 4672)."""
+    """Python port of move_to_index in cpp/src/mcts_engine.h (AlphaZero 73x64 = 4672)."""
     sf, sr = ord(uci[0]) - 97, ord(uci[1]) - 49
     dfile, drank = ord(uci[2]) - 97, ord(uci[3]) - 49
     src = sf + sr * 8

@@ -29,6 +29,7 @@ fi
 # ──────────────────────────────────────────────────────────────────────────────
 CHESS_AI_DIR="$(cd "$(dirname "$0")" && pwd)"   # = chess_ai/game_engine (this script lives here)
 PARENT_DIR="$(dirname "$CHESS_AI_DIR")"          # = chess_ai/ — canonical home of training_log.txt
+ROOT="$(dirname "$PARENT_DIR")"                 # = the repo root
 cd "$CHESS_AI_DIR"
 mkdir -p logs
 
@@ -162,6 +163,9 @@ echo "[4/9] Installing Python dependencies ($(python3 --version))..."
 REQ="$(dirname "$CHESS_AI_DIR")/requirements.txt"
 pip3 install -q --break-system-packages -r "$REQ" 2>/dev/null \
   || pip3 install -q -r "$REQ"
+# The chessai package itself, editable: a git pull needs no reinstall.
+pip3 install -q --break-system-packages --no-deps -e "$ROOT" 2>/dev/null \
+  || pip3 install -q --no-deps -e "$ROOT"
 echo "  pip install complete."
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -198,7 +202,7 @@ GAME_ENGINE_DIR="$CHESS_AI_DIR"
 PYBIND11_CMAKE_DIR=$(python3 -c "import pybind11; print(pybind11.get_cmake_dir())")
 PYTHON3_EXE=python3
 
-cd "$GAME_ENGINE_DIR"
+cd "$ROOT/cpp"
 rm -rf build
 mkdir build
 cd build
@@ -211,11 +215,11 @@ cmake \
 
 make -j"$(nproc)"
 
-# Copy the built .so back to game_engine/
-cp mcts_engine_cpp*.so "$GAME_ENGINE_DIR/"
+# Copy the built .so into the chessai package
+cp mcts_engine_cpp*.so "$ROOT/chessai/"
 
 cd "$CHESS_AI_DIR"
-echo "  C++ extension built and copied to $GAME_ENGINE_DIR/"
+echo "  C++ extension built and copied to $ROOT/chessai/"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # 6. Verify C++ extension loads
@@ -224,9 +228,7 @@ echo ""
 echo "[7/9] Verifying C++ extension loads..."
 
 python3 - <<'PYCHECK'
-import sys, os
-sys.path.insert(0, os.getcwd())
-import mcts_engine_cpp
+from chessai import mcts_engine_cpp
 print(f"  mcts_engine_cpp loaded OK: {mcts_engine_cpp}")
 PYCHECK
 
@@ -282,7 +284,7 @@ echo "============================================================"
 echo ""
 
 # Run from chess_ai/ so 'game_engine' package is importable.
-# PYTHONPATH also includes chess_ai/game_engine/ so bare 'import mcts_engine_cpp' finds the .so.
+# PYTHONPATH also includes chess_ai/game_engine/ for the modules imported without a package name.
 cd "$PARENT_DIR"
 export PYTHONPATH="$CHESS_AI_DIR${PYTHONPATH:+:$PYTHONPATH}"
 

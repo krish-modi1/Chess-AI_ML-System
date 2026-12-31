@@ -44,13 +44,13 @@ for p in (CHESS_AI / "game_engine", CHESS_AI):
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-import mcts_engine_cpp  # noqa: E402
+from chessai import mcts_engine_cpp  # noqa: E402
 from game_engine import trainer  # noqa: E402
 from game_engine.aux_labels import derive_aux_labels  # noqa: E402
 from game_engine.chess_env import ChessGame  # noqa: E402
 from game_engine.cnn import ChessCNN  # noqa: E402
 from game_engine.mcts_worker_cpp import MCTSWorker  # noqa: E402
-from verify_heads import move_to_index  # noqa: E402  (the Python port of src/mcts_engine.h)
+from verify_heads import move_to_index  # noqa: E402  (the Python port of cpp/src/mcts_engine.h)
 
 torch.set_num_threads(1)
 torch.use_deterministic_algorithms(True)

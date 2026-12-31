@@ -6,7 +6,6 @@ InferenceServer (search) or directly on a model (search_direct).
 
 import numpy as np
 import torch
-import sys
 import os
 import queue
 
@@ -15,9 +14,7 @@ import queue
 # only ever fires on a genuinely dead/hung server. Env-tunable for safety under unusual load.
 _INFERENCE_TIMEOUT_MS = int(os.environ.get("INFERENCE_TIMEOUT_MS", 300000))
 
-sys.path.append(os.getcwd())
-
-import mcts_engine_cpp
+from chessai import mcts_engine_cpp
 
 
 def _chess_game_to_cpp_board(chess_game):

@@ -287,7 +287,7 @@ token.txt
 build/
 build_local/
 Presentation/
-chess_ai/game_engine/mcts_engine_cpp*.so
+chessai/mcts_engine_cpp*.so
 # Built from source by run_gcp.sh on every launch
 chess_ai/BayesElo/bayeselo
 # Default output of eval_elo.py

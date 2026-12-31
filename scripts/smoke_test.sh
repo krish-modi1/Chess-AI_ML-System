@@ -6,11 +6,11 @@
 # extension, MCTS tree reuse, data augmentation, trainer, evaluation,
 # Stockfish, metrics.json, self-play data, source code, and launch scripts.
 #
-# Usage:  bash smoke_test.sh          (from chess_ai/)
-#         PYTHON=/path/to/python bash smoke_test.sh
+# Usage:  bash scripts/smoke_test.sh
+#         PYTHON=/path/to/python bash scripts/smoke_test.sh
 # =============================================================================
 
-CHESS_AI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON="${PYTHON:-python3}"
 
 PASS=0; FAIL=0; WARN=0
@@ -111,7 +111,7 @@ src_check() {
     local description="$1"
     local file="$2"
     local pattern="$3"
-    if grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
+    if grep -q "$pattern" "$ROOT_DIR/$file"; then
         ok "$description"
     else
         fail "$description" "pattern '$pattern' not found in $file"
@@ -122,7 +122,7 @@ src_absent() {
     local description="$1"
     local file="$2"
     local pattern="$3"
-    if ! grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
+    if ! grep -q "$pattern" "$ROOT_DIR/$file"; then
         ok "$description"
     else
         fail "$description" "unwanted pattern '$pattern' found in $file"
@@ -131,7 +131,7 @@ src_absent() {
 
 printf "${BOLD}==============================================\n"
 printf " Chess AI/ML System — Smoke Test\n"
-printf " Dir:    %s\n" "$CHESS_AI_DIR"
+printf " Dir:    %s\n" "$ROOT_DIR"
 printf " Python: %s\n" "$PYTHON"
 printf "==============================================${NC}\n"
 
@@ -142,39 +142,39 @@ header "1. Files & Directories" 15
 
 file_check() {
     local path="$1"
-    if [[ -f "$CHESS_AI_DIR/$path" ]]; then
+    if [[ -f "$ROOT_DIR/$path" ]]; then
         ok "$path"
     else
         fail "$path" "not found"
     fi
 }
 
-file_check "game_engine/main.py"
-file_check "game_engine/chess_env.py"
-file_check "game_engine/cnn.py"
-file_check "game_engine/trainer.py"
-file_check "game_engine/mcts_worker_cpp.py"
-file_check "game_engine/evaluation.py"
-file_check "game_engine/neural_net.py"
-file_check "game_engine/src/mcts_engine.cpp"
-file_check "game_engine/src/mcts_engine.h"
-file_check "game_engine/src/python_bridge.cpp"
-file_check "game_engine/model/best_model.pth"
-file_check "game_engine/model/metrics.json"
-file_check "game_engine/run_gcp.sh"
+file_check "chess_ai/game_engine/main.py"
+file_check "chess_ai/game_engine/chess_env.py"
+file_check "chess_ai/game_engine/cnn.py"
+file_check "chess_ai/game_engine/trainer.py"
+file_check "chess_ai/game_engine/mcts_worker_cpp.py"
+file_check "chess_ai/game_engine/evaluation.py"
+file_check "chess_ai/game_engine/neural_net.py"
+file_check "cpp/src/mcts_engine.cpp"
+file_check "cpp/src/mcts_engine.h"
+file_check "cpp/src/python_bridge.cpp"
+file_check "chess_ai/game_engine/model/best_model.pth"
+file_check "chess_ai/game_engine/model/metrics.json"
+file_check "chess_ai/game_engine/run_gcp.sh"
 
 # C++ extension (.so for running Python version)
 PY_TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
-SO_PATH="$CHESS_AI_DIR/game_engine/mcts_engine_cpp.${PY_TAG}"*".so"
+SO_PATH="$ROOT_DIR/chessai/mcts_engine_cpp.${PY_TAG}"*".so"
 if ls $SO_PATH &>/dev/null; then
     ok "C++ extension (.so for $PY_TAG)"
 else
-    fail "C++ extension (.so for $PY_TAG)" "no mcts_engine_cpp.${PY_TAG}*.so in game_engine/"
+    fail "C++ extension (.so for $PY_TAG)" "no mcts_engine_cpp.${PY_TAG}*.so in chessai/"
 fi
 
 # Data directory (warn only — fresh run has no data yet)
-if [[ -d "$CHESS_AI_DIR/data/self_play" ]]; then
-    iter_count=$(find "$CHESS_AI_DIR/data/self_play" -maxdepth 1 -name "iter_*" -type d | wc -l)
+if [[ -d "$ROOT_DIR/chess_ai/data/self_play" ]]; then
+    iter_count=$(find "$ROOT_DIR/chess_ai/data/self_play" -maxdepth 1 -name "iter_*" -type d | wc -l)
     ok "data/self_play/ ($iter_count iteration dirs)"
 else
     warn "data/self_play/ does not exist" "expected for a fresh run before any self-play"
@@ -185,7 +185,7 @@ fi
 # =============================================================================
 header "2. Python Environment" 8
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys
 
 def check(name, fn):
@@ -230,10 +230,10 @@ parse "$out"
 # =============================================================================
 header "3. Model Weights" 16
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import torch, sys
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -249,7 +249,7 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-model_path = "game_engine/model/best_model.pth"
+model_path = "chess_ai/game_engine/model/best_model.pth"
 
 raw = None
 def load_raw():
@@ -336,10 +336,10 @@ parse "$out"
 # =============================================================================
 header "4. Chess Environment" 14
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, numpy as np
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -412,10 +412,10 @@ parse "$out"
 # =============================================================================
 header "5. C++ Extension (mcts_engine_cpp)" 6
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -424,7 +424,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-import mcts_engine_cpp
+from chessai import mcts_engine_cpp
 
 engine = None
 def make_engine():
@@ -452,10 +452,10 @@ parse "$out"
 # =============================================================================
 header "6. MCTS Worker & Tree Reuse" 11
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, torch
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -468,7 +468,7 @@ from game_engine.chess_env import ChessGame
 from game_engine.cnn import ChessCNN
 from game_engine.mcts_worker_cpp import MCTSWorker
 
-raw = torch.load("game_engine/model/best_model.pth", map_location="cpu")
+raw = torch.load("chess_ai/game_engine/model/best_model.pth", map_location="cpu")
 model = ChessCNN()
 model.load_state_dict(raw["model_state_dict"])
 model.eval()
@@ -521,10 +521,10 @@ parse "$out"
 # =============================================================================
 header "7. Data Augmentation" 6
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, torch
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -580,10 +580,10 @@ parse "$out"
 # =============================================================================
 header "8. Trainer" 8
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -660,23 +660,23 @@ header "9. Evaluation" 7
 # StockfishEvaluator) was deleted in favour of the server-routed workers in main.py. This section
 # used to import those dead names: the import raised, the heredoc died, and its 7 checks silently
 # VANISHED from the count instead of failing. Grep the code that actually runs instead.
-src_check "main.py: arena worker resets the tree per game"  "game_engine/main.py" 'cand.reset_cache(); champ.reset_cache()'
-src_check "main.py: arena worker advances both trees"       "game_engine/main.py" 'cand.advance_root(mv); champ.advance_root(mv)'
-src_check "main.py: SF eval worker resets the tree"         "game_engine/main.py" 'worker.reset_cache()'
-src_check "main.py: SF eval worker advances the tree"       "game_engine/main.py" 'worker.advance_root(mv)'
-src_check "main.py: eval workers guard illegal pushes"      "game_engine/main.py" 'if not game.push(mv):'
-src_check "evaluation.py: MetricsLogger writes atomically"  "game_engine/evaluation.py" 'os.replace(tmp, metrics_file)'
-src_check "evaluation.py: uses 'model_elo' metrics key"     "game_engine/evaluation.py" '"model_elo"' 
+src_check "main.py: arena worker resets the tree per game"  "chess_ai/game_engine/main.py" 'cand.reset_cache(); champ.reset_cache()'
+src_check "main.py: arena worker advances both trees"       "chess_ai/game_engine/main.py" 'cand.advance_root(mv); champ.advance_root(mv)'
+src_check "main.py: SF eval worker resets the tree"         "chess_ai/game_engine/main.py" 'worker.reset_cache()'
+src_check "main.py: SF eval worker advances the tree"       "chess_ai/game_engine/main.py" 'worker.advance_root(mv)'
+src_check "main.py: eval workers guard illegal pushes"      "chess_ai/game_engine/main.py" 'if not game.push(mv):'
+src_check "evaluation.py: MetricsLogger writes atomically"  "chess_ai/game_engine/evaluation.py" 'os.replace(tmp, metrics_file)'
+src_check "evaluation.py: uses 'model_elo' metrics key"     "chess_ai/game_engine/evaluation.py" '"model_elo"' 
 
 # =============================================================================
 # 10. STOCKFISH
 # =============================================================================
 header "10. Stockfish" 2
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os
-sys.path.insert(0, "game_engine")
-sys.path.insert(0, ".")
+sys.path.insert(0, "chess_ai/game_engine")
+sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -717,7 +717,7 @@ parse "$out"
 # =============================================================================
 header "11. metrics.json" 14
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import json, math, sys
 
 def check(name, fn):
@@ -727,7 +727,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-metrics_path = "game_engine/model/metrics.json"
+metrics_path = "chess_ai/game_engine/model/metrics.json"
 
 data = None
 def load_metrics():
@@ -788,7 +788,7 @@ parse "$out"
 # =============================================================================
 header "12. Self-Play Data" 10
 
-out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
+out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os, glob, numpy as np
 
 def check(name, fn):
@@ -805,7 +805,7 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-data_dir = "data/self_play"
+data_dir = "chess_ai/data/self_play"
 
 warn_check("data/self_play/ exists",
     lambda: None if os.path.isdir(data_dir)
@@ -878,42 +878,42 @@ parse "$out"
 header "13. Source Code Integrity" 20
 
 # main.py: env var overrides
-src_check "main.py: NUM_WORKERS uses os.environ.get"      "game_engine/main.py" 'os.environ.get.*NUM_WORKERS'
-src_check "main.py: STOCKFISH_PATH uses os.environ.get"   "game_engine/main.py" 'os.environ.get.*STOCKFISH_PATH'
-src_check "main.py: CUDA_BATCH_SIZE uses os.environ.get"  "game_engine/main.py" 'os.environ.get.*CUDA_BATCH_SIZE'
-src_check "main.py: ITERATIONS uses os.environ.get"       "game_engine/main.py" 'os.environ.get.*ITERATIONS'
+src_check "main.py: NUM_WORKERS uses os.environ.get"      "chess_ai/game_engine/main.py" 'os.environ.get.*NUM_WORKERS'
+src_check "main.py: STOCKFISH_PATH uses os.environ.get"   "chess_ai/game_engine/main.py" 'os.environ.get.*STOCKFISH_PATH'
+src_check "main.py: CUDA_BATCH_SIZE uses os.environ.get"  "chess_ai/game_engine/main.py" 'os.environ.get.*CUDA_BATCH_SIZE'
+src_check "main.py: ITERATIONS uses os.environ.get"       "chess_ai/game_engine/main.py" 'os.environ.get.*ITERATIONS'
 
 # main.py: dynamic CPU affinity (not hardcoded 44)
-src_check  "main.py: uses sched_getaffinity for dynamic CPU count" "game_engine/main.py" 'sched_getaffinity'
-src_absent "main.py: no hardcoded % 44 CPU affinity"               "game_engine/main.py" '% 44'
+src_check  "main.py: uses sched_getaffinity for dynamic CPU count" "chess_ai/game_engine/main.py" 'sched_getaffinity'
+src_absent "main.py: no hardcoded % 44 CPU affinity"               "chess_ai/game_engine/main.py" '% 44'
 
 # main.py: tree reuse hooks
-src_check "main.py: calls worker.advance_root"    "game_engine/main.py" 'worker\.advance_root'
-src_check "main.py: calls worker.reset_cache"     "game_engine/main.py" 'worker\.reset_cache'
+src_check "main.py: calls worker.advance_root"    "chess_ai/game_engine/main.py" 'worker\.advance_root'
+src_check "main.py: calls worker.reset_cache"     "chess_ai/game_engine/main.py" 'worker\.reset_cache'
 
 # main.py: ELO metrics bug fix (model_elo not elo)
-src_check  "evaluation.py: writes the 'model_elo' key"     "game_engine/evaluation.py" '"model_elo"' 
-src_absent "main.py: no bare 'elo' key lookup"              "game_engine/main.py" 'entry\.get("elo")'
+src_check  "evaluation.py: writes the 'model_elo' key"     "chess_ai/game_engine/evaluation.py" '"model_elo"' 
+src_absent "main.py: no bare 'elo' key lookup"              "chess_ai/game_engine/main.py" 'entry\.get("elo")'
 
 # main.py: passes total_iterations to train_model
-src_check "main.py: passes total_iterations to train_model" "game_engine/main.py" 'total_iterations='
+src_check "main.py: passes total_iterations to train_model" "chess_ai/game_engine/main.py" 'total_iterations='
 
 # evaluation.py: tree reuse
-src_check "main.py: no zeros-fallback on inference timeout" "game_engine/mcts_worker_cpp.py" 'raises on timeout' 
-src_check "trainer.py: candidate.pth saved atomically"     "game_engine/trainer.py" 'os.replace(output_model_path' 
+src_check "main.py: no zeros-fallback on inference timeout" "chess_ai/game_engine/mcts_worker_cpp.py" 'raises on timeout' 
+src_check "trainer.py: candidate.pth saved atomically"     "chess_ai/game_engine/trainer.py" 'os.replace(output_model_path' 
 
 # trainer.py: LR scheduler
-src_check  "trainer.py: uses CosineAnnealingLR"      "game_engine/trainer.py" 'CosineAnnealingLR'
-src_absent "trainer.py: no ExponentialLR"            "game_engine/trainer.py" 'ExponentialLR'
-src_check  "trainer.py: saves scheduler_state_dict"  "game_engine/trainer.py" 'scheduler_state_dict'
-src_check  "trainer.py: AMP uses torch.amp.autocast" "game_engine/trainer.py" 'torch\.amp\.autocast'
+src_check  "trainer.py: uses CosineAnnealingLR"      "chess_ai/game_engine/trainer.py" 'CosineAnnealingLR'
+src_absent "trainer.py: no ExponentialLR"            "chess_ai/game_engine/trainer.py" 'ExponentialLR'
+src_check  "trainer.py: saves scheduler_state_dict"  "chess_ai/game_engine/trainer.py" 'scheduler_state_dict'
+src_check  "trainer.py: AMP uses torch.amp.autocast" "chess_ai/game_engine/trainer.py" 'torch\.amp\.autocast'
 
 # chess_env.py: 120-plane encoding
-src_check "chess_env.py: to_tensor accepts history param" "game_engine/chess_env.py" 'def to_tensor.*history'
-src_check "chess_env.py: 120 planes defined"              "game_engine/chess_env.py" '120'
+src_check "chess_env.py: to_tensor accepts history param" "chess_ai/game_engine/chess_env.py" 'def to_tensor.*history'
+src_check "chess_env.py: 120 planes defined"              "chess_ai/game_engine/chess_env.py" '120'
 
 # cnn.py: 120 input channels
-src_check "cnn.py: input_channels = 120" "game_engine/cnn.py" 'input_channels = 120'
+src_check "cnn.py: input_channels = 120" "chess_ai/game_engine/cnn.py" 'input_channels = 120'
 
 # =============================================================================
 # 14. GCP LAUNCH SCRIPT
@@ -923,7 +923,7 @@ header "14. GCP Launch Script" 11
 gcp_check() {
     local description="$1"
     local pattern="$2"
-    if grep -qe "$pattern" "$CHESS_AI_DIR/game_engine/run_gcp.sh"; then
+    if grep -qe "$pattern" "$ROOT_DIR/chess_ai/game_engine/run_gcp.sh"; then
         ok "$description"
     else
         fail "$description" "pattern '$pattern' not found in run_gcp.sh"
@@ -934,13 +934,13 @@ gcp_check "run_gcp.sh: GPU VRAM detection"       'VRAM_GB'
 gcp_check "run_gcp.sh: builds stockfish"          'stockfish'
 gcp_check "run_gcp.sh: cmake build step"          'cmake'
 gcp_check "run_gcp.sh: make -j build"             'make -j'
-gcp_check "run_gcp.sh: copies .so to game_engine" 'cp mcts_engine_cpp'
-src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "game_engine/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
+gcp_check "run_gcp.sh: copies .so to chessai" 'cp mcts_engine_cpp'
+src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "chess_ai/game_engine/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
 gcp_check "run_gcp.sh: NUM_WORKERS from nproc"   'NUM_WORKERS'
 gcp_check "run_gcp.sh: runs game_engine.main"     'game_engine.main'
 gcp_check "run_gcp.sh: background mode flag"      '\-\-background'
 gcp_check "run_gcp.sh: tees the training log"     'training_log.txt' 
-src_check "hyperparams: exports EVAL_SIMULATIONS" "game_engine/hyperparams.env.sh" 'EVAL_SIMULATIONS' 
+src_check "hyperparams: exports EVAL_SIMULATIONS" "chess_ai/game_engine/hyperparams.env.sh" 'EVAL_SIMULATIONS' 
 
 # =============================================================================
 # SUMMARY

@@ -42,15 +42,15 @@ else()
     target_link_options(mcts_engine_cpp PRIVATE -static-libstdc++ -static-libgcc)
 endif()
 
-# Auto-copy .so to game_engine/ after every build so it's immediately importable
+# Auto-copy .so to chessai/ after every build so it's immediately importable
 add_custom_command(TARGET mcts_engine_cpp POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy
         $<TARGET_FILE:mcts_engine_cpp>
-        ${CMAKE_SOURCE_DIR}/$<TARGET_FILE_NAME:mcts_engine_cpp>
+        ${CMAKE_SOURCE_DIR}/../chessai/$<TARGET_FILE_NAME:mcts_engine_cpp>
 )
 
 # Installation
-install(TARGETS mcts_engine_cpp LIBRARY DESTINATION game_engine)
+install(TARGETS mcts_engine_cpp LIBRARY DESTINATION chessai)
 
 message(STATUS "MCTS C++ Engine Build Configuration:")
 message(STATUS "  Build Type: ${CMAKE_BUILD_TYPE}")

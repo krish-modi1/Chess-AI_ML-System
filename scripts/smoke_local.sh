@@ -28,9 +28,9 @@ export STOCKFISH_PATH="${STOCKFISH_PATH:-$(command -v stockfish || echo /usr/gam
 [[ -x "$STOCKFISH_PATH" ]] || die "Stockfish not found (set STOCKFISH_PATH)"
 [[ -x "$REPO/chess_ai/BayesElo/bayeselo" ]] || die "chess_ai/BayesElo/bayeselo is not built"
 TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
-SO=$(ls "$SRC"/mcts_engine_cpp."$TAG"*.so 2>/dev/null | head -1) || true
-[[ -n "$SO" ]] || die "no C++ engine built for $TAG in $SRC"
-STALE=$(find "$SRC/src" -type f -newer "$SO")
+SO=$(ls "$REPO"/chessai/mcts_engine_cpp."$TAG"*.so 2>/dev/null | head -1) || true
+[[ -n "$SO" ]] || die "no C++ engine built for $TAG in $REPO/chessai"
+STALE=$(find "$REPO/cpp/src" -type f -newer "$SO")
 [[ -z "$STALE" ]] || die "the C++ engine is older than its source; rebuild it: $STALE"
 
 OUT="${1:-$(mktemp -d /tmp/chessai_smoke.XXXXXX)}"
@@ -42,7 +42,8 @@ mkdir -p "$OUT"
 # ── A runnable copy of the code, plus a seeded random network ─────────────────
 RUN="$OUT/chess_ai"
 mkdir -p "$RUN/game_engine/model" "$RUN/BayesElo"
-cp "$SRC"/*.py "$SRC/openings_suite.txt" "$SO" "$RUN/game_engine/"
+cp -r "$REPO/chessai" "$RUN/"
+cp "$SRC"/*.py "$SRC/openings_suite.txt" "$RUN/game_engine/"
 cp "$REPO/chess_ai/BayesElo/bayeselo" "$RUN/BayesElo/"
 cd "$RUN"
 "$PYTHON" - <<'PY'
@@ -69,7 +70,7 @@ export ITERATION_TIMEOUT=900 SERVER_DEADLOCK_TIMEOUT=300
 
 echo "Running 2 toy iterations in $OUT (log: chess_ai/training_log.txt)"
 STATUS=0
-timeout 1800 "$PYTHON" game_engine/main.py > "$OUT/stdout.txt" 2>&1 || STATUS=$?
+timeout 1800 "$PYTHON" -m game_engine.main > "$OUT/stdout.txt" 2>&1 || STATUS=$?
 
 # ── Summary. main.py survives several failures (probes, Stockfish), so check the outputs too. ──
 "$PYTHON" - "$STATUS" "$OUT" <<'PY'

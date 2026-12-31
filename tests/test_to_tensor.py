@@ -1,7 +1,7 @@
 """The C++ encoder (search) must agree with the Python encoder (saved training data)."""
 import chess
 import common
-import mcts_engine_cpp
+from chessai import mcts_engine_cpp
 import numpy as np
 import pytest
 from game_engine.chess_env import ChessGame

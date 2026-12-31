@@ -28,7 +28,6 @@ import torch.multiprocessing as mp
 HERE = os.path.dirname(os.path.abspath(__file__))      # .../chess_ai/game_engine
 CHESS_AI = os.path.dirname(HERE)                        # .../chess_ai
 sys.path.insert(0, CHESS_AI)                            # for `from game_engine...`
-sys.path.insert(0, HERE)                               # for bare `import mcts_engine_cpp` (the .so)
 from game_engine.neural_net import InferenceServer
 from game_engine.cnn import ChessCNN
 

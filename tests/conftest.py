@@ -30,7 +30,7 @@ def pytest_runtest_setup(item):
 
 def pytest_report_header():
     built = Path(common.mcts_engine_cpp.__file__)
-    stale = [p.name for p in (common.CHESS_AI / "game_engine/src").glob("*") if p.stat().st_mtime > built.stat().st_mtime]
+    stale = [p.name for p in (common.ROOT / "cpp/src").glob("*") if p.stat().st_mtime > built.stat().st_mtime]
     note = f"  WARNING: older than {', '.join(sorted(stale))}; rebuild it" if stale else ""
     return f"C++ engine: {built.relative_to(common.ROOT)}{note}"
 

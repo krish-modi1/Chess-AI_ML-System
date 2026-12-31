@@ -1,5 +1,5 @@
 """C++ move generation against known node counts from the starting position."""
-import mcts_engine_cpp
+from chessai import mcts_engine_cpp
 import pytest
 
 
