@@ -23,7 +23,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 # ── Preconditions ─────────────────────────────────────────────────────────────
 "$PYTHON" -c "import torch, sys; sys.exit(not torch.cuda.is_available())" \
-  || die "no CUDA GPU: the inference server (neural_net.py) cannot run on CPU"
+  || die "no CUDA GPU: the inference server (inference_server.py) cannot run on CPU"
 export STOCKFISH_PATH="${STOCKFISH_PATH:-$(command -v stockfish || echo /usr/games/stockfish)}"
 [[ -x "$STOCKFISH_PATH" ]] || die "Stockfish not found (set STOCKFISH_PATH)"
 [[ -x "$REPO/chess_ai/BayesElo/bayeselo" ]] || die "chess_ai/BayesElo/bayeselo is not built"

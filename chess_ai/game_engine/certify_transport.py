@@ -28,7 +28,7 @@ import torch.multiprocessing as mp
 HERE = os.path.dirname(os.path.abspath(__file__))      # .../chess_ai/game_engine
 CHESS_AI = os.path.dirname(HERE)                        # .../chess_ai
 sys.path.insert(0, CHESS_AI)                            # for `from game_engine...`
-from game_engine.neural_net import InferenceServer
+from chessai.inference.inference_server import InferenceServer
 from chessai.model.cnn import ChessCNN
 
 MODEL  = os.path.join(HERE, "model", "best_model.pth")

@@ -50,7 +50,7 @@ timeout_handler = TimeoutHandler(timeout_seconds=int(os.environ.get("ITERATION_T
 # Ensure project root is in path
 sys.path.append(os.getcwd())
 
-from game_engine.neural_net import InferenceServer
+from chessai.inference.inference_server import InferenceServer
 from game_engine.mcts_worker_cpp import MCTSWorker
 from chessai.game.chess_env import ChessGame
 from game_engine.trainer import train_model
