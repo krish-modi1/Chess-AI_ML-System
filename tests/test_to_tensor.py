@@ -4,7 +4,7 @@ import common
 from chessai import mcts_engine_cpp
 import numpy as np
 import pytest
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 
 
 def boards(moves):

@@ -21,7 +21,7 @@ import torch
 import chess
 import chess.engine
 
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 from game_engine.mcts_worker_cpp import MCTSWorker
 from game_engine.cnn import ChessCNN
 

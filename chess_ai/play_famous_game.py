@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "game_engine"))
 import torch
 import chess
 
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 from game_engine.mcts_worker_cpp import MCTSWorker
 from game_engine.cnn import ChessCNN
 

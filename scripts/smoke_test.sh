@@ -150,7 +150,7 @@ file_check() {
 }
 
 file_check "chess_ai/game_engine/main.py"
-file_check "chess_ai/game_engine/chess_env.py"
+file_check "chessai/game/chess_env.py"
 file_check "chess_ai/game_engine/cnn.py"
 file_check "chess_ai/game_engine/trainer.py"
 file_check "chess_ai/game_engine/mcts_worker_cpp.py"
@@ -287,7 +287,7 @@ for prefix in expected_prefixes:
 
 # Load into model and run forward pass
 from game_engine.cnn import ChessCNN
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 
 model = None
 def load_model():
@@ -348,7 +348,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 import chess
 
 game = ChessGame()
@@ -464,7 +464,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 from game_engine.cnn import ChessCNN
 from game_engine.mcts_worker_cpp import MCTSWorker
 
@@ -909,8 +909,8 @@ src_check  "trainer.py: saves scheduler_state_dict"  "chess_ai/game_engine/train
 src_check  "trainer.py: AMP uses torch.amp.autocast" "chess_ai/game_engine/trainer.py" 'torch\.amp\.autocast'
 
 # chess_env.py: 120-plane encoding
-src_check "chess_env.py: to_tensor accepts history param" "chess_ai/game_engine/chess_env.py" 'def to_tensor.*history'
-src_check "chess_env.py: 120 planes defined"              "chess_ai/game_engine/chess_env.py" '120'
+src_check "chess_env.py: to_tensor accepts history param" "chessai/game/chess_env.py" 'def to_tensor.*history'
+src_check "chess_env.py: 120 planes defined"              "chessai/game/chess_env.py" '120'
 
 # cnn.py: 120 input channels
 src_check "cnn.py: input_channels = 120" "chess_ai/game_engine/cnn.py" 'input_channels = 120'

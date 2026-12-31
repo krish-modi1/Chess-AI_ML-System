@@ -124,7 +124,7 @@ assert m.OPENING_BOOK == lines, "main.OPENING_BOOK != suite file (real load mism
 assert m.ARENA_OPENINGS is m.OPENING_BOOK, "ARENA_OPENINGS not aliased to OPENING_BOOK"
 print(f"[6] main.py imports; real OPENING_BOOK={len(m.OPENING_BOOK)} == suite, ARENA_OPENINGS aliased ✓")
 
-from game_engine.chess_env import ChessGame
+from chessai.game.chess_env import ChessGame
 for line in m.OPENING_BOOK:                       # replay through the REAL game object, loop idiom
     g = ChessGame()
     for u in line.split():

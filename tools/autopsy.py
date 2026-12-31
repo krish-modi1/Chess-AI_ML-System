@@ -72,7 +72,7 @@ def decode_board(state):
 
 def check_game(path):
     """All checks on one file. Returns failures and known issues as {check: count}, plus game statistics."""
-    from verify_heads import move_to_index
+    from chessai.game.move_encoding import move_to_index
     from aux_labels import derive_aux_labels
     fails, known, stats = collections.Counter(), collections.Counter(), {}
 
@@ -206,7 +206,7 @@ def check_flip(path):
     from unittest import mock
     import torch
     from game_engine import trainer
-    from verify_heads import move_to_index
+    from chessai.game.move_encoding import move_to_index
     with np.load(path) as d:
         n = len(d["states"])
         states, policies = d["states"], d["policies"].astype(np.float16).astype(np.float32)

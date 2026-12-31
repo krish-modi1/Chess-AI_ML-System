@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 from aux_labels import derive_aux_labels
 from game_engine import trainer
-from game_engine.chess_env import ChessGame
-from verify_heads import move_to_index
+from chessai.game.chess_env import ChessGame
+from chessai.game.move_encoding import move_to_index
 
 sys.path.append(str(common.ROOT / "tools"))
 import autopsy  # noqa: E402
