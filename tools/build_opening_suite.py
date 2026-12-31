@@ -1,7 +1,7 @@
 """Build a unified, validated opening suite (UCI move-lines) for BOTH the arena gate and the 5%
 self-play seed. A2 = a broad community book of real-game openings; a curated list guarantees the
 major families. Both are Stockfish-filtered to a playable "slight-edge" band, deduped by resulting
-FEN, and family-balanced. Output: openings_suite.txt.
+FEN, and family-balanced. Output: assets/openings_suite.txt.
 
 Run from repo root:  python3 tools/build_opening_suite.py
 Every emitted line is GUARANTEED legal + replayable + non-terminal (validation gate), so the committed
@@ -11,7 +11,7 @@ import os, io, collections, urllib.request, zipfile
 import chess, chess.engine, chess.pgn
 
 ROOT      = "/home/krish/Chess-AI_ML-System"
-OUT       = f"{ROOT}/chess_ai/game_engine/openings_suite.txt"
+OUT       = f"{ROOT}/assets/openings_suite.txt"
 SF        = "/usr/games/stockfish"
 
 TARGET_PLY   = 8          # opening depth in plies (4 moves/side) — matches the old book's depth range

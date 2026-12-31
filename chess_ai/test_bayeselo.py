@@ -16,7 +16,7 @@ SF_ELO = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
 
 pgn = sys.argv[1] if len(sys.argv) > 1 else None
 if not pgn:
-    cands = sorted(glob.glob(os.path.join(ROOT, "chess_ai/game_engine/evaluation/pgn/*.pgn")))
+    cands = sorted(glob.glob(os.path.join(ROOT, "results/pgn/*.pgn")))
     pgn = cands[-1] if cands else None
 
 print("=" * 60)

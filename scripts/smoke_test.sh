@@ -160,7 +160,7 @@ file_check "cpp/src/mcts_engine.cpp"
 file_check "cpp/src/mcts_engine.h"
 file_check "cpp/src/python_bridge.cpp"
 file_check "chess_ai/game_engine/model/best_model.pth"
-file_check "chess_ai/game_engine/model/metrics.json"
+file_check "results/metrics.json"
 file_check "chess_ai/game_engine/run_gcp.sh"
 
 # C++ extension (.so for running Python version)
@@ -711,7 +711,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-metrics_path = "chess_ai/game_engine/model/metrics.json"
+metrics_path = "results/metrics.json"
 
 data = None
 def load_metrics():

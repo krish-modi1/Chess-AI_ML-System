@@ -7,7 +7,7 @@ import re, sys, subprocess, collections
 import chess
 
 ROOT  = "/home/krish/Chess-AI_ML-System"
-SUITE = f"{ROOT}/chess_ai/game_engine/openings_suite.txt"
+SUITE = f"{ROOT}/assets/openings_suite.txt"
 MAIN  = f"{ROOT}/chessai/pipeline/main.py"
 
 def load(path):

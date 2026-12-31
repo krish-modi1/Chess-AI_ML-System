@@ -31,7 +31,7 @@ CHESS_AI_DIR="$(cd "$(dirname "$0")" && pwd)"   # = chess_ai/game_engine (this s
 PARENT_DIR="$(dirname "$CHESS_AI_DIR")"          # = chess_ai/ — canonical home of training_log.txt
 ROOT="$(dirname "$PARENT_DIR")"                 # = the repo root
 cd "$CHESS_AI_DIR"
-mkdir -p logs
+mkdir -p "$ROOT/logs"
 
 BACKGROUND=false
 for arg in "$@"; do
@@ -268,7 +268,7 @@ echo "  SIMULATIONS      : $SIMULATIONS"
 echo "  GAMES_PER_WORKER : $GAMES_PER_WORKER"
 echo "  ITERATIONS       : $ITERATIONS"
 echo "  STOCKFISH_PATH   : $STOCKFISH_PATH"
-echo "  Log file         : $PARENT_DIR/training_log.txt"
+echo "  Log file         : $ROOT/logs/training_log.txt"
 echo "  EVAL_SIMULATIONS : $EVAL_SIMULATIONS"
 echo "  STOCKFISH_GAMES  : $STOCKFISH_GAMES"
 echo "  CUDA_TIMEOUT     : ${CUDA_TIMEOUT_INFERENCE}s"
@@ -287,14 +287,14 @@ cd "$ROOT"
 
 if $BACKGROUND; then
   echo "  Running in background (nohup). PID will be written to logs/training.pid"
-  # main.py's Logger writes ALL stdout to $PARENT_DIR/training_log.txt (chess_ai/). Send the
+  # main.py's Logger writes ALL stdout to logs/training_log.txt. Send the
   # process stdout to /dev/null (Logger already handles it) and append only stderr (segfaults /
-  # C++) to that SAME file → exactly one log, no duplicate under game_engine/.
-  nohup python3 -m chessai.pipeline.main >/dev/null 2>> "$PARENT_DIR/training_log.txt" &
+  # C++) to that SAME file → exactly one log.
+  nohup python3 -m chessai.pipeline.main >/dev/null 2>> "$ROOT/logs/training_log.txt" &
   TRAIN_PID=$!
-  echo "$TRAIN_PID" > "$CHESS_AI_DIR/logs/training.pid"
+  echo "$TRAIN_PID" > "$ROOT/logs/training.pid"
   echo "  Training started with PID $TRAIN_PID"
-  echo "  Follow logs: tail -f $PARENT_DIR/training_log.txt"
+  echo "  Follow logs: tail -f $ROOT/logs/training_log.txt"
 else
   python3 -m chessai.pipeline.main
 fi

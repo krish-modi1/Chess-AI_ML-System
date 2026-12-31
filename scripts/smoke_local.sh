@@ -43,7 +43,7 @@ mkdir -p "$OUT"
 RUN="$OUT"
 mkdir -p "$RUN/chess_ai/game_engine/model" "$RUN/third_party/BayesElo"
 cp -r "$REPO/chessai" "$RUN/"
-cp "$SRC/openings_suite.txt" "$RUN/chess_ai/game_engine/"
+cp -r "$REPO/assets" "$RUN/"
 cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
 cd "$RUN"
 "$PYTHON" - <<'PY'
@@ -66,7 +66,7 @@ export EVAL_WORKERS=2 GAMES_PER_EVAL_WORKER=1 EVAL_SIMULATIONS=16 EVAL_MAX_MOVES
 export STOCKFISH_WORKERS=2 STOCKFISH_GAMES=4 STOCKFISH_ELO=1320 STOCKFISH_EVERY_ITER=1
 export ITERATION_TIMEOUT=900 SERVER_DEADLOCK_TIMEOUT=300
 
-echo "Running 2 toy iterations in $OUT (log: chess_ai/training_log.txt)"
+echo "Running 2 toy iterations in $OUT (log: logs/training_log.txt)"
 STATUS=0
 timeout 1800 "$PYTHON" -m chessai.pipeline.main > "$OUT/stdout.txt" 2>&1 || STATUS=$?
 
@@ -88,9 +88,9 @@ def load(path, default):
 iterations = int(os.environ["ITERATIONS"])
 games = int(os.environ["NUM_WORKERS"]) * int(os.environ["GAMES_PER_WORKER"])
 gate = os.environ.get("STOCKFISH_GATE", "0") == "1"
-log = open("chess_ai/training_log.txt", encoding="utf-8").read() if os.path.exists("chess_ai/training_log.txt") else ""
+log = open("logs/training_log.txt", encoding="utf-8").read() if os.path.exists("logs/training_log.txt") else ""
 state = load("chess_ai/data/self_play/run_state.json", {})
-metrics = {m["iteration"]: m for m in load("chess_ai/game_engine/model/metrics.json", [])}
+metrics = {m["iteration"]: m for m in load("results/metrics.json", [])}
 
 need((state.get("iteration"), state.get("phase")) == (iterations, "eval"), f"stopped at {state or 'no completed phase'}")
 print(f"\n{'=' * 60}\nSmoke loop summary\n{'=' * 60}")
@@ -108,7 +108,7 @@ for it in range(1, iterations + 1):
     need(all(v is not None and math.isfinite(v) for v in losses.values()), f"iteration {it}: missing or non-finite loss")
     print("  training:  ", ", ".join(f"{k} {v}" if v is None else f"{k} {v:.4f}" for k, v in losses.items()))
     need("search_kl" in m and "value_acc_cand" in m, f"iteration {it}: a probe produced no markers")
-    pgns = glob.glob(f"chess_ai/game_engine/evaluation/pgn/iter_{it}_*.pgn")
+    pgns = glob.glob(f"results/pgn/iter_{it}_*.pgn")
     played = sum(open(p).read().count("[Result ") for p in pgns)
     if gate:
         need(m.get("sf_gate_cand_wr") is not None, f"iteration {it}: Stockfish gate has no candidate score")

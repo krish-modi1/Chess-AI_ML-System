@@ -4,7 +4,7 @@
 Each model runs on a SHARED GPU InferenceServer (2 copies max on the GPU at a time); 92 CPU
 workers route their MCTS leaves to the server via SHM — so worker count is cheap (no per-process
 model copies → no OOM). Plays every model-vs-model pair AND every model-vs-A_low pair, both
-colors, emits PGN, then one multi-player BayesElo pinned to A_low = 1320 (anchors.json).
+colors, emits PGN, then one multi-player BayesElo pinned to A_low = 1320 (assets/anchors.json).
 
 Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, and the anchors.
 
@@ -177,7 +177,7 @@ def _bayeselo_ladder(pgn_path, bayeselo_bin, anchor_name, anchor_elo, cwd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--players", required=True, help="comma list name:path (models)")
-    ap.add_argument("--anchors-json", default="chess_ai/anchors.json")
+    ap.add_argument("--anchors-json", default="assets/anchors.json")
     ap.add_argument("--stockfish", default=os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish"))
     ap.add_argument("--bayeselo", default=os.path.join(ROOT, "third_party", "BayesElo", "bayeselo"))
     ap.add_argument("--games", type=int, default=184)

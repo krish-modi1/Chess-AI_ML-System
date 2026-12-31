@@ -28,7 +28,7 @@ ap.add_argument("--max-moves", type=int, default=120)
 # and anchors.json is the FROZEN scale pin — every Elo ever rated is relative to it. Defaulting
 # --out there meant one re-run silently destroyed the pin AND broke the ladder. Write the sweep
 # somewhere harmless; transcribe by hand into anchors.json only on a deliberate re-anchor.
-ap.add_argument("--out", default="chess_ai/anchors.sweep.json")
+ap.add_argument("--out", default="assets/anchors.sweep.json")
 args = ap.parse_args()
 
 SF = args.stockfish

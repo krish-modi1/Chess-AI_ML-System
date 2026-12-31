@@ -1,6 +1,6 @@
 """plot_metrics.py — training telemetry plotting suite.
 
-Reads game_engine/model/metrics.json and renders a paper-grade view of the
+Reads results/metrics.json and renders a paper-grade view of the
 self-play RL run, following the plotting conventions used in the AlphaZero /
 KataGo / RLHF literature:
 
@@ -35,10 +35,10 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.ticker import MultipleLocator
 
-# Paths anchored to this file so it works from repo root or chess_ai/.
-HERE = os.path.dirname(os.path.abspath(__file__))
-METRICS_FILE = os.path.join(HERE, "game_engine", "model", "metrics.json")
-OUTPUT_DIR = os.path.join(HERE, "game_engine", "evaluation", "plots")
+# Paths anchored to this file so it works from any directory.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+METRICS_FILE = os.path.join(ROOT, "results", "metrics.json")
+OUTPUT_DIR = os.path.join(ROOT, "results", "plots")
 # Promotion gate is ERA-AWARE: metrics.json has no per-iter "promoted" field, so the plot infers a
 # promotion from win_rate >= gate. The gate changed 0.55 → 0.50 at iter 89 (Session 12 — unfreeze the
 # frozen self-play generator; KataGo's 100/200 gate). Using a single constant would retroactively mark

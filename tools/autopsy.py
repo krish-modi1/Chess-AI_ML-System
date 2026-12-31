@@ -387,11 +387,11 @@ def main():
     if not match:
         parser.error("the directory must be named iter_N")
     iteration = int(match.group(1))
-    engine = os.path.join(os.path.dirname(iter_dir), "../../game_engine")
-    metrics_path = args.metrics or os.path.join(engine, "model/metrics.json")
+    results = os.path.join(os.path.dirname(iter_dir), "../../../results")
+    metrics_path = args.metrics or os.path.join(results, "metrics.json")
     metrics = json.load(open(metrics_path)) if os.path.exists(metrics_path) else []
     pgns = args.pgn if args.pgn is not None else sorted(
-        glob.glob(os.path.join(engine, f"evaluation/pgn/iter_{iteration}_*.pgn")))
+        glob.glob(os.path.join(results, f"pgn/iter_{iteration}_*.pgn")))
     files = sorted(glob.glob(os.path.join(iter_dir, "*.npz")))
     if not files:
         print(f"No .npz files in {iter_dir}", file=sys.stderr)

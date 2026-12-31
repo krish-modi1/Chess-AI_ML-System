@@ -71,6 +71,7 @@ class GracefulKiller:
 class Logger(object):
     def __init__(self):
         self.terminal = sys.stdout
+        os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
         self.log = open(LOG_FILE, "a", buffering=1, encoding='utf-8')
     def write(self, message):
         try:
@@ -563,7 +564,7 @@ TEMP_MOVES = int(os.environ.get("TEMP_MOVES", 16))
 SELFPLAY_TEMPERATURE = float(os.environ.get("SELFPLAY_TEMPERATURE", "1.0"))
 
 # Forced opening book (self-play): games start from one of the sound, structurally-distinct openings
-# in openings_suite.txt, picked by global game id. Breaks
+# in assets/openings_suite.txt, picked by global game id. Breaks
 # the ~98%-g1f3 self-play collapse — temperature can't diversify a peaked policy, so we seed the
 # opening externally and let the model play NATURALLY from each diverse start. Book plies are
 # searched and recorded like any other position. All lines validated legal. USE_OPENING_BOOK=0 → off.
@@ -637,7 +638,7 @@ STOCKFISH_ELO = int(os.environ.get("STOCKFISH_ELO", 1320))
 # BayesElo. 1200 s/game keeps the same shape but with headroom for the slow tail.
 SF_EVAL_DEADLINE_PER_GAME = int(os.environ.get("SF_EVAL_DEADLINE_PER_GAME", 1200))
 # Stockfish move budget: fixed NODES (reproducible across machines/versions) when >0, else the
-# legacy wall-time (0.1s, CPU-dependent). Set to the A_low anchor (anchors.json: 100000) so the
+# legacy wall-time (0.1s, CPU-dependent). Set to the A_low anchor (assets/anchors.json: 100000) so the
 # loop's per-iter Elo lands on the SAME scale as the round-robin ladder. UCI_Elo limiting still
 # applies on top (skill cap), so this just fixes the search budget reproducibly.
 STOCKFISH_NODES = int(os.environ.get("STOCKFISH_NODES", "0"))
