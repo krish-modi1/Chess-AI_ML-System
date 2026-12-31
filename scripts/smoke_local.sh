@@ -88,14 +88,14 @@ iterations = int(os.environ["ITERATIONS"])
 games = int(os.environ["NUM_WORKERS"]) * int(os.environ["GAMES_PER_WORKER"])
 gate = os.environ.get("STOCKFISH_GATE", "0") == "1"
 log = open("logs/training_log.txt", encoding="utf-8").read() if os.path.exists("logs/training_log.txt") else ""
-state = load("chess_ai/data/self_play/run_state.json", {})
+state = load("data/self_play/run_state.json", {})
 metrics = {m["iteration"]: m for m in load("results/metrics.json", [])}
 
 need((state.get("iteration"), state.get("phase")) == (iterations, "eval"), f"stopped at {state or 'no completed phase'}")
 print(f"\n{'=' * 60}\nSmoke loop summary\n{'=' * 60}")
 print(f"Iterations completed: {len(re.findall(r'✅ ITERATION [0-9]+ COMPLETE', log))} of {iterations}")
 for it in range(1, iterations + 1):
-    files = glob.glob(f"chess_ai/data/self_play/iter_{it}/*.npz")
+    files = glob.glob(f"data/self_play/iter_{it}/*.npz")
     positions = sum(len(np.load(f)["values"]) for f in files)
     need(len(files) == games, f"iteration {it}: {len(files)} of {games} self-play games saved")
     print(f"\nIteration {it}\n  self-play:  {len(files)} games, {positions} positions")

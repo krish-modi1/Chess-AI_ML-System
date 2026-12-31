@@ -173,8 +173,8 @@ else
 fi
 
 # Data directory (warn only — fresh run has no data yet)
-if [[ -d "$ROOT_DIR/chess_ai/data/self_play" ]]; then
-    iter_count=$(find "$ROOT_DIR/chess_ai/data/self_play" -maxdepth 1 -name "iter_*" -type d | wc -l)
+if [[ -d "$ROOT_DIR/data/self_play" ]]; then
+    iter_count=$(find "$ROOT_DIR/data/self_play" -maxdepth 1 -name "iter_*" -type d | wc -l)
     ok "data/self_play/ ($iter_count iteration dirs)"
 else
     warn "data/self_play/ does not exist" "expected for a fresh run before any self-play"
@@ -789,7 +789,7 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-data_dir = "chess_ai/data/self_play"
+data_dir = "data/self_play"
 
 warn_check("data/self_play/ exists",
     lambda: None if os.path.isdir(data_dir)

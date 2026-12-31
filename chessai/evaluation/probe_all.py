@@ -8,7 +8,7 @@ Run from the REPO ROOT, models given as label=path:
         pretrained=models/pretrained.pth \
         champ=models/best_model.pth \
         cand=models/candidate.pth \
-        --data chess_ai/data/self_play
+        --data data/self_play
 
 Value rows (per model): mean|v|, |v|>=0.5/0.9, acc, P(win|win)/P(draw|draw)/P(loss|loss).
 Policy pairs: top1-agree + KL(A‖B) over legal moves (k>=2).
@@ -65,7 +65,7 @@ def sample_all(data_dir, games_per_iter, per_game):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="+", help="label=path entries (e.g. champ=models/best_model.pth)")
-    ap.add_argument("--data", default="chess_ai/data/self_play")
+    ap.add_argument("--data", default="data/self_play")
     ap.add_argument("--games-per-iter", type=int, default=10**9, help="cap files per iter (default: all)")
     ap.add_argument("--per-game", type=int, default=10)
     ap.add_argument("--policy-sample", type=int, default=8000, help="positions used for the pairwise policy diff")

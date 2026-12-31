@@ -17,7 +17,7 @@ Usage (from repo root):
 import sys, glob, os, re
 import numpy as np
 
-DATA = "chess_ai/data/self_play"
+DATA = "data/self_play"
 
 
 def iter_dirs(arg):

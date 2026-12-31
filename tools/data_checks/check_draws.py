@@ -19,7 +19,7 @@ import sys, glob, os, hashlib, re
 from collections import defaultdict
 import numpy as np
 
-DATA = "chess_ai/data/self_play"
+DATA = "data/self_play"
 
 
 def pick_dirs(arg):

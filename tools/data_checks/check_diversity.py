@@ -13,7 +13,7 @@ import sys, glob, os, hashlib, math
 from collections import Counter
 import numpy as np
 
-DATA = "chess_ai/data/self_play"
+DATA = "data/self_play"
 
 
 def pick_dir(arg):

@@ -7,7 +7,7 @@ MCTS is AlphaZero's policy-improvement operator — the loop only learns if the 
 the search isn't adding anything → bumping SIMULATIONS is the lever. If they differ a lot but
 candidates still don't improve, the bottleneck is distillation (training), not search.
 
-Run from chess_ai/:
+Run from the repo root:
     python3 -m chessai.evaluation.search_probe                 # best_model on latest iter data
     python3 -m chessai.evaluation.search_probe --iter 7 --games 200
     python3 -m chessai.evaluation.search_probe --model models/candidate.pth

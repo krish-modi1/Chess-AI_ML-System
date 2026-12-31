@@ -18,7 +18,7 @@ Run from repo root:
         champ=models/best_model.pth \
         cand=models/candidate.pth \
         swa=models/swa_model.pth \
-        --data chess_ai/data/self_play --files-per-iter 15 --per-game 12
+        --data data/self_play --files-per-iter 15 --per-game 12
 """
 import os, glob, argparse, numpy as np, torch
 
@@ -117,7 +117,7 @@ def policy_match(label, pol, P, sample_n=8000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="+")
-    ap.add_argument("--data", default="chess_ai/data/self_play")
+    ap.add_argument("--data", default="data/self_play")
     ap.add_argument("--files-per-iter", type=int, default=15)
     ap.add_argument("--per-game", type=int, default=12)
     a = ap.parse_args()
