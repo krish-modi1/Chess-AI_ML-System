@@ -1,6 +1,6 @@
 """plot_metrics.py — training telemetry plotting suite.
 
-Reads results/metrics.json and renders a paper-grade view of the
+Reads METRICS_FILE (results/metrics.json) and renders a paper-grade view of the
 self-play RL run, following the plotting conventions used in the AlphaZero /
 KataGo / RLHF literature:
 
@@ -17,8 +17,8 @@ The arena is no longer a gate (the Stockfish-anchored promotion gate replaced it
 STOCKFISH_GATE in chessai/config.py), so arena win-rate / reward-KL panels were removed: Elo vs Stockfish
 is the sole progress metric, alongside the training and offline-probe panels.
 
-Outputs a master dashboard.png plus standalone high-DPI transparent panels.
-Run from any directory (paths resolve relative to this file):
+Outputs a master dashboard.png plus standalone high-DPI transparent panels to PLOT_DIR (results/plots).
+Run from any directory:
     python tools/diagnostics/plot_metrics.py
 """
 
@@ -35,10 +35,8 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.ticker import MultipleLocator
 
-# Paths anchored to this file so it works from any directory.
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-METRICS_FILE = os.path.join(ROOT, "results", "metrics.json")
-OUTPUT_DIR = os.path.join(ROOT, "results", "plots")
+from chessai.utils.paths import METRICS_FILE, PLOT_DIR
+
 # Promotion gate is ERA-AWARE: metrics.json has no per-iter "promoted" field, so the plot infers a
 # promotion from win_rate >= gate. The gate changed 0.55 → 0.50 at iter 89 (Session 12 — unfreeze the
 # frozen self-play generator; KataGo's 100/200 gate). Using a single constant would retroactively mark
@@ -394,7 +392,7 @@ def build_dashboard(H):
     fig.suptitle(title, fontsize=17, fontweight="bold", y=0.985)
     fig.text(0.99, 0.005, f"generated {datetime.now():%Y-%m-%d %H:%M}",
              ha="right", fontsize=8, color="#94a3b8")
-    out = os.path.join(OUTPUT_DIR, "dashboard.png")
+    out = os.path.join(PLOT_DIR, "dashboard.png")
     fig.savefig(out, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"  dashboard      → {out}")
@@ -403,7 +401,7 @@ def build_dashboard(H):
 def save_panel(name, drawfn, H, figsize=(10, 6.8)):
     fig, ax = plt.subplots(figsize=figsize, dpi=DPI)
     drawfn(ax, H)
-    out = os.path.join(OUTPUT_DIR, name)
+    out = os.path.join(PLOT_DIR, name)
     fig.savefig(out, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"  {name:<22} → {out}")
@@ -415,7 +413,7 @@ def main():
     if not history:
         print("Metrics file is empty.")
         return
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    os.makedirs(PLOT_DIR, exist_ok=True)
     # Prepend the pretrained base as iteration 0 so every panel includes it
     # wherever a comparable stat exists (Elo, accuracy, KL-anchor).
     if history[0].get("iteration") != 0:

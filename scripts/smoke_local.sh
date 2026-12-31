@@ -5,9 +5,8 @@
 # Two iterations of self-play → training → evaluation in a few minutes. Needs a
 # CUDA GPU: InferenceServer creates torch.cuda streams unconditionally.
 #
-# main.py writes to folders next to the chessai package (chessai/utils/paths.py),
-# so this copies the code to a directory outside the repo and runs
-# it there. Nothing in the repo is written.
+# Everything it writes goes to the output directory, laid out like the repo
+# (chessai/utils/paths.py). Nothing in the repo is written.
 #
 # Usage:  scripts/smoke_local.sh [output_dir]     (default: a new directory in /tmp)
 #         STOCKFISH_GATE=1 scripts/smoke_local.sh   use the live run's promotion gate
@@ -38,32 +37,36 @@ OUT="$(realpath -m "$OUT")"
 mkdir -p "$OUT"
 [[ -z "$(ls -A "$OUT")" ]] || die "output directory is not empty: $OUT"
 
-# ── A runnable copy of the code, plus a seeded random network ─────────────────
-RUN="$OUT"
-mkdir -p "$RUN/models" "$RUN/third_party/BayesElo"
-cp -r "$REPO/chessai" "$RUN/"
-cp -r "$REPO/assets" "$REPO/configs" "$RUN/"
-cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
-cd "$RUN"
-"$PYTHON" - <<'PY'
-import torch
-from chessai.model.cnn import ChessCNN
-torch.manual_seed(0)
-torch.save({"model_state_dict": ChessCNN().state_dict()}, "models/best_model.pth")
-PY
-cp models/best_model.pth "$OUT/initial.pth"
-
-# ── The recipe, then toy sizes ────────────────────────────────────────────────
+# ── The recipe, then toy sizes, with every output in $OUT ─────────────────────
 set -a
 source "$REPO/configs/base.env"
 source "$REPO/configs/smoke.env"
+DATA_DIR="$OUT/data/self_play"
+MODEL_DIR="$OUT/models"
+LOG_DIR="$OUT/logs"
+METRICS_FILE="$OUT/results/metrics.json"
+PGN_DIR="$OUT/results/pgn"
+PLOT_DIR="$OUT/results/plots"
 set +a
 
-echo "Running 2 toy iterations in $OUT (log: logs/training_log.txt)"
+# ── Start from a seeded random network ────────────────────────────────────────
+cd "$REPO"
+mkdir -p "$MODEL_DIR"
+"$PYTHON" - <<'PY'
+import torch
+from chessai.model.cnn import ChessCNN
+from chessai.utils.paths import BEST_MODEL
+torch.manual_seed(0)
+torch.save({"model_state_dict": ChessCNN().state_dict()}, BEST_MODEL)
+PY
+cp "$MODEL_DIR/best_model.pth" "$OUT/initial.pth"
+
+echo "Running 2 toy iterations in $OUT (log: $LOG_DIR/training_log.txt)"
 STATUS=0
 timeout 1800 "$PYTHON" -m chessai.pipeline.main > "$OUT/stdout.txt" 2>&1 || STATUS=$?
 
 # ── Summary. main.py survives several failures (probes, Stockfish), so check the outputs too. ──
+cd "$OUT"
 "$PYTHON" - "$STATUS" "$OUT" <<'PY'
 import glob, json, math, os, re, sys
 import numpy as np

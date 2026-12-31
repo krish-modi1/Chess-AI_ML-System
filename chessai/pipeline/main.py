@@ -31,7 +31,7 @@ from chessai.pipeline.metrics_logger import MetricsLogger
 from chessai.pipeline.run_state import _PHASES, load_resume_point, save_phase
 from chessai.selfplay.phase import run_self_play_phase
 from chessai.training.phase import run_training_phase
-from chessai.utils.paths import BEST_MODEL, MODEL_DIR
+from chessai.utils.paths import BEST_MODEL, DATA_DIR, MODEL_DIR
 from chessai.utils.process import GracefulKiller, TimeoutHandler, cleanup_memory, setup_child_logging
 
 
@@ -133,6 +133,7 @@ def main():
     print("=" * 60)
     print("STARTING RUN")
     print(f"Resuming from Iteration: {start_iter} (phase {start_phase}: {_PHASES[start_phase-1]})")
+    print(f"Data: {DATA_DIR} | Models: {MODEL_DIR}")
     print(f"Workers: {NUM_WORKERS} | Sims: {SIMULATIONS} | Batch: {WORKER_BATCH_SIZE}")
     print("=" * 60)
     losses = (float(saved.get("p_loss") or 0.0), float(saved.get("v_loss") or 0.0), saved.get("train_metrics") or {})

@@ -1,4 +1,4 @@
-"""Settings of the training pipeline: the only place that reads them.
+"""Settings of the training pipeline. Folders are in chessai/utils/paths.py.
 
 configs/base.env holds the recipe and is loaded here, so a run without any launcher uses it too. An environment
 variable of the same name wins. The launchers export configs/vast.env or configs/smoke.env that way. Settings
