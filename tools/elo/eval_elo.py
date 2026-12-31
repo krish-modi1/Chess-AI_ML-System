@@ -172,7 +172,7 @@ def main():
         os.environ.setdefault('CUDA_BATCH_SIZE', str(max(64, args.workers * args.batch)))
         os.environ.setdefault('CUDA_TIMEOUT_INFERENCE', '0.02')
         mp.set_start_method('spawn', force=True)
-        from chessai.pipeline.main import run_stockfish_eval_gpu
+        from chessai.evaluation.stockfish_match import run_stockfish_eval_gpu
         print(f'  Shared-server eval: 1 GPU model + {args.workers} CPU workers (batched)')
         res = run_stockfish_eval_gpu(model_path=args.model, num_games=args.games,
                                      stockfish_path=args.stockfish, sims=args.sims, sf_elo=args.elo,

@@ -15,7 +15,7 @@ import autopsy
 
 @pytest.fixture
 def game():
-    """Fool's mate, saved the way main.py does it. Black mates on the last stored row."""
+    """Fool's mate, saved the way self-play does it. Black mates on the last stored row."""
     board, hist, states, policies = ChessGame(), collections.deque(maxlen=7), [], []
     for uci in "f2f3 e7e5 g2g4 d8h4".split():
         states.append(board.to_tensor(list(hist)))

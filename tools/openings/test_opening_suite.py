@@ -8,7 +8,7 @@ import chess
 
 ROOT  = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SUITE = f"{ROOT}/assets/openings_suite.txt"
-MAIN  = f"{ROOT}/chessai/pipeline/main.py"
+MAIN  = [f"{ROOT}/chessai/game/openings.py", f"{ROOT}/chessai/evaluation/arena.py"]
 
 def load(path):
     with open(path) as f:
@@ -80,7 +80,7 @@ assert not imbalanced, f"color imbalance at opening idx {imbalanced[:5]} (openin
 print("[3] every opening is a fair color pair ✓")
 
 # ── 4. main.py compiles; loader logic returns the file; fallback on missing file ──────────────
-subprocess.run([sys.executable, "-m", "py_compile", MAIN], check=True)
+subprocess.run([sys.executable, "-m", "py_compile", *MAIN], check=True)
 print("[4] main.py compiles ✓")
 # Replicate the loader logic exactly (avoid importing main.py = torch/C++ init) and assert behaviour.
 def _load(path, fallback):
@@ -94,7 +94,7 @@ FB = ["e2e4 e7e5", "d2d4 d7d5"]
 assert _load(SUITE, FB) == lines, "loader didn't return the suite file lines"
 assert _load(f"{SUITE}.nope", FB) == FB, "loader didn't fall back on missing file"
 # Confirm the source still HAS the fallback list + the suite/arena wiring + dropped the random opening.
-src = open(MAIN).read()
+src = "".join(open(p).read() for p in MAIN)
 assert "_FALLBACK_OPENING_BOOK = [" in src, "fallback list missing from main.py"
 assert "OPENING_BOOK = _load_opening_suite()" in src and "ARENA_OPENINGS = OPENING_BOOK" in src
 assert "random.choice(legal)" not in src, "old random opening still present in main.py"
@@ -116,7 +116,7 @@ print("[5] every line consumes via the self-play book idiom (split→push) ✓")
 # every opening through the REAL ChessGame (the exact object + idiom the arena/self-play loops use) —
 # not python-chess. Closes the gap between "format looks right" and "the production code accepts it".
 import importlib
-m = importlib.import_module("chessai.pipeline.main")
+m = importlib.import_module("chessai.game.openings")
 assert m.OPENING_BOOK == lines, "main.OPENING_BOOK != suite file (real load mismatch)"
 assert m.ARENA_OPENINGS is m.OPENING_BOOK, "ARENA_OPENINGS not aliased to OPENING_BOOK"
 print(f"[6] main.py imports; real OPENING_BOOK={len(m.OPENING_BOOK)} == suite, ARENA_OPENINGS aliased ✓")

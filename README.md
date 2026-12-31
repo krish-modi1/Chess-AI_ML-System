@@ -85,10 +85,12 @@ chessai/            Python package (pip install -e .)
 ├── model/          # Neural network
 ├── inference/      # GPU inference server
 ├── search/         # Python driver for the C++ MCTS
-├── training/       # Training loop, auxiliary labels
-├── evaluation/     # BayesElo, per-iteration probes
-├── pipeline/       # main.py: training orchestration; metrics logging
-└── utils/          # Paths
+├── selfplay/       # Self-play workers and stage
+├── training/       # Trainer, auxiliary labels, training stage
+├── evaluation/     # Stockfish and arena matches, probes, promotion gate
+├── pipeline/       # main.py: the training loop; resume state; metrics
+├── config.py       # Settings read from the environment
+└── utils/          # Paths, process helpers
 configs/            Hyperparameters
 scripts/            Launchers (run_gcp.sh, run_aws.sh) and smoke tests
 tools/              Elo, data checks, diagnostics, openings, play scripts

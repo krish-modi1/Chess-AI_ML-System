@@ -1,7 +1,7 @@
 """White/Black/Draw outcome distribution per iteration of self-play.
 
 Winner color is recovered from the stored targets (no PGN needed):
-  - draw  iff the game's `values` array is all 1s (main.py:405).
+  - draw  iff the game's `values` array is all 1s (chessai/selfplay/worker.py).
   - else the side-to-move at position 0 is winner (value 0) or loser (value 2); side-to-move is
     white iff plane 117 is empty (chess_board.cpp: plane 117 all-1 = black to move). So
     winner_is_white = (values[0]==0) == white_to_move.

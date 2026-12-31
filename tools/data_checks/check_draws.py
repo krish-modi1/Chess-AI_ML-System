@@ -3,7 +3,7 @@ signature (the first RECORDED position, i.e. the post-book line, since book plie
 and reports the draw rate of each, so you can spot openings that constantly draw.
 
 Draw detection is exact from the stored targets: a decisive game stores value 0/2 (win/loss, STM POV)
-for every position; a draw stores 1 for every position (main.py:405). So a game is a draw iff its
+for every position; a draw stores 1 for every position (chessai/selfplay/worker.py). So a game is a draw iff its
 `values` array is all 1s.
 
 Pure numpy/hashlib — no torch/chess deps.

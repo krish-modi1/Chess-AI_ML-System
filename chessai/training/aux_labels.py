@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Derive auxiliary training targets for the value-trunk regularizer heads (see
-local/plans/auxiliary-targets.md). One definition, used by the self-play save path (main.py) and
+local/plans/auxiliary-targets.md). One definition, used by the self-play save path (selfplay/worker.py) and
 the trainer's load (on-the-fly fallback for files without baked labels).
 
 All targets are FORWARD-LOOKING (not already in the input planes), side-to-move POV:

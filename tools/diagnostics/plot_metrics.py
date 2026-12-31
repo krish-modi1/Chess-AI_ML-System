@@ -14,7 +14,7 @@ KataGo / RLHF literature:
     AlphaZero "policy improvement from search" panel.
 
 The arena is no longer a gate (the Stockfish-anchored promotion gate replaced it — see
-main.py STOCKFISH_GATE), so arena win-rate / reward-KL panels were removed: Elo vs Stockfish
+STOCKFISH_GATE in chessai/config.py), so arena win-rate / reward-KL panels were removed: Elo vs Stockfish
 is the sole progress metric, alongside the training and offline-probe panels.
 
 Outputs a master dashboard.png plus standalone high-DPI transparent panels.

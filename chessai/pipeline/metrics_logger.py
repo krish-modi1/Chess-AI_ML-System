@@ -1,10 +1,4 @@
-"""Training-metrics logging.
-
-NOTE: the old `EvalMCTS`, `Arena`, and `StockfishEvaluator` classes (plus the `__main__` CLI)
-were removed — they were dead relative to the live pipeline, which uses the server-routed
-`run_arena_eval_gpu` / `run_stockfish_eval_gpu` in main.py. Only `MetricsLogger` is used (imported
-by main.py).
-"""
+"""Training-metrics logging."""
 import os
 import json
 from datetime import datetime

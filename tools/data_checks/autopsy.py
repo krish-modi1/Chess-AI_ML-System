@@ -7,7 +7,7 @@
 Metrics and PGNs are found from the iteration directory (ROOT/data/self_play/iter_N) unless given.
 Exit code: 0 without new failures, 1 with, 2 if there is nothing to check.
 
-Self-play file format, as written by run_worker_batch() in chessai/pipeline/main.py. One .npz is one
+Self-play file format, as written by run_worker_batch() in chessai/selfplay/worker.py. One .npz is one
 game; a row is one FULL-search ply. Fast plies (playout cap) are played but not stored, so rows can skip plies.
 
     states      float32 (N, 120, 8, 8)  position before the move, [plane, rank, file]

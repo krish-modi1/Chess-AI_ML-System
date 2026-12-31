@@ -642,15 +642,12 @@ parse "$out"
 # =============================================================================
 header "9. Evaluation" 7
 
-# The arena / Stockfish eval are NOT in evaluation.py — that whole class layer (EvalMCTS, Arena,
-# StockfishEvaluator) was deleted in favour of the server-routed workers in main.py. This section
-# used to import those dead names: the import raised, the heredoc died, and its 7 checks silently
-# VANISHED from the count instead of failing. Grep the code that actually runs instead.
-src_check "main.py: arena worker resets the tree per game"  "chessai/pipeline/main.py" 'cand.reset_cache(); champ.reset_cache()'
-src_check "main.py: arena worker advances both trees"       "chessai/pipeline/main.py" 'cand.advance_root(mv); champ.advance_root(mv)'
-src_check "main.py: SF eval worker resets the tree"         "chessai/pipeline/main.py" 'worker.reset_cache()'
-src_check "main.py: SF eval worker advances the tree"       "chessai/pipeline/main.py" 'worker.advance_root(mv)'
-src_check "main.py: eval workers guard illegal pushes"      "chessai/pipeline/main.py" 'if not game.push(mv):'
+# Greps the match workers that the pipeline runs.
+src_check "evaluation/arena.py: arena worker resets the tree per game"  "chessai/evaluation/arena.py" 'cand.reset_cache(); champ.reset_cache()'
+src_check "evaluation/arena.py: arena worker advances both trees"       "chessai/evaluation/arena.py" 'cand.advance_root(mv); champ.advance_root(mv)'
+src_check "evaluation/stockfish_match.py: SF eval worker resets the tree"         "chessai/evaluation/stockfish_match.py" 'worker.reset_cache()'
+src_check "evaluation/stockfish_match.py: SF eval worker advances the tree"       "chessai/evaluation/stockfish_match.py" 'worker.advance_root(mv)'
+src_check "evaluation/arena.py: eval workers guard illegal pushes"      "chessai/evaluation/arena.py" 'if not game.push(mv):'
 src_check "metrics_logger.py: MetricsLogger writes atomically"  "chessai/pipeline/metrics_logger.py" 'os.replace(tmp, metrics_file)'
 src_check "metrics_logger.py: uses 'model_elo' metrics key"     "chessai/pipeline/metrics_logger.py" '"model_elo"' 
 
@@ -861,29 +858,29 @@ parse "$out"
 # =============================================================================
 header "13. Source Code Integrity" 20
 
-# main.py: env var overrides
-src_check "main.py: NUM_WORKERS uses os.environ.get"      "chessai/pipeline/main.py" 'os.environ.get.*NUM_WORKERS'
-src_check "main.py: STOCKFISH_PATH uses os.environ.get"   "chessai/pipeline/main.py" 'os.environ.get.*STOCKFISH_PATH'
-src_check "main.py: CUDA_BATCH_SIZE uses os.environ.get"  "chessai/pipeline/main.py" 'os.environ.get.*CUDA_BATCH_SIZE'
-src_check "main.py: ITERATIONS uses os.environ.get"       "chessai/pipeline/main.py" 'os.environ.get.*ITERATIONS'
+# Env var overrides
+src_check "config.py: NUM_WORKERS uses os.environ.get"      "chessai/config.py" 'os.environ.get.*NUM_WORKERS'
+src_check "config.py: STOCKFISH_PATH uses os.environ.get"   "chessai/config.py" 'os.environ.get.*STOCKFISH_PATH'
+src_check "config.py: CUDA_BATCH_SIZE uses os.environ.get"  "chessai/config.py" 'os.environ.get.*CUDA_BATCH_SIZE'
+src_check "config.py: ITERATIONS uses os.environ.get"       "chessai/config.py" 'os.environ.get.*ITERATIONS'
 
-# main.py: dynamic CPU affinity (not hardcoded 44)
-src_check  "main.py: uses sched_getaffinity for dynamic CPU count" "chessai/pipeline/main.py" 'sched_getaffinity'
-src_absent "main.py: no hardcoded % 44 CPU affinity"               "chessai/pipeline/main.py" '% 44'
+# Dynamic CPU affinity (not hardcoded 44)
+src_check  "selfplay/worker.py: uses sched_getaffinity for dynamic CPU count" "chessai/selfplay/worker.py" 'sched_getaffinity'
+src_absent "selfplay/worker.py: no hardcoded % 44 CPU affinity"               "chessai/selfplay/worker.py" '% 44'
 
-# main.py: tree reuse hooks
-src_check "main.py: calls worker.advance_root"    "chessai/pipeline/main.py" 'worker\.advance_root'
-src_check "main.py: calls worker.reset_cache"     "chessai/pipeline/main.py" 'worker\.reset_cache'
+# Self-play: tree reuse hooks
+src_check "selfplay/worker.py: calls worker.advance_root"    "chessai/selfplay/worker.py" 'worker\.advance_root'
+src_check "selfplay/worker.py: calls worker.reset_cache"     "chessai/selfplay/worker.py" 'worker\.reset_cache'
 
-# main.py: ELO metrics bug fix (model_elo not elo)
+# ELO metrics bug fix (model_elo not elo)
 src_check  "metrics_logger.py: writes the 'model_elo' key"     "chessai/pipeline/metrics_logger.py" '"model_elo"' 
-src_absent "main.py: no bare 'elo' key lookup"              "chessai/pipeline/main.py" 'entry\.get("elo")'
+src_absent "pipeline/main.py: no bare 'elo' key lookup"              "chessai/pipeline/main.py" 'entry\.get("elo")'
 
-# main.py: passes total_iterations to train_model
-src_check "main.py: passes total_iterations to train_model" "chessai/pipeline/main.py" 'total_iterations='
+# Passes total_iterations to train_model
+src_check "training/phase.py: passes total_iterations to train_model" "chessai/training/phase.py" 'total_iterations='
 
-# evaluation.py: tree reuse
-src_check "main.py: no zeros-fallback on inference timeout" "chessai/search/mcts_worker_cpp.py" 'raises on timeout' 
+# Failure handling
+src_check "mcts_worker_cpp.py: no zeros-fallback on inference timeout" "chessai/search/mcts_worker_cpp.py" 'raises on timeout' 
 src_check "trainer.py: candidate.pth saved atomically"     "chessai/training/trainer.py" 'os.replace(output_model_path' 
 
 # trainer.py: LR scheduler

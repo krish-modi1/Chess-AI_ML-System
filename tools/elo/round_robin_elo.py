@@ -17,7 +17,8 @@ import numpy as np, chess, chess.pgn, chess.engine
 
 from chessai.game.chess_env import ChessGame                                  # type: ignore
 from chessai.search.mcts_worker_cpp import MCTSWorker                            # type: ignore
-from chessai.pipeline.main import _start_inference_server, _stop_inference_server, setup_child_logging  # type: ignore
+from chessai.inference.server_process import _start_inference_server, _stop_inference_server  # type: ignore
+from chessai.utils.process import setup_child_logging                          # type: ignore
 from chessai.utils.paths import ROOT
 
 # Server config from env (source hyperparams.env.sh first).

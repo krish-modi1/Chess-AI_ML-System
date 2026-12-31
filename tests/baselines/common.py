@@ -185,7 +185,7 @@ def mcts_deep_result():
 
 
 def _synthetic_game():
-    """Four positions of a fixed line, in exactly the format main.py saves."""
+    """Four positions of a fixed line, in exactly the format self-play saves."""
     rng = np.random.default_rng(0)
     game, hist, states, policies = ChessGame(), collections.deque(maxlen=7), [], []
     for uci in "e2e4 c7c5 g1f3 d7d6".split():
