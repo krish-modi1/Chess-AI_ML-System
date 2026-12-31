@@ -8,9 +8,9 @@ the search isn't adding anything → bumping SIMULATIONS is the lever. If they d
 candidates still don't improve, the bottleneck is distillation (training), not search.
 
 Run from chess_ai/:
-    python3 game_engine/search_probe.py                 # best_model on latest iter data
-    python3 game_engine/search_probe.py --iter 7 --games 200
-    python3 game_engine/search_probe.py --model game_engine/model/candidate.pth
+    python3 -m chessai.evaluation.search_probe                 # best_model on latest iter data
+    python3 -m chessai.evaluation.search_probe --iter 7 --games 200
+    python3 -m chessai.evaluation.search_probe --model game_engine/model/candidate.pth
 
 Compares, on real positions, the model's RAW policy vs the stored MCTS target (visit counts):
   top1-agree   how often net's best legal move == MCTS's pick   (HIGH = search just confirms net)
@@ -19,7 +19,6 @@ Compares, on real positions, the model's RAW policy vs the stored MCTS target (v
   override     fraction where MCTS top move ≠ net top move      (LOW  = search rarely overrides)
 """
 import os
-import sys
 import glob
 import argparse
 import numpy as np

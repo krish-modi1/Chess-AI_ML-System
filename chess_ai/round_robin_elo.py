@@ -20,6 +20,7 @@ sys.path.insert(0, _ROOT); sys.path.insert(0, os.path.join(_ROOT, "game_engine")
 from chessai.game.chess_env import ChessGame                                  # type: ignore
 from chessai.search.mcts_worker_cpp import MCTSWorker                            # type: ignore
 from game_engine.main import _start_inference_server, _stop_inference_server, setup_child_logging  # type: ignore
+from chessai.utils.paths import ROOT
 
 # Server config from env (source hyperparams.env.sh first).
 WORKER_BATCH = int(os.environ.get("WORKER_BATCH_SIZE", 8))
@@ -180,7 +181,7 @@ def main():
     ap.add_argument("--players", required=True, help="comma list name:path (models)")
     ap.add_argument("--anchors-json", default="chess_ai/anchors.json")
     ap.add_argument("--stockfish", default=os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish"))
-    ap.add_argument("--bayeselo", default=os.path.join(_ROOT, "BayesElo", "bayeselo"))
+    ap.add_argument("--bayeselo", default=os.path.join(ROOT, "third_party", "BayesElo", "bayeselo"))
     ap.add_argument("--games", type=int, default=184)
     ap.add_argument("--workers", type=int, default=92)
     ap.add_argument("--sims", type=int, default=800)
@@ -212,7 +213,7 @@ def main():
             f.write("".join(pgns)); f.flush()
             print(f"[run]   {len(pgns)} games", flush=True)
 
-    ratings = _bayeselo_ladder(combined, args.bayeselo, "A_low", anchor_elo, _ROOT)
+    ratings = _bayeselo_ladder(combined, args.bayeselo, "A_low", anchor_elo, ROOT)
     print(f"\n=== Elo ladder (BayesElo, A_low pinned = {anchor_elo}) ===")
     for name, r in sorted(ratings.items(), key=lambda kv: -kv[1]["elo"]):
         print(f"  {name:<20} {r['elo']:>5} ± {r['ci']:<3}  ({r['games']} games)")

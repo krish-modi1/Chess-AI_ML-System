@@ -1,6 +1,8 @@
 import subprocess
 import os
 
+from chessai.utils.paths import THIRD_PARTY_DIR
+
 
 class BayesEloRunner:
     """Run BayesElo on PGN files and parse output"""
@@ -10,14 +12,12 @@ class BayesEloRunner:
         Initialize BayesElo runner
         
         Args:
-            project_root: Path to project root (contains BayesElo folder)
-                         Defaults to parent of game_engine/
+            project_root: Path to the folder that contains BayesElo
+                         Defaults to third_party/
             stockfish_elo: The Elo rating of Stockfish (used as baseline)
         """
         if project_root is None:
-            # Auto-detect: game_engine is 1 level up from this script
-            game_engine_dir = os.path.dirname(os.path.abspath(__file__))
-            project_root = os.path.dirname(game_engine_dir)
+            project_root = THIRD_PARTY_DIR
         
         self.project_root = project_root
         self.bayeselo_path = os.path.join(project_root, "BayesElo", "bayeselo")

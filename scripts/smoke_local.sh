@@ -26,7 +26,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
   || die "no CUDA GPU: the inference server (inference_server.py) cannot run on CPU"
 export STOCKFISH_PATH="${STOCKFISH_PATH:-$(command -v stockfish || echo /usr/games/stockfish)}"
 [[ -x "$STOCKFISH_PATH" ]] || die "Stockfish not found (set STOCKFISH_PATH)"
-[[ -x "$REPO/chess_ai/BayesElo/bayeselo" ]] || die "chess_ai/BayesElo/bayeselo is not built"
+[[ -x "$REPO/third_party/BayesElo/bayeselo" ]] || die "third_party/BayesElo/bayeselo is not built"
 TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
 SO=$(ls "$REPO"/chessai/mcts_engine_cpp."$TAG"*.so 2>/dev/null | head -1) || true
 [[ -n "$SO" ]] || die "no C++ engine built for $TAG in $REPO/chessai"
@@ -41,10 +41,10 @@ mkdir -p "$OUT"
 
 # ── A runnable copy of the code, plus a seeded random network ─────────────────
 RUN="$OUT/chess_ai"
-mkdir -p "$RUN/game_engine/model" "$RUN/BayesElo"
+mkdir -p "$RUN/game_engine/model" "$RUN/third_party/BayesElo"
 cp -r "$REPO/chessai" "$RUN/"
 cp "$SRC"/*.py "$SRC/openings_suite.txt" "$RUN/game_engine/"
-cp "$REPO/chess_ai/BayesElo/bayeselo" "$RUN/BayesElo/"
+cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
 cd "$RUN"
 "$PYTHON" - <<'PY'
 import sys

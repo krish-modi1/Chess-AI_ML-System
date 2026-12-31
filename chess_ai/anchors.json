@@ -36,7 +36,7 @@
     "temperature": 0,
     "balanced_colors": true,
     "games_per_pairing": 100,
-    "rating_engine": "bundled BayesElo (chess_ai/BayesElo/bayeselo)",
+    "rating_engine": "bundled BayesElo (third_party/BayesElo/bayeselo)",
     "rating_anchor": "A_low = 1320 pinned",
     "rule": "measure each model against the bracketing anchor(s) where it scores 30-70% (tightest CI)"
   },

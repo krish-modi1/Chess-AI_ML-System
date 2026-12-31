@@ -289,7 +289,7 @@ build_local/
 Presentation/
 chessai/mcts_engine_cpp*.so
 # Built from source by run_gcp.sh on every launch
-chess_ai/BayesElo/bayeselo
+third_party/BayesElo/bayeselo
 # Default output of eval_elo.py
 /eval_games.pgn
 local/

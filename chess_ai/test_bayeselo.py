@@ -11,7 +11,7 @@ Exit:   0 = BayesElo parsed an Elo,  1 = failed (see dumped raw output).
 import os, sys, glob, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
-BIN  = os.path.join(ROOT, "chess_ai", "BayesElo", "bayeselo")
+BIN  = os.path.join(ROOT, "third_party", "BayesElo", "bayeselo")
 SF_ELO = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
 
 pgn = sys.argv[1] if len(sys.argv) > 1 else None
@@ -50,8 +50,7 @@ print(f"\n--- STDOUT ({len(p.stdout)} chars) ---\n{p.stdout if p.stdout else '(E
 print(f"\n--- STDERR ({len(p.stderr)} chars) ---\n{p.stderr if p.stderr else '(empty)'}")
 
 # Now the REAL parser used by the pipeline.
-sys.path.insert(0, os.path.join(ROOT, "chess_ai"))
-from game_engine.bayeselo_runner import BayesEloRunner
+from chessai.evaluation.bayeselo_runner import BayesEloRunner
 print("\n" + "=" * 60)
 res = BayesEloRunner(stockfish_elo=SF_ELO).run(pgn)
 if res and res.get("model_elo") is not None:

@@ -27,7 +27,8 @@ sys.path.insert(0, os.path.join(_ROOT, 'game_engine'))
 from chessai.model.cnn import ChessCNN                        # type: ignore[import-untyped]
 from chessai.game.chess_env import ChessGame                 # type: ignore[import-untyped]
 from chessai.search.mcts_worker_cpp import MCTSWorker          # type: ignore[import-untyped]
-from game_engine.bayeselo_runner import BayesEloRunner      # type: ignore[import-untyped]
+from chessai.evaluation.bayeselo_runner import BayesEloRunner      # type: ignore[import-untyped]
+from chessai.utils.paths import THIRD_PARTY_DIR
 
 
 # ── Model ────────────────────────────────────────────────────────────────────
@@ -91,7 +92,6 @@ def play_game(model, worker, engine, model_is_white, move_time):
 
 def run_bayeselo(bayeselo_bin, pgn_path, stockfish_elo):
     runner = BayesEloRunner(
-        project_root=os.path.dirname(os.path.abspath(__file__)),
         stockfish_elo=stockfish_elo,
     )
     runner.bayeselo_path = bayeselo_bin  # use the resolved path from args
@@ -148,7 +148,7 @@ def main():
     p.add_argument('--model',     required=True,            help='Path to best_model.pth')
     p.add_argument('--stockfish', default=os.environ.get('STOCKFISH_PATH', '/usr/games/stockfish'),
                    help='Stockfish binary (default: $STOCKFISH_PATH or /usr/games/stockfish)')
-    _default_be = os.path.join(os.path.dirname(__file__), 'BayesElo', 'bayeselo')
+    _default_be = os.path.join(THIRD_PARTY_DIR, 'BayesElo', 'bayeselo')
     p.add_argument('--bayeselo',  default=_default_be,      help='BayesElo binary')
     p.add_argument('--games',     type=int,   default=50,   help='Total games (split evenly per colour)')
     p.add_argument('--elo',       type=int,   default=1320, help='Stockfish UCI_Elo target')
@@ -244,7 +244,7 @@ def main():
         run_bayeselo(args.bayeselo, pgn_path, args.elo)
     else:
         print(f'\nBayesElo binary not found: {args.bayeselo}')
-        print('Expected at chess_ai/BayesElo/bayeselo (already in repo).')
+        print('Expected at third_party/BayesElo/bayeselo (built by run_gcp.sh).')
 
 
 if __name__ == '__main__':

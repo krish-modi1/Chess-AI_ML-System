@@ -146,8 +146,8 @@ fi
 # "Failed to parse". A native build (g++ already installed for the .so) makes the Elo check work here.
 echo ""
 echo "[3b/9] Building BayesElo from source..."
-if ( cd "$PARENT_DIR/BayesElo" && g++ -o bayeselo -O3 -w bayeselo.cpp ); then
-  echo "[3b/9] BayesElo built native at $PARENT_DIR/BayesElo/bayeselo"
+if ( cd "$ROOT/third_party/BayesElo" && g++ -o bayeselo -O3 -w bayeselo.cpp ); then
+  echo "[3b/9] BayesElo built native at $ROOT/third_party/BayesElo/bayeselo"
 else
   echo "[3b/9] WARNING: BayesElo build failed — Elo measurement will report errors." >&2
 fi

@@ -820,7 +820,7 @@ def run_stockfish_server_worker(worker_id, in_q, out_q, n_games, stockfish_path,
 def run_stockfish_eval_gpu(model_path, num_games, stockfish_path, sims, sf_elo, max_moves, pgn_path):
     """Server-routed Stockfish eval: the evaluated model runs on ONE GPU InferenceServer (batched),
     Stockfish on CPU. Returns the Elo result dict (or None if no games completed)."""
-    from game_engine.bayeselo_runner import BayesEloRunner
+    from chessai.evaluation.bayeselo_runner import BayesEloRunner
     if not os.path.exists(stockfish_path):
         print(f"❌ Stockfish not found at {stockfish_path}")
         return None
@@ -1373,7 +1373,7 @@ def run_probes(iteration):
     # probe_all: champion (best_model) anchor vs candidate (+ swa) on the window. value_acc_gap =
     # cand − champ is the drift-controlled value-head marker.
     try:
-        cmd = [sys.executable, "-m", "game_engine.probe_all",
+        cmd = [sys.executable, "-m", "chessai.evaluation.probe_all",
                f"champ={BEST_MODEL}", f"cand={CANDIDATE_MODEL}", f"swa={MODEL_DIR}/swa_model.pth",
                "--data", DATA_DIR, "--games-per-iter", "60"]
         out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
@@ -1402,7 +1402,7 @@ def run_probes(iteration):
 
     # search_probe: candidate vs the stored MCTS targets on THIS iter's data (meaningful from iter-10).
     try:
-        cmd = [sys.executable, "-m", "game_engine.search_probe",
+        cmd = [sys.executable, "-m", "chessai.evaluation.search_probe",
                "--model", CANDIDATE_MODEL, "--data", DATA_DIR, "--iter", str(iteration)]
         out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
         print(out)

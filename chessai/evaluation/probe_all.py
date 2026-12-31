@@ -4,7 +4,7 @@ Comprehensive value + policy probe of several models on the FULL self-play windo
 in one pass.
 
 Run from the REPO ROOT, models given as label=path:
-    python3 chess_ai/game_engine/probe_all.py \
+    python3 -m chessai.evaluation.probe_all \
         pretrained=chess_ai/game_engine/model/pretrained.pth \
         champ=chess_ai/game_engine/model/best_model.pth \
         cand=chess_ai/game_engine/model/candidate.pth \
