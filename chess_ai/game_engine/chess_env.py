@@ -31,11 +31,8 @@ def _fill_board_planes(tensor, board, offset, include_repetition=True):
 
 
 class ChessGame:
-    def __init__(self, fen=None, _board=None):
-        if _board:
-            self.board = _board
-        else:
-            self.board = chess.Board(fen) if fen else chess.Board()
+    def __init__(self, fen=None):
+        self.board = chess.Board(fen) if fen else chess.Board()
 
         self.moves = []
         self._cache_legal = None
@@ -77,15 +74,6 @@ class ChessGame:
             return False
         except ValueError:
             return False
-
-    def copy(self):
-        new_board = self.board.copy()
-        new_game = ChessGame(_board=new_board)
-        new_game.moves = self.moves.copy()
-        return new_game
-
-    def __deepcopy__(self, memo):
-        return self.copy()
 
     def to_tensor(self, history=None):
         """

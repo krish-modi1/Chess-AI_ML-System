@@ -334,7 +334,7 @@ parse "$out"
 # =============================================================================
 # 4. CHESS ENVIRONMENT (chess_env.py)
 # =============================================================================
-header "4. Chess Environment" 15
+header "4. Chess Environment" 14
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, numpy as np
@@ -403,13 +403,6 @@ check("is_over is False after e2e4",
 check("turn_player changed after push",
     lambda: None if game.turn_player != turn_before
             else (_ for _ in ()).throw(Exception("turn_player unchanged")))
-
-# copy() independence
-g2 = game.copy()
-g2.push("e7e5")
-check("copy() is independent (original unaffected by mutations to copy)",
-    lambda: None if len(game.moves) != len(g2.moves)
-            else (_ for _ in ()).throw(Exception("copy shares state with original")))
 PY
 )
 parse "$out"
