@@ -49,7 +49,7 @@ from game_engine import trainer  # noqa: E402
 from game_engine.aux_labels import derive_aux_labels  # noqa: E402
 from chessai.game.chess_env import ChessGame  # noqa: E402
 from chessai.model.cnn import ChessCNN  # noqa: E402
-from game_engine.mcts_worker_cpp import MCTSWorker  # noqa: E402
+from chessai.search.mcts_worker_cpp import MCTSWorker  # noqa: E402
 from chessai.game.move_encoding import move_to_index  # noqa: E402  (the Python port of cpp/src/mcts_engine.h)
 
 torch.set_num_threads(1)

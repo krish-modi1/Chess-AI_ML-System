@@ -13,19 +13,15 @@ Usage:
     python chess_ai/verify_heads.py --model chess_ai/game_engine/model/best_model.pth --sims 200 --moves 20
 """
 
-import argparse, os, sys
+import argparse
 import chess
 import torch
 import torch.nn.functional as F
 
-_ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _ROOT)
-sys.path.insert(0, os.path.join(_ROOT, 'game_engine'))
-
 from chessai.model.cnn import ChessCNN
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
-from game_engine.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker
 
 
 def load_model(path, device):

@@ -51,7 +51,7 @@ timeout_handler = TimeoutHandler(timeout_seconds=int(os.environ.get("ITERATION_T
 sys.path.append(os.getcwd())
 
 from chessai.inference.inference_server import InferenceServer
-from game_engine.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.game.chess_env import ChessGame
 from game_engine.trainer import train_model
 from game_engine.evaluation import MetricsLogger

@@ -14,14 +14,11 @@ Options:
 """
 import sys, os, queue, time, argparse
 
-sys.path.insert(0, os.path.dirname(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "game_engine"))
-
 import torch
 import chess
 
 from chessai.game.chess_env import ChessGame
-from game_engine.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
 
 

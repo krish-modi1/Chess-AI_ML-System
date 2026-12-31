@@ -153,7 +153,7 @@ file_check "chess_ai/game_engine/main.py"
 file_check "chessai/game/chess_env.py"
 file_check "chessai/model/cnn.py"
 file_check "chess_ai/game_engine/trainer.py"
-file_check "chess_ai/game_engine/mcts_worker_cpp.py"
+file_check "chessai/search/mcts_worker_cpp.py"
 file_check "chess_ai/game_engine/evaluation.py"
 file_check "chessai/inference/inference_server.py"
 file_check "cpp/src/mcts_engine.cpp"
@@ -466,7 +466,7 @@ def check(name, fn):
 
 from chessai.game.chess_env import ChessGame
 from chessai.model.cnn import ChessCNN
-from game_engine.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker
 
 raw = torch.load("chess_ai/game_engine/model/best_model.pth", map_location="cpu")
 model = ChessCNN()
@@ -899,7 +899,7 @@ src_absent "main.py: no bare 'elo' key lookup"              "chess_ai/game_engin
 src_check "main.py: passes total_iterations to train_model" "chess_ai/game_engine/main.py" 'total_iterations='
 
 # evaluation.py: tree reuse
-src_check "main.py: no zeros-fallback on inference timeout" "chess_ai/game_engine/mcts_worker_cpp.py" 'raises on timeout' 
+src_check "main.py: no zeros-fallback on inference timeout" "chessai/search/mcts_worker_cpp.py" 'raises on timeout' 
 src_check "trainer.py: candidate.pth saved atomically"     "chess_ai/game_engine/trainer.py" 'os.replace(output_model_path' 
 
 # trainer.py: LR scheduler

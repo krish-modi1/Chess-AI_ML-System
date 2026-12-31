@@ -18,7 +18,6 @@ Validity gate: N=1 (no concurrency) MUST pass — a single worker can't desync; 
 the harness/env is wrong, not the transport.
 """
 import os
-import sys
 import time
 import random
 import numpy as np
@@ -26,8 +25,6 @@ import torch
 import torch.multiprocessing as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))      # .../chess_ai/game_engine
-CHESS_AI = os.path.dirname(HERE)                        # .../chess_ai
-sys.path.insert(0, CHESS_AI)                            # for `from game_engine...`
 from chessai.inference.inference_server import InferenceServer
 from chessai.model.cnn import ChessCNN
 
@@ -57,7 +54,7 @@ def random_board(rng):
 
 
 def worker_proc(wid, in_q, out_q, shm_inp, shm_pol, shm_val, seed, result_q):
-    from game_engine.mcts_worker_cpp import MCTSWorker, _cpp_board_from_history
+    from chessai.search.mcts_worker_cpp import MCTSWorker, _cpp_board_from_history
     torch.set_num_threads(1)
     rng = random.Random(seed)
     worker = MCTSWorker(wid, in_q, out_q, simulations=1, batch_size=WB,
