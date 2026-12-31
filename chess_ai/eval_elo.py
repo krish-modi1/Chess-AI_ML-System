@@ -24,7 +24,7 @@ _ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _ROOT)
 sys.path.insert(0, os.path.join(_ROOT, 'game_engine'))
 
-from game_engine.cnn import ChessCNN                        # type: ignore[import-untyped]
+from chessai.model.cnn import ChessCNN                        # type: ignore[import-untyped]
 from chessai.game.chess_env import ChessGame                 # type: ignore[import-untyped]
 from game_engine.mcts_worker_cpp import MCTSWorker          # type: ignore[import-untyped]
 from game_engine.bayeselo_runner import BayesEloRunner      # type: ignore[import-untyped]

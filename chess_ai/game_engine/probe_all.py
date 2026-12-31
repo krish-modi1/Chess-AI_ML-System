@@ -20,8 +20,7 @@ import argparse
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 CLASS = {0: "win", 1: "draw", 2: "loss"}
 

@@ -25,8 +25,7 @@ import argparse
 import numpy as np
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 
 # Probes run BEFORE the arena (GPU free) → use it when present, else CPU. Dynamic check.

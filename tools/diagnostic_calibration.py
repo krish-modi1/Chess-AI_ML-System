@@ -20,10 +20,9 @@ Run from repo root:
         swa=chess_ai/game_engine/model/swa_model.pth \
         --data chess_ai/data/self_play --files-per-iter 15 --per-game 12
 """
-import os, sys, glob, argparse, numpy as np, torch
+import os, glob, argparse, numpy as np, torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "chess_ai", "game_engine"))
-from cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 CLASS = {0: "win", 1: "draw", 2: "loss"}

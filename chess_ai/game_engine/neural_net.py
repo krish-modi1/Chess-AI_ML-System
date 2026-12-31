@@ -6,7 +6,7 @@ import threading
 import concurrent.futures
 import queue
 
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 class InferenceServer:
     def __init__(self, model_path, shm_inp, shm_pol, shm_val, batch_size=512, timeout=0.1, streams=4):

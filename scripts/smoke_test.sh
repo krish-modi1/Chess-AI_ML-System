@@ -151,7 +151,7 @@ file_check() {
 
 file_check "chess_ai/game_engine/main.py"
 file_check "chessai/game/chess_env.py"
-file_check "chess_ai/game_engine/cnn.py"
+file_check "chessai/model/cnn.py"
 file_check "chess_ai/game_engine/trainer.py"
 file_check "chess_ai/game_engine/mcts_worker_cpp.py"
 file_check "chess_ai/game_engine/evaluation.py"
@@ -286,7 +286,7 @@ for prefix in expected_prefixes:
                 else (_ for _ in ()).throw(Exception(f"no keys starting with '{p}'")))
 
 # Load into model and run forward pass
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 from chessai.game.chess_env import ChessGame
 
 model = None
@@ -465,7 +465,7 @@ def check(name, fn):
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
 from chessai.game.chess_env import ChessGame
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 from game_engine.mcts_worker_cpp import MCTSWorker
 
 raw = torch.load("chess_ai/game_engine/model/best_model.pth", map_location="cpu")
@@ -913,7 +913,7 @@ src_check "chess_env.py: to_tensor accepts history param" "chessai/game/chess_en
 src_check "chess_env.py: 120 planes defined"              "chessai/game/chess_env.py" '120'
 
 # cnn.py: 120 input channels
-src_check "cnn.py: input_channels = 120" "chess_ai/game_engine/cnn.py" 'input_channels = 120'
+src_check "cnn.py: input_channels = 120" "chessai/model/cnn.py" 'input_channels = 120'
 
 # =============================================================================
 # 14. GCP LAUNCH SCRIPT

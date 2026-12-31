@@ -55,7 +55,7 @@ from game_engine.mcts_worker_cpp import MCTSWorker
 from chessai.game.chess_env import ChessGame
 from game_engine.trainer import train_model
 from game_engine.evaluation import MetricsLogger
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 from game_engine.aux_labels import derive_aux_labels
 
 # ==========================================
@@ -1373,7 +1373,7 @@ def run_probes(iteration):
     # probe_all: champion (best_model) anchor vs candidate (+ swa) on the window. value_acc_gap =
     # cand − champ is the drift-controlled value-head marker.
     try:
-        cmd = [sys.executable, "game_engine/probe_all.py",
+        cmd = [sys.executable, "-m", "game_engine.probe_all",
                f"champ={BEST_MODEL}", f"cand={CANDIDATE_MODEL}", f"swa={MODEL_DIR}/swa_model.pth",
                "--data", DATA_DIR, "--games-per-iter", "60"]
         out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
@@ -1402,7 +1402,7 @@ def run_probes(iteration):
 
     # search_probe: candidate vs the stored MCTS targets on THIS iter's data (meaningful from iter-10).
     try:
-        cmd = [sys.executable, "game_engine/search_probe.py",
+        cmd = [sys.executable, "-m", "game_engine.search_probe",
                "--model", CANDIDATE_MODEL, "--data", DATA_DIR, "--iter", str(iteration)]
         out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
         print(out)

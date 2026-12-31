@@ -20,7 +20,7 @@ import json
 # Ensure we can import from the parent directory
 sys.path.append(os.getcwd())
 
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 def _build_h_flip_perm():
     """

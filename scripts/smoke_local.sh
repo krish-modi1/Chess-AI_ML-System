@@ -50,7 +50,7 @@ cd "$RUN"
 import sys
 import torch
 sys.path.insert(0, ".")
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 torch.manual_seed(0)
 torch.save({"model_state_dict": ChessCNN().state_dict()}, "game_engine/model/best_model.pth")
 PY

@@ -22,7 +22,7 @@ import chess
 
 from chessai.game.chess_env import ChessGame
 from game_engine.mcts_worker_cpp import MCTSWorker
-from game_engine.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN
 
 
 def board_to_string(board: chess.Board) -> str:
