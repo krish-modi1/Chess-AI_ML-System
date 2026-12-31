@@ -158,7 +158,7 @@ echo "[4/9] Installing Python dependencies ($(python3 --version))..."
 
 # --break-system-packages is REQUIRED on PEP-668 systems (Ubuntu 24.04 / py3.12) but is an UNKNOWN
 # option on older pip (Ubuntu 22.04 / py3.10). Try with the flag, fall back without it.
-REQ="$ROOT/chess_ai/requirements.txt"
+REQ="$ROOT/requirements.txt"
 pip3 install -q --break-system-packages -r "$REQ" 2>/dev/null \
   || pip3 install -q -r "$REQ"
 # The chessai package itself, editable: a git pull needs no reinstall.
