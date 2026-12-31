@@ -47,7 +47,7 @@ def main():
         return torch.softmax(lg, 1).numpy()
     pa, pb = pol(a.a), pol(a.b)
 
-    agree = kl = vp = 0.0; valid = 0
+    agree = kl = 0.0; valid = 0
     for i in range(len(P)):
         leg = P[i] > 0
         if leg.sum() < 2:

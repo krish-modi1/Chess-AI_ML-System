@@ -39,7 +39,6 @@ PYBIND11_MODULE(mcts_engine_cpp, m)
         .def("search", &MCTSEngine::search,
              py::arg("root_state"),
              py::arg("initial_policy"),
-             py::arg("initial_value"),
              py::arg("temperature") = 1.0f,
              py::arg("seed") = 0u,
              py::arg("inference_callback"),

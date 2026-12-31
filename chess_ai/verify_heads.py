@@ -14,7 +14,6 @@ Usage:
 """
 
 import argparse, os, sys
-import numpy as np
 import chess
 import torch
 import torch.nn.functional as F

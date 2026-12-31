@@ -1,0 +1,21 @@
+{
+ "terms": {
+  "policy": 8.498308181762695,
+  "value": 1.0271708965301514,
+  "material": 0.02791154384613037,
+  "plies": 0.20625554025173187,
+  "reply": 8.490095138549805,
+  "total": 9.948577880859375,
+  "grad_norm": 42.718936920166016,
+  "kl_weighted": 0.03735663443803716
+ },
+ "weights": {
+  "VALUE_LOSS_WEIGHT": 1.0,
+  "AUX_W_MAT": 1.0,
+  "AUX_W_PLIES": 0.5,
+  "AUX_W_REPLY": 0.03,
+  "KL_ANCHOR_BETA": 0.5,
+  "VALUE_TD_LAMBDA": 0.3,
+  "VALUE_TD_DRAW": 0.15
+ }
+}

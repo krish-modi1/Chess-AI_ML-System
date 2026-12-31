@@ -17,9 +17,9 @@ cat > "$OVR" <<'ENV'
 #   GPU stays queue-starved (latency-bound, sm~72%) but RAM, not the GPU, is the ceiling on this box.
 #   CUDA_BATCH auto = NUM_WORKERS×8 (< VRAM_CAP 16000, fits 24GB easily). [[selfplay-gpu-bottleneck]]
 export NUM_WORKERS=130
-# Reserve 8 of the 96 cores for the GPU-feeding inference server (1 gather + ~6 stream executors).
+# Reserve 2 cores for the GPU-feeding inference server (1 gather + ~6 stream executors).
 # The server feed isn't the bottleneck (gather sits ~14% idle), but keeping it off the worker cores
-# avoids the deadlock-timeout-self-kill failure mode. Workers get the remaining 88.
+# avoids the deadlock-timeout-self-kill failure mode. Workers get the rest. (Was 8 in June.)
 export RESERVED_CORES=2
 CUDA_BATCH_SIZE=$(( NUM_WORKERS * WORKER_BATCH_SIZE ))
 (( CUDA_BATCH_SIZE > VRAM_CAP )) && CUDA_BATCH_SIZE=$VRAM_CAP
@@ -51,15 +51,16 @@ export VRAM_DRAIN_TARGET_GB=10
 export SERVER_DEADLOCK_TIMEOUT=600
 
 # Opening exploration: sample the played move ∝ visits^(1/T) for the first TEMP_MOVES plies.
-# TEMP_MOVES 16→20: a wider window widens the opening book. SELFPLAY_TEMPERATURE 1.0→0.5 SHARPENS
-# the sampling (visits^2) so it stays on the high-visit (sound) moves — cuts the τ=1 junk
+# TEMP_MOVES 16→20: a wider window widens the opening book. SELFPLAY_TEMPERATURE
+# went 1.0→0.5→0.75 and has been back at 1.0 (plain visit sampling) since 2026-07-05. Below 1 it
+# SHARPENS the sampling (0.5 = visits^2) so it stays on the high-visit (sound) moves — cuts the τ=1 junk
 # (tempo-wasting knight shuffles, random flank pawns) that made the on-distribution openings noisy,
-# while keeping top-move diversity. Wider-but-sharper = more, cleaner opening variety. Watch
+# while keeping top-move diversity. Watch
 # check_diversity.py next iter (don't let openings narrow). Arena/eval still play greedy (T=0).
 export TEMP_MOVES=20
 export SELFPLAY_TEMPERATURE=1.0
 
-# Opening mix: fraction of games seeded from the forced 20-opening book; the rest play on-distribution.
+# Opening mix: fraction of games seeded from the forced opening book (openings_suite.txt); the rest play on-distribution.
 # iter-42 (book=0.5) the on-dist half held diversity alone (g1f3 24%) — that was taken as proof that τ+
 # sampling carries it, so the book was dropped. THAT NO LONGER HOLDS: the net's root policy has since
 # collapsed onto Nf3. MEASURED at iter-105+: g1f3 = 83-88% of all games, e2e4/d2d4 < 0.6% EACH — the
@@ -71,7 +72,7 @@ export SELFPLAY_TEMPERATURE=1.0
 # while POLICY improves): self-play confined to one opening family. [[opening-book-diversity]]
 export OPENING_BOOK_PROB=0.5
 
-# Worker pacing: cap a fast worker to ≤3 games ahead of the slowest (was 5) — tighter spread so
+# Worker pacing: cap a fast worker to ≤4 games ahead of the slowest (code default 5) — tighter spread so
 # fewer workers finish all 10 and idle while stragglers catch up = less tail-idle at iter end.
 export MAX_WORKER_LEAD=4
 
@@ -80,32 +81,33 @@ export MAX_WORKER_LEAD=4
 # that fit the 256 net now risks OOM. 1536 ≈ 2048/1.25 with margin for the anchor. If it still OOMs,
 # drop to 1280/1024; if VRAM is comfortable on the first iter, you can nudge back up. (LR unaffected:
 # arch change → fresh cosine, T_max recomputes for the new batch count.)
-# DL workers 90→16: the dataset is loaded fully into RAM, so __getitem__ is pure indexing (no disk I/O)
+# DL workers: 120 since 2026-07-05. An earlier 90→16 cut argued the opposite:
+# the dataset is loaded fully into RAM, so __getitem__ is pure indexing (no disk I/O)
 # and the GPU is the bottleneck — 16 workers keep it fed. 90 was the RAM-balloon culprit: each worker
 # copy-on-write touches the numpy/list refcounts + holds prefetch buffers, inflating RSS far above the
 # printed f16-array size (it under-counts true process RAM). Fewer workers = much less RAM, no speed loss.
-export TRAIN_BATCH_SIZE=1536   # iter-71: 1536→1280 after a CUDA OOM at the START of training (first
-                              # forward, 44MB free of 24GB). 1536 was always at the edge for the 20x320
-                              # net + the KL-anchor's second model copy; this restart tipped over. 1280
-                              # cuts activation mem ~17% (≫ the 120MB overshoot). Drop to 1024 if it recurs.
+export TRAIN_BATCH_SIZE=1536   # iter-71 cut this to 1280 after a CUDA OOM at the START of training
+                              # (first forward, 44MB free of 24GB); back at 1536 since 2026-07-08. It is
+                              # at the edge for the 20x320 net + the KL-anchor's second model copy, so
+                              # drop to 1280 (activation mem ~-17%) or 1024 if the OOM recurs.
 export TRAIN_DL_WORKERS=120
 export TRAIN_DL_PREFETCH=2
-# RAM belt: cap each loaded train chunk to ~2M raw pos (~2 chunks at the current window). Since
+# RAM belt: cap each loaded train chunk to 3M raw pos. Since
 # main.py now uses sharing_strategy='file_descriptor' (no /dev/shm route — that was the iter-43
-# crash), this only bounds peak TRAINING RAM at load (~33GB/chunk), not shm. Trains all data per
-# epoch in 2 load passes. Raise toward 3M for single-chunk speed if RAM headroom is confirmed.
+# crash), this only bounds peak TRAINING RAM at load, not shm. A window larger than
+# one chunk is trained in several load passes per epoch.
 export TRAIN_CHUNK_POSITIONS=3000000
-# Train on the last 30 iterations of self-play. Reverted 60→30 (was widened to 45/50/60 at iter-40 to
+# Train on the last 35 iterations of self-play (history below). Reverted 60→30 (was widened to 45/50/60 at iter-40 to
 # feed the 3rd epoch + fight overfitting) now that the C++ diversity/temperature bug is fixed (iter-41):
 # the wide window kept re-admitting the OLD low-diversity, argmax-temperature (96% g1f3) self-play, which
 # dilutes the post-fix teacher signal. 30 was the proven pre-iter-40 default with a tiny train/val gap,
 # so reverting is overfitting-safe. NOTE: only iters 41+ are post-fix, so 30 still includes ~pre-fix
 # data — narrow further if the goal is purely post-fix data. Now fits ~1 RAM chunk (faster, no chunking).
-export TRAIN_WINDOW=35  # iter-100: 35→25. The 35/epochs-2 combo overfit at iter-99 (Va-V rose
-                        # 0.477→0.489 while Tr fell), so back off toward the 20 baseline but keep a bit
+export TRAIN_WINDOW=35  # Back at 35 since 2026-07-15. iter-100 had cut 35→25: the 35/epochs-2 combo overfit at iter-99 (Va-V rose
+                        # 0.477→0.489 while Tr fell), so it backed off toward the 20 baseline with a bit
                         # more data than 20. Near-parity drought persists (it96-98 candidates ~50% vs
                         # SF-2500); the search probe (KL(MCTS‖net)=0.48, Δ=-0.05) says the real lever is
-                        # self-play SIMS/teacher strength, not window/epochs. (hist: 35→10→20→35→25)
+                        # self-play SIMS/teacher strength, not window/epochs. (hist: 35→10→20→35→25→35)
 # FRESH-START LANDMINE: hyperparams sets TRAIN_MIN_ITER=8 (drop the old corrupted-run pre-iter-8 data).
 # On a clean restart from iter 1 that drops ALL data → training is skipped until iter 8. Keep everything.
 export TRAIN_MIN_ITER=0

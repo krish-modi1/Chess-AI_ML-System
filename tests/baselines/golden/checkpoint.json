@@ -1,0 +1,2533 @@
+{
+ "file_sha256": "8193f5e6bc6cf93454ddf28a8c79db9a5de9973477d85ed789aecb6a4e960f39",
+ "tensors": {
+  "input_conv.0.weight": [
+   [
+    320,
+    120,
+    3,
+    3
+   ],
+   "torch.float32",
+   "289efce05d4dabced64e60274ee1b7a8d65399a261f5a5ff7d4c6c16fc7b5ea4"
+  ],
+  "input_conv.1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ca760b075abdd82acb54e6d341dc438cd094731bd8c8df1b195361333585f531"
+  ],
+  "input_conv.1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "038738f293aa662464ad7acfd93992b94d128912fcb8852a1b7bf79e4c03bcaa"
+  ],
+  "input_conv.1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b6d107b3f9be75e3d1ffb756405223c60e2b6b02bd89d903905a6a753d0c6d78"
+  ],
+  "input_conv.1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0ed948337bb74eee5b1f23ceea162a5f376e5e5150d736432d3ded5df7cb28b3"
+  ],
+  "input_conv.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.0.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "1123c9a46b0f9819c3aaccbf3169e820e0b5b292133e354882bdd681fd02ce5c"
+  ],
+  "res_blocks.0.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "4517d5ebd332feaf910a28bb22e143f1129cebe3f99e228bcd767181a779731b"
+  ],
+  "res_blocks.0.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ab26d7453187415462303ad32aea7b851c390b4038243542d62288571c6ce144"
+  ],
+  "res_blocks.0.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b1a428ec1888af46582b300483c55814b0a2bb841b558b9f2367538436ca3c58"
+  ],
+  "res_blocks.0.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f22b8b70bb6c4b71be1684161b3cc7145a09cf452a2069ed0541a16ae8fe696b"
+  ],
+  "res_blocks.0.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.0.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "92c405cfdd12e74e400fb0ee1165781751b294cd207977312ae73f68782bbf07"
+  ],
+  "res_blocks.0.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b22d638bb748e3e66931f22c1a983907b8ae87425d2aefbd3c18dd3bdd7e42bc"
+  ],
+  "res_blocks.0.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3de73a16b1e2d5da6eef43fe8a036901ddee546a45f7759fac19e1f3bd093868"
+  ],
+  "res_blocks.0.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a76849c01b45fabb57a360d0f7a8d7c81e540743f4cc93021bb3b11431378ed4"
+  ],
+  "res_blocks.0.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "8a33f2929297ca525094574515ce56fbd0b2f0c23e1e4738ce6eb82a55aa81ba"
+  ],
+  "res_blocks.0.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.0.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.0.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.0.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.1.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "62403a0e5320395b1a22eed8c2cfa8e2c6a48e23e0cb2815414db1fb91b01828"
+  ],
+  "res_blocks.1.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "af4b02f415f30700a6db3a201f5cab816b7cb9cfbbd111fbc9f3c1ea63551a03"
+  ],
+  "res_blocks.1.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "01b2292edacfb2a81cfc1124417df5e570356e5f3e3c2fbd5ea301100acca884"
+  ],
+  "res_blocks.1.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0809c8702770cf20d9016b65770f3b4ea028b4b829c38fd22609f2659d0a1cc9"
+  ],
+  "res_blocks.1.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "e00e0f74269a3572482fbf447b062fbf4288185139129c217ab329dcc3f659b1"
+  ],
+  "res_blocks.1.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.1.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "43bab239808d1c6bf0d50a5483749daabdbd9902b1d560328dec62c912112848"
+  ],
+  "res_blocks.1.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ef20376392a935c32cf9f97ae31bed24b1c7d93e9a5e5f6e2277b8acebcd86e3"
+  ],
+  "res_blocks.1.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "05ba3ab4bc4e2dbf54de6259ad0fba44df89c9c6d71e8ca3a821496efc1850c1"
+  ],
+  "res_blocks.1.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "39e9e1bf6563257c2d84c2d963e515bfd0cd38f8e2aac171aee71a57cf9752da"
+  ],
+  "res_blocks.1.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "04cfd8e26ac1542fbfc2eb45a81cf5d7407831c197b308f63bd9fa7e86f6e49e"
+  ],
+  "res_blocks.1.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.1.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.1.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.1.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.2.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "22ac4a3c60617c0d0a153189434abed72d216789892ba512590067b95c13c045"
+  ],
+  "res_blocks.2.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "969183432a694b9f6b892adbe3b7053b8c06f91c47c4536add8211802f49b891"
+  ],
+  "res_blocks.2.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "02c4369beec3cee7694bac0ded1633658f0611665bccd55042a57891c5af1251"
+  ],
+  "res_blocks.2.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b79caaf532e8aa7cd6625e00c59b4b9145ab5e4aa5d1a04da3ea2e5a39ca0058"
+  ],
+  "res_blocks.2.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "bb40c29f044d741a037e8ae611a7fa9efb206ade297ad987f0a2cf223e48b6bb"
+  ],
+  "res_blocks.2.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.2.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "7f9977109542d434341b5c68f5c4afee33a05337306a74d13ad6dad7bddb52a0"
+  ],
+  "res_blocks.2.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "14f20adf7161141f24e32adbe616f74a1d4060f3990d3b5d4620faa05eae794c"
+  ],
+  "res_blocks.2.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3253013bdec64d8fd8e8748db477c3053d217952064c9b5bb49ef1da334fbc93"
+  ],
+  "res_blocks.2.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9ea96f0f0e6444dc16e6890c33d6dadd258eaf126dc97e18056e3f4a09c32e88"
+  ],
+  "res_blocks.2.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7bdca9e7df2897cc7560299730bf8179eca9d72a51c3c8eaeba6a00517bed1af"
+  ],
+  "res_blocks.2.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.2.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.2.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.2.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.3.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "6ca36ecff7119d646683706bfca5db148d9ba18496fd314231bb7f756e5cee26"
+  ],
+  "res_blocks.3.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0cb8bdc4d2ce6fcde0a82805621b5e0b9d81523a54fe9ab0f2455a22918175d7"
+  ],
+  "res_blocks.3.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "70b64d7df0190af439a39d175343ba8008aaf065cb47c5ee7b4ce20a76bb11a3"
+  ],
+  "res_blocks.3.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "37a51564677dcf77e5a5c31a06121967af458f46bc407dd7455522f86a2251ee"
+  ],
+  "res_blocks.3.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "2ad12f8a08220542de0710a61000388a4b786972520150ed1fe1107efe96bad2"
+  ],
+  "res_blocks.3.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.3.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "8af527443544117d8454e08637f7282d3c1e4a8a21c0fd13e99917748cb76e1e"
+  ],
+  "res_blocks.3.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "dcf367a3f53550dc4965e06ccfcfe692e48e64e4c8381403b2c7bd0b1778a83b"
+  ],
+  "res_blocks.3.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "946ada38d49fd7d2b8a19c9733e199b503a1d0ec4147975a238df6bbaf662e05"
+  ],
+  "res_blocks.3.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ebfa9d574f9396997dbfec67b8aa67b8437d56a4280afee28614eb9102c43401"
+  ],
+  "res_blocks.3.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f901765e6694df007d44750697077c244592d293630ec506512b9ec16660c550"
+  ],
+  "res_blocks.3.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.3.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.3.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.3.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.4.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "4bdd6e06e2ea12cb42e1ad42a95156e9410ece97bb52120e94e6e1bfba43d63e"
+  ],
+  "res_blocks.4.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "5e43af0dff16cb42a27a98358717342111cd2a28dd7661db36a64d7f1deaecb4"
+  ],
+  "res_blocks.4.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "97831bb8fc01981134bcff0c8cbd7a7a5ada74cf0f2cf856cacaa76a68bdd629"
+  ],
+  "res_blocks.4.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a3475fbef94d7ce6a4086a5f412c213b101919f0887f2ce4e73ffba42b553b4e"
+  ],
+  "res_blocks.4.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "cf315957b7b5bc2ce5e6bc9f38b95bcaed04ec7013531f412fd4bc69162b8ac4"
+  ],
+  "res_blocks.4.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.4.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "2ff20277122662f2793c41056a4e10de1636fcb9c6cb03f8154bec5c3d284ab7"
+  ],
+  "res_blocks.4.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3ae2f603270a89a259a1c37179069835ef60ab637dd4fb5594c2125ad0a5e5cb"
+  ],
+  "res_blocks.4.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "45e9385f63004a1de605ab3c75f46dac112fde500fccaeb26d8a4fbd5b1a6d75"
+  ],
+  "res_blocks.4.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "d23d480d6baf0f422154942ab099e03d8145e6f5bdbc538bab8f689cf9de8517"
+  ],
+  "res_blocks.4.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "d1ae7737dbb8eef0dbada593c9793b72beb347ce4ef2d41edbae0434b0a9e4b5"
+  ],
+  "res_blocks.4.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.4.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.4.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.4.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.5.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "c7d53f8fba44ff355195ee92dcf37a312e1e1796382e3ecf77b65869c92b6a46"
+  ],
+  "res_blocks.5.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1a2b617544fc859ff0d84883abfcd9a1f8690ff5fd1ced84f9c9c38a50d5efd7"
+  ],
+  "res_blocks.5.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ba23ecaa8884a6607d6b2e533b9c5dea296d67b38c67fc630c1dae5cc772618b"
+  ],
+  "res_blocks.5.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "950ddc2aea413c2230acc9935c59b476ca3a005d0c46c90e76f371f9d535b3cb"
+  ],
+  "res_blocks.5.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "50c06ded014f89de1206d0347c46a82766e4821642d6797cebbd3c23650b915e"
+  ],
+  "res_blocks.5.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.5.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "56479792461b01586dae6c74c34a00a68cc6549b6896a46547b3ad2d774bc636"
+  ],
+  "res_blocks.5.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "446e0705dc52164f26c22e308745544ab6c3ad3e52efac98672bd5aab46e88e5"
+  ],
+  "res_blocks.5.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "49ca44e83ccf093e6a965bb88b50479a265bf7fb25fc3d26c686435b563654ee"
+  ],
+  "res_blocks.5.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7e76f1b574303fce66dd6c1cd512317e0ff05016113a2ed095ba3cdd74d3a191"
+  ],
+  "res_blocks.5.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "ff1856580931ada9e2e0044d1da83ede3073b4bb2596c96bf5b1a06f20ebc2b3"
+  ],
+  "res_blocks.5.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.5.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.5.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.5.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.6.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "f32cef8b060e5c8e81b027e8a70f684ead8c656a862130a65459c402f7323d04"
+  ],
+  "res_blocks.6.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7261dd7b5c0be5fcf373c9879476edeed85ea2ab98696fa15e6863eb42610035"
+  ],
+  "res_blocks.6.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "2f58a1b0d0bc7f9771d73956c2bbe90ff5ea964f1f1b33c074ba3a34cd9a809f"
+  ],
+  "res_blocks.6.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "791eb6cca1a675c311d72dc04becde053554abdbe685db4ed82d167889b66269"
+  ],
+  "res_blocks.6.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9839bf334714ccc0628dd493a850890a03230135d9625e6bb044e8ea0974a4ec"
+  ],
+  "res_blocks.6.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.6.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "76ad4c4d2295f1d4f007ebfc92047faa99c66c88b41af33e877576528e60ef60"
+  ],
+  "res_blocks.6.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "33e47166295eef7f04e9624117b65bf72c31aaf01c8763719fce4b1e64c1b925"
+  ],
+  "res_blocks.6.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "614b0bc7acef504f34fbdfb0ad6abc24d694b1a5fe15e98a078c9239716d7f6c"
+  ],
+  "res_blocks.6.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "669948917ae4e8cd3f65b1532ca72f01003c0977d8f58a0daf4da7173d7c8ad6"
+  ],
+  "res_blocks.6.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f13670d410d62e557c73e5a95ad4a2e2fc8f075b83b2de48b9e6b4dddc77f7ef"
+  ],
+  "res_blocks.6.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.6.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.6.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.6.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.7.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "fdbd468518fbebe302d17e6525c0771fab7ffd0a3ea6b68df702dd26e441fd05"
+  ],
+  "res_blocks.7.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "e7de49286cf1dfceca12da6fae6d4a75865db746461c18f0c8dbed9611340605"
+  ],
+  "res_blocks.7.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "315372da433c8ea8c033c5fa7ad4a8c7829551c543624526a9bc9f1290d9eb46"
+  ],
+  "res_blocks.7.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f9fc85b9453a7b9634fde6d6ea595219d2df8bf2c19a1a431e3923f409edf13a"
+  ],
+  "res_blocks.7.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9e1938a3d70fa0dee9a17717f0be61e1f22dad288ae0fc738467a71fd83bfa9c"
+  ],
+  "res_blocks.7.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.7.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "75d7d8ba9ca34b6090d7e84a91c034e3aba22a67a2f181bbc9d33dce1f20e110"
+  ],
+  "res_blocks.7.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "cfcab7deccd9bee14b9addeddc55f5cdbe5b15edfc258cbcc26cc5bd7f98baed"
+  ],
+  "res_blocks.7.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1db17f13ce720fd39d515ce72ff358f1454db60aa581f3b14d653dececeb0f4c"
+  ],
+  "res_blocks.7.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "8cb3e994acf60d1fc1d0ef1589ab8a4d1c7d86e07579289e060ade85da4855c2"
+  ],
+  "res_blocks.7.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "df8792f8c8f7e00a69c9e3e2d1688c8c047c28a0e4a2d1c6c5b7e1000a7bb9bf"
+  ],
+  "res_blocks.7.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.7.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.7.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.7.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.8.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "a9daee51d8a33327ee417ccbfb01ca6a71827b060dade790943855ee774ef1be"
+  ],
+  "res_blocks.8.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "42b55868d8a494cd06bf6d566e90524c0417166caaac7ba6f5b90745a8adda55"
+  ],
+  "res_blocks.8.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "abbf981c5e80145f2367bfff428a19a4d0d0489dbe9efb58d1c7465947834afb"
+  ],
+  "res_blocks.8.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "5a4430900e7c905d93e19f2ff0ae6bc811055f405126bc7374c027ade8fc1875"
+  ],
+  "res_blocks.8.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f1fe3d182f8ddb1155636c863304e75b52009e7b23e1d1c1b694585e554cefa2"
+  ],
+  "res_blocks.8.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.8.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "dbb527506970c89f77f52dc9a4e3c3f5b9f7eef3da8d02863f928783d00592c7"
+  ],
+  "res_blocks.8.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "150d43f8ad48f177c0b1deb8848acb667cd8f0f10489e9d8b464209889436a93"
+  ],
+  "res_blocks.8.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "67b2fc690ef812b54405817ccbf95b302486937ff8c7edf74dc50c760f1fd565"
+  ],
+  "res_blocks.8.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9f225fe35ec478ded098dc2c5d2c0e8b3aeaf2c34ce5a3f81ec23957d18a5dbd"
+  ],
+  "res_blocks.8.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "42fe36c90ab7d01f6c7c9ebbe0b6a82b9083248cb9a3ed6cb7f5b3c2b5fb18e3"
+  ],
+  "res_blocks.8.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.8.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.8.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.8.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.9.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "f4597d9374b7aba02ff7e1abd6701e986e736a44a232896ec074ceca8eaea99a"
+  ],
+  "res_blocks.9.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "25a57d1c795a28a00260141058c4ab2e064c61519296f93b9fb0b95e45765b8e"
+  ],
+  "res_blocks.9.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9b0f89953eca079fb679a8754fdbbe97c5070b81319a5cd1b6d484043b118ff4"
+  ],
+  "res_blocks.9.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "4c37bb6c9856883935c078ed0110a8d74ae53e50eb4fa4ffeed65d86b89269f4"
+  ],
+  "res_blocks.9.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "e9f44d9859649c2b26a9bba214788cc8ddf882a7eee7e9eb9414d476ae0addf7"
+  ],
+  "res_blocks.9.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.9.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "673270fbb15bde590b652704b09f2c4acb8f7748b076bbd2d80065e35d1d9017"
+  ],
+  "res_blocks.9.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b662032288ad045c4a9b795668e632b308f8c81167ad1644af9e4675fb7e1081"
+  ],
+  "res_blocks.9.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3bab8ae6d808875682eadd33f48ff80616f9eb2dba3cd1b7eb7b59d9948f3148"
+  ],
+  "res_blocks.9.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0920095d987feb64e0a203e3701a636544382e51c9e082312bee0cd9c654e12c"
+  ],
+  "res_blocks.9.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "9abfd1d1cf945e103c83100d883e0689f510b6637318342f00aca98df58419dc"
+  ],
+  "res_blocks.9.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.9.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.9.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "f627ca4c2c322f15db26152df306bd4f983f0146409b81a4341b9b340c365a16"
+  ],
+  "res_blocks.9.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3350c91aadd892ecfd06ebbabd8d1edf94cc4603580304fd2e998502b3d77fca"
+  ],
+  "res_blocks.10.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "6f1b52c0c0fc646e856cf00d827e2274ef6170e3ece8f22071660b64f39bf536"
+  ],
+  "res_blocks.10.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "19a18b53446acc0b7814f55e0935dcd49f36f1fa66213835565e235d328fd786"
+  ],
+  "res_blocks.10.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "94578cf49386cffe444a642ae405a5f094dac2938935be6d3e6c4933c81a6817"
+  ],
+  "res_blocks.10.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1246065765e0623c6acc9362c37ac734a3a9d3f2bcb8672d6a775a5830515b50"
+  ],
+  "res_blocks.10.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "492b7fc0a9dc4ead58eb59008a31ca8ca79e84ad155c1badee4d2a8d63a8da8f"
+  ],
+  "res_blocks.10.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.10.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "3637c4792db5ed04a1a0053274aea0b6ac86fcb8f00b25a555eb9b9d6eb57d5c"
+  ],
+  "res_blocks.10.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7ea4d12843bf8a13b60a2a8a9e91bca41cf25debc9f3fe0b942711043d16f8b3"
+  ],
+  "res_blocks.10.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a5510715cd6d32baf3ce62303fa9ee8f9402715bc5d34ee7de42374bb9c0fc64"
+  ],
+  "res_blocks.10.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b5f2c68c06bbb55c9ae6b6cc27dd709f220f926989a5027017ae6371e90c9b21"
+  ],
+  "res_blocks.10.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0e3726eb8328efae6c6ff75d0565735a0f2cf36632c9da8efb7f6867ade096e9"
+  ],
+  "res_blocks.10.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.10.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "fdbeffdfd9d6dc05d3942230c5e3a97cc80af6e4af7dec549ee6f35b846d6a19"
+  ],
+  "res_blocks.10.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "d1999df7244f8737e406ee79fb573a84e9d467ca8f03d021d3cdedd3664b8ae6"
+  ],
+  "res_blocks.10.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "dbdf792dbf2109de20101bffceb24af9989305fffaa5fffead88c174a443489e"
+  ],
+  "res_blocks.11.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "318929cce202b26e539a9fdec010a9d9acd5da1f1ef714729282a39f62dc2e2e"
+  ],
+  "res_blocks.11.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "adc4317f18c96bf3db946dff635aedb010d3450d4db43adef1ab0d199555653d"
+  ],
+  "res_blocks.11.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "583a46f4d92017bcbbe3cb4464958afa9fbd4c8042825483ea2b92925d8acb7e"
+  ],
+  "res_blocks.11.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "88202b79541b0cb9c9ef635096c6eb1a8461169a10a7259c36066506a3762ebf"
+  ],
+  "res_blocks.11.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "62a7c1aae0eb2a545745c7107cbdad76b37d4d6488d046aa0ee97b8ac90129be"
+  ],
+  "res_blocks.11.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.11.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "e2b09a73cdaa7dc32893cfed39c017db13b0e3f3ab36f5f385b3aaa60535291d"
+  ],
+  "res_blocks.11.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "5992672049a2e8ff2f38db0abd720088ba92d82b5f9b0f93e8952085579925c4"
+  ],
+  "res_blocks.11.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "adbcf794f59941cc7a3fd142d589fb0c98dd76584b15319eeb7bd844b25ec444"
+  ],
+  "res_blocks.11.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "464fec6e37495f2ca4bfc495e636126d9f62aaf140e89d47f43fb45b800a5ac6"
+  ],
+  "res_blocks.11.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "670112c07a0ff0a396d99a097fe71ab8589fc01959e207b4dbbd0daf0efdb8a7"
+  ],
+  "res_blocks.11.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.11.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "18a8bf56ca13442167901e58be8dfb31888fbb0c97517d606af5e64e2514fdba"
+  ],
+  "res_blocks.11.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "6887955e0bad1d09aee21e269afd4d87c55e5025d22cc5e9942d120c7544b103"
+  ],
+  "res_blocks.11.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "67d3011491e5acd27b1fac35d1cd8bfae8d973e53b6018916fd9b3204aaa6829"
+  ],
+  "res_blocks.12.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "0727465d3d3b499ccc64cd2119429ad204a8fcc970546c3b217fe8da84762659"
+  ],
+  "res_blocks.12.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1e2c8b026710890951035f243ed5fb89481c2b6978577fd4b0b54dc60e7d32d2"
+  ],
+  "res_blocks.12.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "8f9838009cb4f594fa4188f49b197d831697c706cb7f1760810996b1fe3d1a8e"
+  ],
+  "res_blocks.12.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1d4f5e0f00744c2607aab469b421c30618f0a75275a83df978d4072250c842d2"
+  ],
+  "res_blocks.12.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "4d3621ae8b271d71554345ddadbc4b38e1508270e6d936fb566214473a8083ae"
+  ],
+  "res_blocks.12.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.12.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "3d51d555ebec031007f287bd8a9a629b1bbbfd12c8f4183e6dcc792ddd55207e"
+  ],
+  "res_blocks.12.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "94a365807fa9a4fdb563ac42e545abf955141f339a12a486ed5b3651ffd36b1a"
+  ],
+  "res_blocks.12.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "c2960c2b8f369111177cb5acaedf9160fb70aa529bf8f83476e5c11a39f1c4c7"
+  ],
+  "res_blocks.12.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "215080cd67d144697cad41b9cfdfbebe0131b1abeb959f744eabedc988c42652"
+  ],
+  "res_blocks.12.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "5e1909bb3f633806815f1312ff465e54ee646a6a1a0993ac3616bc804892ab6f"
+  ],
+  "res_blocks.12.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.12.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "b11787e851798975a8da4969f10f117801b0f2cdcb60fdc33e280262defebf43"
+  ],
+  "res_blocks.12.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "7d29970778ba4a7fad406fd3bf0374a682fea3190ec5fe1d353f5259f35f4ac6"
+  ],
+  "res_blocks.12.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "dbc4bd99e6844212c9703ead2f955c0eadfd5142fe834c323e1a31ffbe498cd7"
+  ],
+  "res_blocks.13.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "edd24b56065ed3f45ed813d571a2f9d536adba909793d61cee3b11ad37a497c4"
+  ],
+  "res_blocks.13.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "60ac38d774ad03f9ef26829ece1c81237bb07e5c8f508abb84951a59a5117157"
+  ],
+  "res_blocks.13.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "c73b91640964943b001528d1958c2a7103f3fd3fcefb711851bcac9533aba4ce"
+  ],
+  "res_blocks.13.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "eef9144b33e48460390b5d26563c409eb4e4aa5529d380b90ee51312346e3005"
+  ],
+  "res_blocks.13.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "51aadb8b1a6bd63eb290080d3dc1a917ed912a536817d2e8a4b6632dfab1c556"
+  ],
+  "res_blocks.13.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.13.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "3c893533486ab02ffa944b9cd44acf50d4bf77445aeb62253972de3ef6db95ad"
+  ],
+  "res_blocks.13.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "e513fa4afe6737e6f73526edbbfdcd119766614c8c24a4066ed71205523a9a0c"
+  ],
+  "res_blocks.13.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b04d606ed289ce344e950eb85c7a2c1974cc296254a41ea391661fcf8d155608"
+  ],
+  "res_blocks.13.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0410e14cfba9b28a58c1fb6e6ae1249c1cda91f6fd9536f85f9b3305e0195cc2"
+  ],
+  "res_blocks.13.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a94836dc6df94c8d5fb11bd8c07dbad66e3c988601211627043757ce29dca834"
+  ],
+  "res_blocks.13.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.13.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "c167438a14c6991666bd502bde3a59b09ced3f1d31e2872e3b411190364d879d"
+  ],
+  "res_blocks.13.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "914def2c516e8a5f792ce0f00d4f097c5d11b3685bec43188f88533a7a0e0a28"
+  ],
+  "res_blocks.13.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1a400027b98db07871c3f51f060b0d8eb104ee51d11939c5cfef5afbcf436eca"
+  ],
+  "res_blocks.14.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "1041101a1e3f1f20cf056c46d3168c44ef13a1e339c3bc264faab879d66059ab"
+  ],
+  "res_blocks.14.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "2f060899ba9c77855fb9a1abe59793375d1482cdbe1ccddc273b50c2af03e209"
+  ],
+  "res_blocks.14.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "463a1b8eac1fbf70e4b5c304812c80a4cc636a268f0899ee8295d16b35124cbb"
+  ],
+  "res_blocks.14.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "388f7b3382c368134f4011063d88b7725efcb17a2e5eeafab4bdd146ffb48711"
+  ],
+  "res_blocks.14.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3cea884df521d2e4a955d79279021a58e52eba162ce3df70ad08d133eb68feb6"
+  ],
+  "res_blocks.14.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.14.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "822d909b1e9c29762ca09039da6e46f432e43ad9bba4d9cc1186b3d0fcf161a1"
+  ],
+  "res_blocks.14.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0f5e35d4c87cbbf375fe2721872a1d5503cc41cc933b917ee131afa08da48122"
+  ],
+  "res_blocks.14.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "53247d794e741935bfc04352fd0e8efd4e75a3986535d5d0cc5d2e6f290e40ed"
+  ],
+  "res_blocks.14.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "86fb308e3ffa93845913db66cc80ed323c5a00feb5e2fe4306806798dc65107e"
+  ],
+  "res_blocks.14.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "379872939eb41d0b6370af00d272917c77409276a05743f91a9c5ce0a336a1cf"
+  ],
+  "res_blocks.14.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.14.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "555a4706792610d7dc0320ed5bd227c0898fb58d64c31c5e3dcd0dc2795b8e7c"
+  ],
+  "res_blocks.14.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "b3f0785e8d2ae12897409d7ac9abef3b382010b4e9efca8a1914c5ce631091c8"
+  ],
+  "res_blocks.14.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a666e914d8e00b03a7dcebcc0a749e6924ec0726aa291a3f7017a01b2123a817"
+  ],
+  "res_blocks.15.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "d26015d94595474dbaafdc316269a5fa37628eaf5600d85280ef56b5d08c6c3c"
+  ],
+  "res_blocks.15.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "c8e87f29f4c826734e55a08f1a0f6478510677ad83399b714e7e03a1f711fed7"
+  ],
+  "res_blocks.15.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "cb478310b384f3b9a977e39d02ed83164fe8014b13bbab2d6a19528c5690800d"
+  ],
+  "res_blocks.15.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "50a3b2ddefed9283dc9e7c26efa46564496907bfded35f523a4ae68dacd973f9"
+  ],
+  "res_blocks.15.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "90fe11478fe796b8e34e56d50f543133ed71d14e1f023190c15ba607ae19001e"
+  ],
+  "res_blocks.15.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.15.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "44ebff0580bcad35a6a4cf2031030fb2c5d95fd24fe630d35d14262f372e621c"
+  ],
+  "res_blocks.15.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "d3f0d163d2bfdbe3b366040bbc92f51ec1454d637248dd6c878c088137c2e081"
+  ],
+  "res_blocks.15.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b0d37431a7d680a9af7ad365a86e25635a1397655aaab1661124466ac642c372"
+  ],
+  "res_blocks.15.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "22532b0b0e31227ee98e7cd59f9b6a5d6ee8102417dfeac8b153636983e76f18"
+  ],
+  "res_blocks.15.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "677e2367600325b97c326a3780da00f7b78e6c82aa1b985eacb0b7d3ae7b23c9"
+  ],
+  "res_blocks.15.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.15.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "915758cb235fc6c6f343d5f58fbe4258b2401be42cff9548ebff70af79902ef1"
+  ],
+  "res_blocks.15.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "1a3d19ac4f78120a827b11a86ce7933645049e7e6c75500b5914a5dd4ed7eec2"
+  ],
+  "res_blocks.15.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "5a78bc6e532b6f832b3552d5611b4bb66789c60590ce576dd9b5542be02858af"
+  ],
+  "res_blocks.16.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "af1492d39ea67b9454f0434630e1a226a84e48daf6614658ea9795870a011879"
+  ],
+  "res_blocks.16.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7ba3f02c76763081ed489b68caf65fe531690e5d0e2a86dbf336b0e5b92736ae"
+  ],
+  "res_blocks.16.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "809c4c9644bc710b0b726efbe0f0b094809dbe463de59427505a146c9cc73db3"
+  ],
+  "res_blocks.16.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "cc119275aae0f7297e5ea0dd54e8cc4503b4010397a430281a89c98e19a7872f"
+  ],
+  "res_blocks.16.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "10d5a184315df5772b8742f7e2afc2416d67992462ce059d9efda67fdfae5324"
+  ],
+  "res_blocks.16.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.16.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "c6505635502c668091122aceef3525f8b50960ce9949a1d098c8b3a9775bdddd"
+  ],
+  "res_blocks.16.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "4a2cd218ed4649a1ca2526f4da103849a2e755870eac42edbc361e9ae6c55adf"
+  ],
+  "res_blocks.16.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b6a71eb73a260c9e98642aebe35521ec7921ec49a06baeb25ca729cf58da945b"
+  ],
+  "res_blocks.16.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "379102b47847d80ef7cf7dc4a7399e785f6b50a975588eb6b994eb3de02a76e8"
+  ],
+  "res_blocks.16.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "8f56183a03976e23c05debbec62faa1ecd55e2f9d0764b635fcf6b5a79e4b4c4"
+  ],
+  "res_blocks.16.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.16.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "09cc2c634775533a3757f7a1d20db28bc5e7b677fa801d6cc6da1d63d1c43162"
+  ],
+  "res_blocks.16.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "131e950a95d8b588f1dabda840dd4aa74550a1dea4c5eed536d785499892a0b2"
+  ],
+  "res_blocks.16.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7e9e8f019e10cabc27271f30631849b58eff463b1f2b85daab8c2cc18636091a"
+  ],
+  "res_blocks.17.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "b2f145ccc190f310afc61c55a1733e11dd6b7480b36bc86a52b91f3e5729126c"
+  ],
+  "res_blocks.17.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "d9d0cd7e6fed4b7010a5a13ac59b37c28a84e504550fc4c6cc9c4ca06d2aeaad"
+  ],
+  "res_blocks.17.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f04b8409def7535f6ee654eedea58a0dc64fc10d57ec20e03f2bd3414e920653"
+  ],
+  "res_blocks.17.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "bce027c082658af1150624031598341c37adc4a4dd72b3b567a33909c1ecba0c"
+  ],
+  "res_blocks.17.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "c3e166c8abdcc1460265d567ce2427a54498e3d5b11437e95873918012437daf"
+  ],
+  "res_blocks.17.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.17.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "b5644e15f5ad3085151d274d6b26a827bc2b377864aeff7e0d2439f57eef3d77"
+  ],
+  "res_blocks.17.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "6d7e89e21381dfe781e19a6fa1cb18d1b1558814a31f2f0ddd3fe3a64536ff66"
+  ],
+  "res_blocks.17.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "faef0b74b5cdd2c95b5e989d63d3324cd02c9e779717b1e24d23ab1ca12a95e6"
+  ],
+  "res_blocks.17.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "20b75abc29b8f08ce03bdbc1d266373d01f2861f829d7ef77ec212b46e88660d"
+  ],
+  "res_blocks.17.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "54820a73c05e597fc6bf28d7cdc654212eefbfa362681313978a8a8dd6e30854"
+  ],
+  "res_blocks.17.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.17.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "73bf5ac166c594c3623496618b2af7db2955376c46fc863e4f1d8bbe0a29dbf2"
+  ],
+  "res_blocks.17.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "9ad6900254f0bd87714a582f05da6e617fbb85191410f98917c0c2be87ef60d5"
+  ],
+  "res_blocks.17.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f09ffb625162ec6af9ad450939cbd0a527088c4d4ce292bfe402b6bc6e23a507"
+  ],
+  "res_blocks.18.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "2822a3b9166a98844fcb05b708365cd6184873b591dd791cd92d5f6825e01774"
+  ],
+  "res_blocks.18.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "e344b31be1f623a876a6597b70aea9d1fd34d8afd9c5ea9031d72f6f34587796"
+  ],
+  "res_blocks.18.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3f3c03b77f673253525a715e8fb335420c72b50468a83748a5afe6b10113e792"
+  ],
+  "res_blocks.18.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "1deb6501649911f9d9c46b0bd9611d3d6621d56fc9d4c079fd2d9b44e3b74068"
+  ],
+  "res_blocks.18.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "a8e5e909568d20f8c46ddc3c4c8fde615d602f10d50f906bc84f46210a66da88"
+  ],
+  "res_blocks.18.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.18.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "ea2d8ffa7159ea1b40aec1a7682d7ebd7217935ff8d3072c11765dfafe0ea8fe"
+  ],
+  "res_blocks.18.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "8dd046d3a6d063555c70df26471df5a9c826c5a8368570e0280264143653698d"
+  ],
+  "res_blocks.18.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "2f359086f39437eab996b0b37bbb7a2fe8e2941d7ea4fecdb6067b9bb5472f50"
+  ],
+  "res_blocks.18.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "7a4c24f3af2882475ebf79a417e36eceacb8cffa82d6c294e76937eb7a158ea5"
+  ],
+  "res_blocks.18.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "08af925e2f03b63e0c6830d5afaa9b0a8f992d7d6ef4884cbe7d9f7a3ab55dcc"
+  ],
+  "res_blocks.18.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.18.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "46b23db81a4c5ea0e9540ebd9f731c87263c9ef7191e3ebb3ebf1f48b1220001"
+  ],
+  "res_blocks.18.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "07c63b817b4be5dd5f29ca9d3d06e21ca2f1bd37ca370c4c1543d471509dd28a"
+  ],
+  "res_blocks.18.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "78abd4a2679b68d1402b1e1af0f20149eb40706f452f3bb214e7031c6887a375"
+  ],
+  "res_blocks.19.conv1.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "49238a3a332634d9bd428f4b449ccdc6c6f41bb163210b256f9e9c1ae97c42fc"
+  ],
+  "res_blocks.19.bn1.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "b39c35dce1175eee7c3e0fa9c98719cd5311c36d98f290ed7bb88fde5a9e344d"
+  ],
+  "res_blocks.19.bn1.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "d07f57fdcfe3448ffc9e83693ed971f3b3f8a5d3ea59f89db0b17377e5db643d"
+  ],
+  "res_blocks.19.bn1.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "0363ef4d4ea4e2ef201e0a78ab81249d655c35b92137652e4cc1ba4d7c64a19b"
+  ],
+  "res_blocks.19.bn1.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "fea705c3eb73dd50aa9d7c06672efc0a50b436148190353968f18baf111cb0e3"
+  ],
+  "res_blocks.19.bn1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.19.conv2.weight": [
+   [
+    320,
+    320,
+    3,
+    3
+   ],
+   "torch.float32",
+   "819311bef999e5bca6beed7f00106473f0b229e4c9e0b234ec52d6ea5cf1707f"
+  ],
+  "res_blocks.19.bn2.weight": [
+   [
+    320
+   ],
+   "torch.float32",
+   "cfdd617e802313fb3d92c631e63c658c778a4eb41e1852408b9275475e7d96e2"
+  ],
+  "res_blocks.19.bn2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "780c47f3bf857dc579fa7d96f6c421636cccad7e0c0136328cf70eaea44a56ae"
+  ],
+  "res_blocks.19.bn2.running_mean": [
+   [
+    320
+   ],
+   "torch.float32",
+   "932aa4c2ebe91ae116a6bc0acb2385d897c8e1eaea4a92bc7ef97a8ed8b4bda5"
+  ],
+  "res_blocks.19.bn2.running_var": [
+   [
+    320
+   ],
+   "torch.float32",
+   "f9440eb42519866b031e9fd256fb2016536c97f8b8d6f2d47f5075d1e6b6efd9"
+  ],
+  "res_blocks.19.bn2.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "res_blocks.19.se.excitation.0.weight": [
+   [
+    80,
+    320
+   ],
+   "torch.float32",
+   "0ad2d15702612dcb4b3d3018074ef82cf87d346c509e6666a47a3fcf2253057e"
+  ],
+  "res_blocks.19.se.excitation.2.weight": [
+   [
+    320,
+    80
+   ],
+   "torch.float32",
+   "4e15840d9619f1ce0bd53c9f51d587f6b7a98ce88f24eb18e84e262998c1c952"
+  ],
+  "res_blocks.19.se.excitation.2.bias": [
+   [
+    320
+   ],
+   "torch.float32",
+   "3b74394641983faa3b8a3c7252af514234b878428205f9754eb849fc2d7f336d"
+  ],
+  "policy_head.0.weight": [
+   [
+    32,
+    320,
+    1,
+    1
+   ],
+   "torch.float32",
+   "4b5e7987de4b7532fff3d12bd5f487d9c500d88bc39f2582e7aa4839192ee36c"
+  ],
+  "policy_head.1.weight": [
+   [
+    32
+   ],
+   "torch.float32",
+   "d2e5e2611dc0a56786093a16d592535d53a55d9e008f1eb8ae5350bd1f2d7d18"
+  ],
+  "policy_head.1.bias": [
+   [
+    32
+   ],
+   "torch.float32",
+   "be2c74da287007f1317e34b0aeef303ce717f38aa5c31c8b1a1d35fea41a12c1"
+  ],
+  "policy_head.1.running_mean": [
+   [
+    32
+   ],
+   "torch.float32",
+   "6337931860039db2cb8ec3eb16658d06246fd72bd86726381c266e99356a1d9b"
+  ],
+  "policy_head.1.running_var": [
+   [
+    32
+   ],
+   "torch.float32",
+   "e31ade3c9037e41ddc7386f4f5855fabbfc4aa600b1d10486da05f93dcf32dd9"
+  ],
+  "policy_head.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "58e104a655a9b8831dd94db9584bf5c31b38a8a068be603ec130df43b2fa5419"
+  ],
+  "policy_head.4.weight": [
+   [
+    4672,
+    2048
+   ],
+   "torch.float32",
+   "40ec37b904a64359469212ed90892ccbec3e18bbbfef77d95ad2d9c99054f2d3"
+  ],
+  "policy_head.4.bias": [
+   [
+    4672
+   ],
+   "torch.float32",
+   "7089e3f63569a861deb622e8344b9b8365cbea3fc224a0caf1053035a24dfc02"
+  ],
+  "value_head_gp.conv.0.weight": [
+   [
+    32,
+    320,
+    1,
+    1
+   ],
+   "torch.float32",
+   "3c97fba7274ed8c1a41c44ee35ea38405d623e518e84fa013d70c5622dc9886f"
+  ],
+  "value_head_gp.conv.1.weight": [
+   [
+    32
+   ],
+   "torch.float32",
+   "63e6bd30893e8f827fe00648ec8d1883c380f49e230b1a75f35e1053a9aa463b"
+  ],
+  "value_head_gp.conv.1.bias": [
+   [
+    32
+   ],
+   "torch.float32",
+   "77843aae4a1e4a7612bc41d1ecb8de1f1e17bfe3e2f299d3395569bfdf25fb5f"
+  ],
+  "value_head_gp.conv.1.running_mean": [
+   [
+    32
+   ],
+   "torch.float32",
+   "590d9802a6942c75eb39a402ee4bbe09cbe5601c953718fe162882b3b4eb1ed6"
+  ],
+  "value_head_gp.conv.1.running_var": [
+   [
+    32
+   ],
+   "torch.float32",
+   "fbbc1354e181e1b25675dcc9f1ee33d94a91ff7ac001b8f0aad5f682a67dff41"
+  ],
+  "value_head_gp.conv.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "3f32f2a980478f4b70c3ab5dabdb5a9f685e22e9bca9fa69dcee137665861390"
+  ],
+  "value_head_gp.fc.0.weight": [
+   [
+    256,
+    64
+   ],
+   "torch.float32",
+   "4bf4982eba2a44243b56855d9692b6b224a5e62f17f2c90c0c3b289d104b46f8"
+  ],
+  "value_head_gp.fc.0.bias": [
+   [
+    256
+   ],
+   "torch.float32",
+   "145dabb734470e0c112c8912e61d8b48d287c01d13d01631db5987a3cb58676b"
+  ],
+  "value_head_gp.fc.2.weight": [
+   [
+    3,
+    256
+   ],
+   "torch.float32",
+   "e58c7d0d35aca4ea4b148ac6a3d6081a363bae617516f925f8522cf1436f484f"
+  ],
+  "value_head_gp.fc.2.bias": [
+   [
+    3
+   ],
+   "torch.float32",
+   "e0c58d671edf000c6a11b27711d538a574956e1da5d00d7d52cdf35685bae108"
+  ],
+  "material_head.0.weight": [
+   [
+    1,
+    320,
+    1,
+    1
+   ],
+   "torch.float32",
+   "61cd2df1cce1797ddc88286bdfd1655e1651cf4615f7f86b4970b9a82a339f94"
+  ],
+  "material_head.1.weight": [
+   [
+    1
+   ],
+   "torch.float32",
+   "8696b70ee6b964dba54ef1828d9a515069a085e7dc72ebdaf682f161daf729eb"
+  ],
+  "material_head.1.bias": [
+   [
+    1
+   ],
+   "torch.float32",
+   "6cc93047a17816a16a32053b6c7c07995154fd08ac3d50ee2ae51427bad7933d"
+  ],
+  "material_head.1.running_mean": [
+   [
+    1
+   ],
+   "torch.float32",
+   "6b91ae891986ba207f1036fe37b3cbe9341ba52efd9124f6797c9f888258d0f6"
+  ],
+  "material_head.1.running_var": [
+   [
+    1
+   ],
+   "torch.float32",
+   "ea8a5154dd05928638db01822eaf28b75fc1ec6a29b6521cfc79c1f65d529581"
+  ],
+  "material_head.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "650ba5d23fbae48ec378b04cbe3eefa62ed49c53656296e18bb7665eeeb21e6e"
+  ],
+  "material_head.4.weight": [
+   [
+    1,
+    64
+   ],
+   "torch.float32",
+   "e88ed8b0083c354c56f1d27d14970cdd0bceac913fad136f72eb6414a63ff2fc"
+  ],
+  "material_head.4.bias": [
+   [
+    1
+   ],
+   "torch.float32",
+   "7caac7dd592d115c1aa9b63e2c1f6bd120df6839cb5ad44f1c63f9b0c8cc1479"
+  ],
+  "plies_head.0.weight": [
+   [
+    1,
+    320,
+    1,
+    1
+   ],
+   "torch.float32",
+   "0f57bcaff710ca2399149416f2a13ca4ffe86727776b75d6f1758f101070d310"
+  ],
+  "plies_head.1.weight": [
+   [
+    1
+   ],
+   "torch.float32",
+   "f4f946ddcb4c34186ad2626cabcc0e18129c84b8f06c0cf80b96c0f32880f067"
+  ],
+  "plies_head.1.bias": [
+   [
+    1
+   ],
+   "torch.float32",
+   "04342529770a31defc0b3eeccf056954bd3a5d3e0acc07309c773abb6e4770ed"
+  ],
+  "plies_head.1.running_mean": [
+   [
+    1
+   ],
+   "torch.float32",
+   "c381f0de6611ee49970bc1aea2ecbde5afe4f22f2aa2234e79c731bc484b6ace"
+  ],
+  "plies_head.1.running_var": [
+   [
+    1
+   ],
+   "torch.float32",
+   "2596e94f4218f8204fa024bd6c7a9da6082684a9d7bf46ff2c9ffffe29f76d4a"
+  ],
+  "plies_head.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "650ba5d23fbae48ec378b04cbe3eefa62ed49c53656296e18bb7665eeeb21e6e"
+  ],
+  "plies_head.4.weight": [
+   [
+    1,
+    64
+   ],
+   "torch.float32",
+   "e15d7bf8d6461e96c0808877b4405c6ac25baa1ee067d8361b11252f55ce6f49"
+  ],
+  "plies_head.4.bias": [
+   [
+    1
+   ],
+   "torch.float32",
+   "980e3420cd7b43ce73e7e672601ccf21b5b8fde4a4bb0937a2b5d7280a3e5ec2"
+  ],
+  "reply_head.0.weight": [
+   [
+    32,
+    320,
+    1,
+    1
+   ],
+   "torch.float32",
+   "0dff4ec02e849d8230d9e1aae339c67b46dee6fe850f86b36004426448ec9cfa"
+  ],
+  "reply_head.1.weight": [
+   [
+    32
+   ],
+   "torch.float32",
+   "1d91dac69c29033ab3bec42596649971550e1ac11df9101500b00b7ee8938288"
+  ],
+  "reply_head.1.bias": [
+   [
+    32
+   ],
+   "torch.float32",
+   "c1da3388bc476e7ebf4eabaa4843c8a4110c3ba18c57b881f9e5447e37763c4a"
+  ],
+  "reply_head.1.running_mean": [
+   [
+    32
+   ],
+   "torch.float32",
+   "31239e739b6b8c36aba0a498680888819035a5169f03003608d8adeb2d3bbe3d"
+  ],
+  "reply_head.1.running_var": [
+   [
+    32
+   ],
+   "torch.float32",
+   "698d51d0fa0acfc9a2784a24e9eea9fc8fba7af03d3404bb9ab691250a36b308"
+  ],
+  "reply_head.1.num_batches_tracked": [
+   [],
+   "torch.int64",
+   "650ba5d23fbae48ec378b04cbe3eefa62ed49c53656296e18bb7665eeeb21e6e"
+  ],
+  "reply_head.4.weight": [
+   [
+    4672,
+    2048
+   ],
+   "torch.float32",
+   "a9a1dfc02654e28f093bb4bdc28f0969d88b5ab5f311adebbb2c31cac73bd8f9"
+  ],
+  "reply_head.4.bias": [
+   [
+    4672
+   ],
+   "torch.float32",
+   "bc863d512f1ec22199e28d93cbd9c31f1b1d3a053d1711d849144778be0af98e"
+  ]
+ }
+}

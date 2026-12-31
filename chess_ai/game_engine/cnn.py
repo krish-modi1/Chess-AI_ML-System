@@ -71,7 +71,7 @@ class ChessCNN(nn.Module):
     def __init__(self):
         super().__init__()
         input_channels = 120
-        self.num_filters = 320   # Net2Net widen 256→320 (function-preserving); see tools/grow_net2net.py
+        self.num_filters = 320   # Net2Net widen 256→320 (function-preserving)
         self.num_blocks = 20
         filters = self.num_filters
         num_res_blocks = self.num_blocks
@@ -100,7 +100,7 @@ class ChessCNN(nn.Module):
         # value_head.* keys of a DIFFERENT shape, and load_state_dict(strict=False) still RAISES on
         # a shape mismatch for a shared key. Renaming makes the old value_head.* keys "unexpected"
         # (silently ignored) and the new value_head_gp.* keys "missing" (fresh init) → every existing
-        # strict=False load degrades gracefully instead of crashing. Migrate via tools/grow_value_head.py.
+        # strict=False load degrades gracefully instead of crashing.
         self.value_head_gp = ValueHead(filters)
 
         # Auxiliary heads (training-only; ignored at play time). They feed the shared trunk dense,

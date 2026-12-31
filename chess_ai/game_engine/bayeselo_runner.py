@@ -31,17 +31,13 @@ class BayesEloRunner:
                 f"Download: https://www.remi-coulom.fr/Bayesian-Elo/"
             )
             self.bayeselo_path = None
-
-        self.output_dir = os.path.join(project_root, "game_engine", "evaluation", "metrics")
-        os.makedirs(self.output_dir, exist_ok=True)
     
-    def run(self, pgn_filepath, iteration=0):
+    def run(self, pgn_filepath):
         """
         Run BayesElo on PGN file and return ratings
         
         Args:
             pgn_filepath: Path to PGN file
-            iteration: Iteration number (for logging)
         
         Returns:
             {

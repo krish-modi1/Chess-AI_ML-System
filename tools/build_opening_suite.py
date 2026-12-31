@@ -1,30 +1,24 @@
 """Build a unified, validated opening suite (UCI move-lines) for BOTH the arena gate and the 5%
-self-play seed. A1 = on-distribution openings reconstructed from the training log (last N self-play
-iters; the log records EVERY ply, unlike the PCR-sparse npz). A2 = a broad community book for
-opening-family breadth A1's narrow repertoire misses. Both are Stockfish-filtered to a playable
-"slight-edge" band, deduped by resulting FEN, and family-balanced. Output: openings_suite.txt.
+self-play seed. A2 = a broad community book of real-game openings; a curated list guarantees the
+major families. Both are Stockfish-filtered to a playable "slight-edge" band, deduped by resulting
+FEN, and family-balanced. Output: openings_suite.txt.
 
 Run from repo root:  python3 tools/build_opening_suite.py
 Every emitted line is GUARANTEED legal + replayable + non-terminal (validation gate), so the committed
-suite is clean regardless of log-parse edge cases.
+suite is clean.
 """
-import os, re, sys, io, collections, urllib.request, zipfile
+import os, io, collections, urllib.request, zipfile
 import chess, chess.engine, chess.pgn
 
 ROOT      = "/home/krish/Chess-AI_ML-System"
-LOG       = f"{ROOT}/chess_ai/training_log.txt"
 OUT       = f"{ROOT}/chess_ai/game_engine/openings_suite.txt"
 SF        = "/usr/games/stockfish"
 
 TARGET_PLY   = 8          # opening depth in plies (4 moves/side) — matches the old book's depth range
-LAST_ITERS   = 3          # A1: reconstruct from the last N self-play iterations in the log
 BAND_CP      = 70         # keep |white-POV eval| <= 0.70 pawns (drop already-won/lost openings)
 SF_NODES     = 50000      # SF budget per opening (fast, ample for opening eval)
 TARGET_SIZE  = 200        # cap on the final suite
-A1_QUOTA_FRAC = 0.0       # fraction of the suite from on-distribution A1 (0 = A1 disabled; see note)
 A2_URL       = "https://github.com/official-stockfish/books/raw/master/8moves_v3.pgn.zip"
-
-MV_RE = re.compile(r"\[Worker (\d+)\] Move (\d+): ([a-h][1-8][a-h][1-8][qrbn]?)")
 
 # Major opening families for the breadth check (coarse: first 1-2 plies → family tag).
 def family_tag(ucis):
@@ -39,52 +33,9 @@ def family_tag(ucis):
     return " ".join(sig[:3])   # first 3 plies = structure signature
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-def selfplay_sections(lines):
-    """Return [(iter, start_idx, end_idx)] for each self-play phase, in order."""
-    starts, ends = [], []
-    start_re = re.compile(r"=== ITERATION (\d+): SELF-PLAY PHASE")
-    end_re   = re.compile(r"✅ ITERATION (\d+) - PHASE 1 COMPLETE")
-    for i, ln in enumerate(lines):
-        ms = start_re.search(ln)
-        if ms: starts.append((int(ms.group(1)), i))
-        me = end_re.search(ln)
-        if me: ends.append((int(me.group(1)), i))
-    secs = []
-    for it, si in starts:
-        ei = next((e for (eit, e) in ends if eit == it and e > si), None)
-        if ei is not None:
-            secs.append((it, si, ei))
-    return secs
-
-
-def reconstruct_a1(lines):
-    """On-distribution opening lines (first TARGET_PLY plies) from the last LAST_ITERS self-play
-    sections. On-distribution = game's first logged move is 'Move 1' (book games start at Move >1)."""
-    secs = selfplay_sections(lines)
-    secs = secs[-LAST_ITERS:]
-    print(f"[A1] self-play sections used: {[it for it, _, _ in secs]}")
-    openings = set()
-    for _, si, ei in secs:
-        cur, moves = {}, {}
-        for ln in lines[si:ei]:
-            m = MV_RE.search(ln)
-            if not m:
-                continue
-            w, n, u = int(m.group(1)), int(m.group(2)), m.group(3)
-            if n == 1:                       # new on-distribution game for this worker
-                cur[w] = []; moves[w] = cur[w]
-            if w in moves and len(moves[w]) == n - 1:   # contiguous
-                moves[w].append(u)
-                if len(moves[w]) == TARGET_PLY:
-                    openings.add(tuple(moves[w]))
-    print(f"[A1] unique {TARGET_PLY}-ply on-distribution openings: {len(openings)}")
-    return openings
-
-
 def fetch_a2():
     """Broad community book (8moves_v3), truncated to TARGET_PLY. Returns set of opening tuples.
-    On any failure returns empty set — A2 is gap-fill, A1 + the curated backstop still carry breadth."""
+    On any failure returns empty set — the curated backstop still carries breadth."""
     try:
         print(f"[A2] fetching {A2_URL} ...")
         data = urllib.request.urlopen(A2_URL, timeout=30).read()
@@ -147,17 +98,6 @@ CURATED = [
 
 
 def main():
-    # A1 (on-distribution log openings) is disabled: τ=1 self-play makes them exploration noise, not
-    # sound openings (see A1_QUOTA note below). Skip the 200MB log read entirely unless re-enabled.
-    if A1_QUOTA_FRAC > 0:
-        print("Reading log ...")
-        with open(LOG, encoding="utf-8", errors="replace") as f:
-            lines = f.readlines()
-        print(f"log lines: {len(lines):,}")
-        a1 = reconstruct_a1(lines)
-    else:
-        a1 = set()
-        print("[A1] disabled — τ=1 self-play openings are exploration noise, not sound openings.")
     a2 = fetch_a2()
     curated = set()
     for line in CURATED:
@@ -165,8 +105,7 @@ def main():
         if len(t) == TARGET_PLY:
             curated.add(t)
 
-    # Candidate pool: A1 primary, then A2 + curated for breadth.
-    print(f"\npool: A1={len(a1)} A2={len(a2)} curated={len(curated)}")
+    print(f"\npool: A2={len(a2)} curated={len(curated)}")
 
     eng = chess.engine.SimpleEngine.popen_uci(SF)
     def validate_and_eval(ucis):
@@ -194,24 +133,15 @@ def main():
         return (b.fen(), cp)
 
     # Build suite (family-balanced, shuffled — NOT alphabetical, which biases to a/b-file moves):
-    #   Phase 1: A1 on-distribution, family-capped, up to A1_QUOTA (primary).
-    #   Phase 2: curated — guarantee the major-family floor.
-    #   Phase 3: A2 community — fill the remaining slots, signatures ABSENT from A1 first (breadth).
+    #   Phase 1: curated — guarantee the major-family floor.
+    #   Phase 2: A2 community — fill the remaining slots, absent signatures first (breadth).
     import random as _random
     rng = _random.Random(42)
-    a1_list = list(a1); rng.shuffle(a1_list)
     a2_list = list(a2); rng.shuffle(a2_list)
 
-    # A1 DROPPED (A1_QUOTA_FRAC=0): self-play opens with temperature (τ=1, first 16 plies), so the "on-
-    # distribution" log openings are EXPLORATION NOISE (knights returning home, random flank pawns),
-    # not a sound repertoire — and the balance filter can't catch them (junk-vs-junk is balanced). This
-    # net has no broad+sound on-distribution opening set to harvest (narrow greedy repertoire). Goal-2
-    # ("solid broad openings, play its strongest game") requires SOUND lines → use the real-games book
-    # (A2 = 8moves_v3) + the curated family floor. Raise A1_QUOTA_FRAC only with a per-move soundness gate.
-    A1_QUOTA = int(TARGET_SIZE * A1_QUOTA_FRAC)
     suite, seen_fen, fam_count = [], set(), collections.Counter()
-    def consider(ucis, source, cap_per_family, quota=None):
-        if len(suite) >= TARGET_SIZE or (quota is not None and quota[0] <= 0):
+    def consider(ucis, source, cap_per_family):
+        if len(suite) >= TARGET_SIZE:
             return False
         fam = family_tag(list(ucis))
         if fam_count[fam] >= cap_per_family:
@@ -224,19 +154,15 @@ def main():
             return False
         seen_fen.add(fen); fam_count[fam] += 1
         suite.append((" ".join(ucis), source, fam, cp))
-        if quota is not None:
-            quota[0] -= 1
         return True
 
-    q = [A1_QUOTA]
-    n_a1 = sum(consider(u, "A1", cap_per_family=3, quota=q) for u in a1_list)   # primary, family-spread
     n_cu = sum(consider(u, "curated", cap_per_family=2) for u in sorted(curated))  # family floor
-    # A2: absent families first (False < True) → fills the breadth gaps A1's narrow repertoire misses.
+    # A2: absent families first (False < True) → fills breadth gaps.
     a2_sorted = sorted(a2_list, key=lambda u: family_tag(list(u)) in fam_count)
     n_a2 = sum(consider(u, "A2", cap_per_family=2) for u in a2_sorted)          # breadth to TARGET_SIZE
     eng.quit()
 
-    print(f"\nkept: A1={n_a1} A2={n_a2} curated={n_cu}  total={len(suite)}")
+    print(f"\nkept: A2={n_a2} curated={n_cu}  total={len(suite)}")
     print(f"distinct family signatures: {len(fam_count)}")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

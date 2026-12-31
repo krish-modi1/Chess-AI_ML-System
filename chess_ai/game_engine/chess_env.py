@@ -1,5 +1,4 @@
 import chess
-import uuid
 import numpy as np
 
 _PIECE_MAP = {
@@ -15,10 +14,10 @@ def _fill_board_planes(tensor, board, offset, include_repetition=True):
       offset+12    : 1.0 if position has occurred >= 2 times in game history
       offset+13    : 1.0 if position has occurred >= 3 times in game history
 
-    include_repetition: set False for HISTORY frames. The C++ inference path rebuilds
-    history boards from FEN, which loses repetition state, so its history-frame rep planes
-    are always 0. To keep training and inference encodings identical we also zero them here
-    for history frames. (Frame 0 keeps repetition: C++ preserves it for the current board.)
+    include_repetition: set False for HISTORY frames. KNOWN MISMATCH: this was meant to match the
+    C++ encoder, which used to rebuild history boards from FEN. Since dfa890859 it replays the
+    moves and DOES fill these planes, so search and training encode repeated positions
+    differently. tests/test_to_tensor.py records it as an expected failure.
     """
     for square, piece in board.piece_map().items():
         idx = offset + (0 if piece.color == chess.WHITE else 6) + _PIECE_MAP[piece.piece_type]
@@ -38,7 +37,6 @@ class ChessGame:
         else:
             self.board = chess.Board(fen) if fen else chess.Board()
 
-        self.game_id = str(uuid.uuid4())
         self.moves = []
         self._cache_legal = None
 
@@ -118,7 +116,7 @@ class ChessGame:
         _fill_board_planes(tensor, self.board, offset=0)
 
         # Frames 1-7: history (zero-padded if history is short).
-        # include_repetition=False so history rep planes match the C++ inference path.
+        # History repetition planes stay zero; C++ fills them (see _fill_board_planes).
         if history:
             for i, hist_board in enumerate(history[:7]):
                 _fill_board_planes(tensor, hist_board, offset=14 * (i + 1),
@@ -140,9 +138,3 @@ class ChessGame:
         tensor[119, :, :] = min(self.board.fullmove_number, 400) / 400.0
 
         return tensor
-
-    def get_reward_for_turn(self, turn_val):
-        res = self.board.result()
-        if res == "1-0": return 1.0 if turn_val == 1.0 else -1.0
-        if res == "0-1": return 1.0 if turn_val == 0.0 else -1.0
-        return 0.0

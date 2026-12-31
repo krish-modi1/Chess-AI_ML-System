@@ -53,10 +53,6 @@ venv.bak/
 .env
 .envrc
 
-# Conda environment files (but keep environment.yml)
-Miniconda3-latest-Linux-x86_64.sh
-conda-env.yaml
-
 # ============================================================================
 # PACKAGE MANAGERS
 # ============================================================================
@@ -148,10 +144,11 @@ dmypy.json
 # LOGGING & DEBUGGING
 # ============================================================================
 
-# Logs — track the logs/ directory but not its contents
+# Logs
 *.log
 *.pot
-logs/*.pid
+logs/
+*.pid
 *.pyc
 
 # Django logs
@@ -169,15 +166,15 @@ ipython_config.py
 # ============================================================================
 
 # Training data and models
-data/lichess_raw/
-data/training_data/
-data/played_games/
+chess_ai/data/lichess_raw/
+chess_ai/data/training_data/
+chess_ai/data/played_games/
 *.bin
 *.zst
 *.pgn.gz
 
 # Model checkpoints and weights
-model/checkpoints/
+chess_ai/game_engine/model/checkpoints/
 champ_sf.json
 *.pth
 *.pt
@@ -288,8 +285,13 @@ secrets/
 commands.txt
 token.txt
 build/
+build_local/
 Presentation/
 chess_ai/game_engine/mcts_engine_cpp*.so
+# Built from source by run_gcp.sh on every launch
+chess_ai/BayesElo/bayeselo
+# Default output of eval_elo.py
+/eval_games.pgn
 local/
 
 # Training stdout logs — grow ~100k lines/iter and blow past GitHub's 100MB file limit.
@@ -298,7 +300,7 @@ chess_ai/training_*.txt
 chess_ai/bank_log.txt
 chess_ai/game_engine/training_log.txt
 chess_migration.tgz
-/home/krish/Chess-AI_ML-System/chess_ai/data_backup
+chess_ai/data_backup/
 
 # Per-box loop/phase resume state — each box (Vast main run, AWS bank) writes its OWN counter.
 # Tracking it makes the bank's run_state collide with Vast's on every pull. Keep it local-only.

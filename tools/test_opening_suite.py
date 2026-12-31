@@ -3,7 +3,7 @@ Asserts the suite is clean AND that the arena color-pairing is fair AND that mai
 the loader/fallback behave — so NOTHING in other phases can be made unreliable by this change.
 Run from repo root:  python3 tools/test_opening_suite.py
 """
-import os, re, sys, subprocess, collections
+import re, sys, subprocess, collections
 import chess
 
 ROOT  = "/home/krish/Chess-AI_ML-System"

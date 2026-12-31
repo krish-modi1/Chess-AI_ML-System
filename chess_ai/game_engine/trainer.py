@@ -131,7 +131,7 @@ def _scan_folder(folder_path):
     (n>0) scans are cached; a corrupt/errored file is re-checked on every scan so a
     TRANSIENT fault (EMFILE, an NFS/rsync hiccup, a numpy mismatch on a fresh box)
     self-heals once fixed — a -1 verdict must NOT stick forever on an immutable folder.
-    Cache entries are keyed by mtime_ns+size, so a rewrite (migrate_aux.py / rsync)
+    Cache entries are keyed by mtime_ns+size, so a rewrite (e.g. rsync)
     self-invalidates, and a malformed/foreign entry falls through to a rescan.
     Returns (plan_entries, n_files_seen): [(path, n)] in raw glob order (the seed-42
     val split selects by file index — do NOT sort), and the total .npz count for
@@ -232,8 +232,6 @@ class ChessDataset(Dataset):
         #  • file_plan=[(path, n_take), …]: load EXACTLY those files (one RAM chunk), no cap. The
         #    chunked trainer uses this to sweep a window larger than RAM across several loads.
         self.total_positions = 0
-        self.num_games = 0
-        self._game_ids = np.empty(0, dtype=np.int32)
         # Random h-flip is a train-time augmentation. On the VAL set it made every val pass
         # nondeterministic, so Va-P/Va-V jittered in the 3rd decimal — the exact digits used to
         # call overfit vs underfit across iterations. Val must be a fixed, comparable measurement.
@@ -264,7 +262,6 @@ class ChessDataset(Dataset):
         _s = np.empty((total, 120, 8, 8), dtype=np.float16)
         _p = np.empty((total, 4672),       dtype=np.float16)
         _v = np.empty(total,               dtype=np.int64)
-        _g = np.empty(total,               dtype=np.int32)   # per-position game id (= file)
         # Backed-up MCTS Q per position for the TD target; sentinel 2.0 = "no q" (old npz → hard z).
         _q = np.full(total, 2.0, dtype=np.float32) if TD_ON else None
         # Auxiliary-target arrays (tiny vs _s); only filled when AUX_ON.
@@ -278,7 +275,6 @@ class ChessDataset(Dataset):
         pos = 0
         skipped = 0
         thinned = 0
-        game_id = 0
         load_errors = 0
         for f, take in load_plan:
             try:
@@ -298,7 +294,7 @@ class ChessDataset(Dataset):
                     skipped += 1
                     continue
                 if AUX_ON and not has_aux:             # un-migrated file → derive on the fly
-                    a_mat, a_pl, a_rp = derive_aux_labels(s, p, v)
+                    a_mat, a_pl, a_rp = derive_aux_labels(s, p)
                 # Decorrelate value targets at load time: cap positions/game so a long game's
                 # many correlated positions don't over-weight one outcome (AlphaGo, Nature 2016).
                 # The full .npz on disk is untouched.
@@ -317,7 +313,6 @@ class ChessDataset(Dataset):
                 _s[pos:pos + take] = s
                 _p[pos:pos + take] = p
                 _v[pos:pos + take] = v.astype(np.int64)
-                _g[pos:pos + take] = game_id   # all positions in one file = one game
                 if TD_ON and has_q:
                     _q[pos:pos + take] = a_q   # else leaves the 2.0 sentinel → hard z for this file
                 if AUX_ON:
@@ -325,7 +320,6 @@ class ChessDataset(Dataset):
                     _pl[pos:pos + take]  = a_pl
                     _rp[pos:pos + take]  = a_rp
                 pos += take
-                game_id += 1
             except Exception as e:
                 load_errors += 1
                 print(f"Error loading {f}: {e}")
@@ -339,18 +333,16 @@ class ChessDataset(Dataset):
         # Slice to actually-filled rows: a skipped or failed file must never leave
         # uninitialized np.empty garbage (which would train as NaN states / out-of-range
         # value labels) in the dataset.
-        _s = _s[:pos]; _p = _p[:pos]; _v = _v[:pos]; _g = _g[:pos]
+        _s = _s[:pos]; _p = _p[:pos]; _v = _v[:pos]
         self._states   = torch.from_numpy(_s)
         self._policies = torch.from_numpy(_p)
         self._values   = torch.from_numpy(_v)
-        self._game_ids = _g            # numpy int32, one per position
         if TD_ON:
             self._qvals = torch.from_numpy(_q[:pos])
         if AUX_ON:
             self._material = torch.from_numpy(_mat[:pos])
             self._plies    = torch.from_numpy(_pl[:pos])
             self._reply    = torch.from_numpy(_rp[:pos])
-        self.num_games = game_id
         self.total_positions = pos
 
         ram_gb = (self._states.nbytes + self._policies.nbytes + self._values.nbytes) / 1e9
@@ -514,7 +506,7 @@ def train_model(data_path="data/self_play",
             if any(k.startswith('_orig_mod.') for k in sd):
                 sd = {k.removeprefix('_orig_mod.'): v for k, v in sd.items()}
             # strict=False: a pre-aux checkpoint is missing the aux-head keys (kept at random
-            # init); inference never reads them. Belt-and-suspenders alongside upgrade_ckpt.py.
+            # init); inference never reads them.
             _ld = model.load_state_dict(sd, strict=False)
             _AUX = ("material_head", "plies_head", "reply_head")
             _nonaux_missing = [k for k in _ld.missing_keys if not k.startswith(_AUX)]
@@ -575,7 +567,7 @@ def train_model(data_path="data/self_play",
                 optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
             if 'scheduler_state_dict' in checkpoint:
                 scheduler.load_state_dict(checkpoint['scheduler_state_dict'])
-                # load_state_dict OVERWRITES the fresh T_max (line 538) and base_lrs with the SAVED
+                # load_state_dict OVERWRITES the fresh T_max and base_lrs with the SAVED
                 # ones, and both go stale. The saved T_max is from whenever this cosine was first
                 # created (old ITERATIONS/epochs/batch config); with last_epoch accumulated across
                 # every iteration since, a stale-small T_max makes the cosine cycle and PIN the LR

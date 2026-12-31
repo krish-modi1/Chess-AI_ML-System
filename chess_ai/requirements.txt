@@ -21,7 +21,6 @@ matplotlib>=3.7.0
 
 # Download helpers (pull model checkpoint from Google Drive)
 gdown>=4.7.1
-requests>=2.31.0
 
 # Lichess pretraining (decompress .pgn.zst database files)
 zstandard>=0.21.0

@@ -6,12 +6,12 @@ The node-limited SF (`go nodes N`) is reproducible across machines/versions — 
 (CCRL-scaled, 120s+1s, floored at 1320). We tie the scale ONCE to UCI-1320 (the one human-
 meaningful point where we measured the model), then anchors are node-defined and frozen forever.
 
-Usage (from repo root, conda env with python-chess):
-    conda run -n chessai python chess_ai/calibrate_anchors.py \
+Usage (from repo root):
+    python3 chess_ai/calibrate_anchors.py \
         --stockfish /usr/games/stockfish --games 30 \
         --nodes 2,8,24,64,128,256,512,1024 --targets 1200,1450,1750
 """
-import argparse, json, math, os, random, sys
+import argparse, json, math, os
 import chess, chess.engine
 
 ap = argparse.ArgumentParser()

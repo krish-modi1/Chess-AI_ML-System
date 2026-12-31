@@ -8,7 +8,7 @@ colors, emits PGN, then one multi-player BayesElo pinned to A_low = 1320 (anchor
 
 Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, and the anchors.
 
-Run on CARC via carc_eval.slurm (needs hyperparams.env.sh sourced for the server config).
+Needs hyperparams.env.sh sourced for the server config.
 """
 import argparse, collections, datetime, io, itertools, json, os, re, subprocess, sys, time
 import multiprocessing as mp
@@ -21,7 +21,7 @@ from game_engine.chess_env import ChessGame                                  # t
 from game_engine.mcts_worker_cpp import MCTSWorker                            # type: ignore
 from game_engine.main import _start_inference_server, _stop_inference_server, setup_child_logging  # type: ignore
 
-# Server config from env (carc_eval.slurm sources hyperparams.env.sh + overrides).
+# Server config from env (source hyperparams.env.sh first).
 WORKER_BATCH = int(os.environ.get("WORKER_BATCH_SIZE", 8))
 CUDA_STREAMS = int(os.environ.get("CUDA_STREAMS", 8))
 CUDA_TIMEOUT = float(os.environ.get("CUDA_TIMEOUT_INFERENCE", 0.02))

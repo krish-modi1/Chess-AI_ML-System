@@ -1,16 +1,7 @@
 """
-MCTSWorker wrapper for C++ MCTS backend with BATCHED INFERENCE
-Matches the interface of mcts.py MCTSWorker class exactly
-
-KEY FIX: This version uses a callback-based architecture where:
-1. C++ handles fast tree traversal (selection, PUCT, backprop)
-2. Python handles batched neural network inference via GPU server
-3. Each MCTS iteration batch gets REAL neural network evaluations
-
-Performance comparison:
-- Old C++ version: Only root inference, uniform policy for leaves
-- New C++ version: Full batched inference for ALL leaves
-- Result: Proper MCTS with neural network guidance at every node
+Python side of the C++ MCTS engine. C++ runs selection, expansion and backup; for each batch of
+leaves it calls back into Python, which evaluates them on the network: through the shared
+InferenceServer (search) or directly on a model (search_direct).
 """
 
 import numpy as np
@@ -56,29 +47,10 @@ class MCTSWorker:
     """
     MCTS Worker using C++ backend with callback-based batched inference.
 
-    Architecture:
-    ─────────────────────────────────────────────────────────────────────
-
-    OLD (Broken):
-        Python → C++ search(root_state, root_policy, root_value)
-                      │
-                      └─► C++ runs entire MCTS with uniform_policy
-                          (NO neural network for leaves!)
-
-    NEW (Fixed):
-        Python → C++ search(root_state, root_policy, root_value, callback)
-                      │
-                      ├─► C++ Selection Phase (fast tree traversal)
-                      │
-                      ├─► C++ calls callback(leaf_states)
-                      │         │
-                      │         └─► Python batches to GPU server
-                      │                    │
-                      │         ◄──────────┘ returns (policies, values)
-                      │
-                      └─► C++ Expansion & Backprop with REAL NN values
-
-    ─────────────────────────────────────────────────────────────────────
+    Python → C++ search(root_state, root_policy, callback)
+                  ├─► C++ selection (tree traversal)
+                  ├─► callback(leaf_states) → Python batches to the GPU server → (policies, values)
+                  └─► C++ expansion & backup
     """
 
     def __init__(self, worker_id, input_queue, output_queue, simulations=800, batch_size=8, seed=0,
@@ -94,21 +66,19 @@ class MCTSWorker:
             batch_size: Number of leaves to evaluate per iteration
             seed: Random seed for exploration diversity
             shm_inp/shm_pol/shm_val: shared-memory transport buffers
-                (NUM_WORKERS, WORKER_BATCH_SIZE, …). When present, leaf/result tensors are
-                exchanged via this worker's per-id slot and only (worker_id, N) signals go
-                through the queues. None → legacy pickle-through-queue path.
+                (NUM_WORKERS, WORKER_BATCH_SIZE, …). Leaf/result tensors are exchanged via
+                this worker's per-id slot; only (worker_id, N) signals go through the queues.
+                Required by search(); search_direct() needs neither buffers nor queues.
         """
         self.worker_id = worker_id
         self.input_queue = input_queue
         self.output_queue = output_queue
         self.simulations = simulations
         self.batch_size = batch_size
-        self.cpu = 1.0
         self.seed = seed
 
         # Per-worker shared-memory views (this worker only ever touches row `worker_id`).
-        self.shm = shm_inp is not None
-        if self.shm:
+        if shm_inp is not None:
             assert shm_inp.is_shared(), "shm_inp not shared — check Process args under spawn"
             self._inp_view = shm_inp[worker_id]   # (WORKER_BATCH_SIZE, 120, 8, 8)
             self._pol_view = shm_pol[worker_id]   # (WORKER_BATCH_SIZE, 4672)
@@ -176,52 +146,23 @@ class MCTSWorker:
         tensors = [state.to_tensor(self._cpp_history) for state in leaf_states]
         arr = np.array(tensors)   # (N, 120, 8, 8) float32
 
-        # ── Shared-memory path ───────────────────────────────────────────────────
-        if self.shm:
-            n = batch_size
-            self._inp_view[:n] = torch.from_numpy(arr)          # write our slot
-            self._flush_output_queue()                          # drop any stale late result
-            self.input_queue.put((self.worker_id, n))           # tiny signal, no tensor
-            # No zeros-fallback on timeout. Returning zeros here expanded the tree with all-zero
-            # logits (= uniform priors) and backed up a FABRICATED 0.0 eval, silently poisoning the
-            # visit distribution that becomes the recorded policy target — and, since a timeout can
-            # mean "server slow", the worker would race ahead and overwrite its SHM input slot while
-            # the still-running server wrote the old request's result into it. Raise instead: the
-            # root path (search()) already does, pybind11 propagates it out of the C++ search, and
-            # the deadlock-salvage machinery handles a dead worker. Loud beats silently wrong.
-            self._get_inference_result()                        # block for (n,) sentinel; raises on timeout
-            # .clone() is mandatory: the next request will overwrite this slot.
-            policies_np = self._pol_view[:n].clone().numpy()
-            v = self._val_view[:n].clone()                      # (n, 3) raw logits
-            probs = torch.softmax(v, dim=1)
-            values_scalar = (probs[:, 0] - probs[:, 2]).numpy().astype(np.float32)
-            return (policies_np, values_scalar)
-
-        # ── Legacy path ──────────────────────────────────────────────────────────
-        batch_tensor = torch.from_numpy(arr)
-
-        self._flush_output_queue()
-        self.input_queue.put((self.worker_id, batch_tensor))
-
-        policies, values = self._get_inference_result()   # raises on timeout; see the SHM path's note
-
-        if isinstance(policies, torch.Tensor):
-            policies_np = policies.detach().cpu().numpy()
-        else:
-            policies_np = np.array(policies, dtype=np.float32)
-
-        if policies_np.ndim == 1:
-            policies_np = policies_np.reshape(1, -1)
-
-        if isinstance(values, torch.Tensor):
-            v = values.detach().cpu()
-        else:
-            v = torch.from_numpy(np.array(values, dtype=np.float32))
-        if v.ndim == 1:
-            v = v.unsqueeze(0)
+        n = batch_size
+        self._inp_view[:n] = torch.from_numpy(arr)          # write our slot
+        self._flush_output_queue()                          # drop any stale late result
+        self.input_queue.put((self.worker_id, n))           # tiny signal, no tensor
+        # No zeros-fallback on timeout. Returning zeros here expanded the tree with all-zero
+        # logits (= uniform priors) and backed up a FABRICATED 0.0 eval, silently poisoning the
+        # visit distribution that becomes the recorded policy target — and, since a timeout can
+        # mean "server slow", the worker would race ahead and overwrite its SHM input slot while
+        # the still-running server wrote the old request's result into it. Raise instead: the
+        # root path (search()) already does, pybind11 propagates it out of the C++ search, and
+        # the deadlock-salvage machinery handles a dead worker. Loud beats silently wrong.
+        self._get_inference_result()                        # block for (n,) sentinel; raises on timeout
+        # .clone() is mandatory: the next request will overwrite this slot.
+        policies_np = self._pol_view[:n].clone().numpy()
+        v = self._val_view[:n].clone()                      # (n, 3) raw logits
         probs = torch.softmax(v, dim=1)
         values_scalar = (probs[:, 0] - probs[:, 2]).numpy().astype(np.float32)
-
         return (policies_np, values_scalar)
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -250,53 +191,23 @@ class MCTSWorker:
         # Get root position evaluation from inference server (N=1, same slot mechanism).
         root_np = cpp_root.to_tensor(self._cpp_history)   # (120, 8, 8) float32
 
-        if self.shm:
-            self._inp_view[:1] = torch.from_numpy(root_np).unsqueeze(0)
-            self._flush_output_queue()
-            self.input_queue.put((self.worker_id, 1))
-            try:
-                self._get_inference_result()
-            except TimeoutError:
-                print(f"[Worker {self.worker_id}] ❌ Server timeout - no root inference")
-                raise RuntimeError("Server communication timeout")
-            policy_np = self._pol_view[:1].clone().numpy()[0]   # (4672,)
-            v = self._val_view[:1].clone()                      # (1, 3) raw logits
-            probs = torch.softmax(v, dim=1)
-            value_f = float(probs[0, 0] - probs[0, 2])
-            self.last_root_value = value_f
-        else:
-            root_tensor = torch.from_numpy(root_np).unsqueeze(0)
-            self._flush_output_queue()
-            self.input_queue.put((self.worker_id, root_tensor))
-
-            try:
-                policy, value = self._get_inference_result()
-            except TimeoutError:
-                print(f"[Worker {self.worker_id}] ❌ Server timeout - no root inference")
-                raise RuntimeError("Server communication timeout")
-
-            if isinstance(policy, torch.Tensor):
-                policy_np = policy.detach().cpu().numpy()
-            else:
-                policy_np = np.array(policy, dtype=np.float32)
-
-            if policy_np.ndim == 2:
-                policy_np = policy_np[0]
-
-            if isinstance(value, torch.Tensor):
-                v = value.detach().cpu()
-            else:
-                v = torch.from_numpy(np.array(value, dtype=np.float32))
-            if v.ndim == 1:
-                v = v.unsqueeze(0)
-            probs = torch.softmax(v, dim=1)
-            value_f = float(probs[0, 0] - probs[0, 2])
-            self.last_root_value = value_f   # exposed for KataGo-style decided-game detection
+        self._inp_view[:1] = torch.from_numpy(root_np).unsqueeze(0)
+        self._flush_output_queue()
+        self.input_queue.put((self.worker_id, 1))
+        try:
+            self._get_inference_result()
+        except TimeoutError:
+            print(f"[Worker {self.worker_id}] ❌ Server timeout - no root inference")
+            raise RuntimeError("Server communication timeout")
+        policy_np = self._pol_view[:1].clone().numpy()[0]   # (4672,)
+        v = self._val_view[:1].clone()                      # (1, 3) raw logits
+        probs = torch.softmax(v, dim=1)
+        value_f = float(probs[0, 0] - probs[0, 2])
+        self.last_root_value = value_f   # exposed for KataGo-style decided-game detection
 
         best_move, policy_vector = self.mcts_engine.search(
             cpp_root,
             policy_np,
-            value_f,
             temperature,
             self.seed,
             self._batch_inference_callback,
@@ -315,7 +226,8 @@ class MCTSWorker:
         """
         Direct MCTS search with direct model access (no queue server).
         Used by the standalone dev/eval scripts (eval_elo.py, play_*.py, verify_heads.py).
-        use_dirichlet: accepted for API compatibility; C++ engine handles Dirichlet internally.
+        use_dirichlet: root noise plus 5% random moves in the tree. On by default, so pass False to
+            measure strength.
         """
         cpp_root = _chess_game_to_cpp_board(root_state)
         cpp_history = [_cpp_board_from_history(b) for b in (history or [])]
@@ -351,7 +263,6 @@ class MCTSWorker:
         best_move, policy_vector = self.mcts_engine.search(
             cpp_root,
             policy_np,
-            value_f,
             temperature,
             self.seed,
             direct_inference_callback,
@@ -377,23 +288,3 @@ class MCTSWorker:
         """Discard the cached tree. Call at game start or after a game ends."""
         self.mcts_engine.reset_cache()
 
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# USAGE NOTES
-# ═══════════════════════════════════════════════════════════════════════════════
-#
-# In main.py, use exactly as before:
-#   from game_engine.mcts_worker_cpp import MCTSWorker
-#
-# The interface is IDENTICAL to the old version, but now:
-#   ✅ Every leaf batch gets REAL neural network evaluation
-#   ✅ GPU server receives properly batched requests
-#   ✅ MCTS quality matches AlphaZero paper
-#
-# Performance expectations:
-#   - Each MCTS iteration: C++ selection → Python callback → C++ expansion
-#   - Callback overhead: ~1ms for Python/numpy conversion
-#   - GPU inference: ~5-15ms per batch (amortized across batch_size leaves)
-#   - Total per move: Similar to Python MCTS but with proper NN guidance
-#
-# ═══════════════════════════════════════════════════════════════════════════════

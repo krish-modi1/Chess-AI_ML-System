@@ -18,7 +18,6 @@ import torch.multiprocessing
 torch.multiprocessing.set_sharing_strategy('file_descriptor')
 import numpy as np
 import signal
-import sys
 
 class TimeoutHandler:
     """Handle process timeouts to prevent deadlocks"""
@@ -91,7 +90,6 @@ class Logger(object):
 
 def setup_child_logging():
     sys.stdout = Logger()
-    sys.stderr = sys.stderr
     # Pin this process to 1 CPU thread. We parallelise across worker PROCESSES; letting each also
     # spin up a torch/MKL intra-op thread pool (≈cores per process) thrashes the box (load ~570 on
     # 32 vCPUs). Belt-and-suspenders to the OMP_NUM_THREADS=1 env in hyperparams.env.sh.
@@ -189,12 +187,9 @@ def _promote_best():
 def _start_inference_server(model_path, n_workers, worker_batch, cuda_batch, streams, timeout):
     """Start an InferenceServer (own process) hosting `model_path`, with SHM buffers + per-worker
     queues — same batched-GPU path self-play uses. Returns (server, proc, worker_queues, shm tuple)."""
-    if SHM_TRANSPORT:
-        shm_inp = torch.empty((n_workers, worker_batch, 120, 8, 8), dtype=torch.float32).share_memory_()
-        shm_pol = torch.empty((n_workers, worker_batch, 4672), dtype=torch.float32).share_memory_()
-        shm_val = torch.empty((n_workers, worker_batch, 3), dtype=torch.float32).share_memory_()
-    else:
-        shm_inp = shm_pol = shm_val = None
+    shm_inp = torch.empty((n_workers, worker_batch, 120, 8, 8), dtype=torch.float32).share_memory_()
+    shm_pol = torch.empty((n_workers, worker_batch, 4672), dtype=torch.float32).share_memory_()
+    shm_val = torch.empty((n_workers, worker_batch, 3), dtype=torch.float32).share_memory_()
     server = InferenceServer(model_path, batch_size=cuda_batch, timeout=timeout, streams=streams,
                              shm_inp=shm_inp, shm_pol=shm_pol, shm_val=shm_val)
     wq = [server.register_worker(i) for i in range(n_workers)]
@@ -287,15 +282,14 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
         game_aborted = False
 
         try:
-            # Forced opening book: seed this game with one of the 20 openings, chosen round-robin by
-            # global game id so coverage is exactly even. Scripted plies are NOT recorded (no append to
-            # game_data); the tree + history are advanced so the first recorded search sees the position.
+            # Forced opening book: seed a fraction (OPENING_BOOK_PROB) of games with an opening picked
+            # by global game id. Book plies ARE recorded (see below).
             if USE_OPENING_BOOK and OPENING_BOOK and np.random.random() < OPENING_BOOK_PROB:
                 opening = OPENING_BOOK[(worker_id * game_limit + i) % len(OPENING_BOOK)]
                 for u in opening.split():
                     if game.is_over:
                         break
-                    # SEARCH this book position (full SIMULATIONS, set at line 276) to RECORD a
+                    # SEARCH this book position (full SIMULATIONS, set above) to RECORD a
                     # policy+value target, then PLAY the forced book move u (not the search pick) so the
                     # opening stays diverse. Mirrors the main loop's record (state/policy/turn). Book
                     # plies used to be pushed UNRECORDED → book games were missing their opening from the
@@ -468,9 +462,8 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
         values_arr   = np.array(values, dtype=np.int8)
         # Backed-up MCTS Q per position (STM-relative, [-1,1]) — the TD (z+Q) value target.
         qvals_arr    = np.array([g.get("q", 0.0) for g in game_data], dtype=np.float32)
-        # Bake auxiliary trunk-regularizer labels so the trainer reads them directly (matches
-        # migrate_aux.py for old games). See local/plans/auxiliary-targets.md.
-        material, plies_left, reply = derive_aux_labels(states_arr, policies_arr, values_arr)
+        # Bake auxiliary trunk-regularizer labels so the trainer reads them directly. See local/plans/auxiliary-targets.md.
+        material, plies_left, reply = derive_aux_labels(states_arr, policies_arr)
         np.savez_compressed(filename,
                           states=states_arr,
                           policies=policies_arr,
@@ -516,7 +509,7 @@ def run_server_wrapper(server):
 
 # ==========================================
 #        RUNTIME CONFIGURATION
-# All values can be overridden via environment variables for SLURM/CARC runs.
+# All values can be overridden via environment variables.
 # ==========================================
 
 # --- PATHS ---
@@ -542,12 +535,8 @@ CHAMP_SF_CACHE = f"{MODEL_DIR}/champ_sf.json"   # cached champion Stockfish-gate
 CUDA_TIMEOUT_INFERENCE = float(os.environ.get("CUDA_TIMEOUT_INFERENCE", 0.02))
 CUDA_STREAMS = int(os.environ.get("CUDA_STREAMS", 8))
 CUDA_BATCH_SIZE = int(os.environ.get("CUDA_BATCH_SIZE", 4096))
-# Shared-memory inference transport: pass leaf/result tensors via shared buffers and send only
-# tiny (worker_id, N) signals through the queues (vs pickling tensors). "0" = legacy path.
-SHM_TRANSPORT = os.environ.get("SHM_TRANSPORT", "1") == "1"
 
 # --- EXECUTION ---
-RESUME_ITERATION = None
 ITERATIONS = int(os.environ.get("ITERATIONS", 1000))
 NUM_WORKERS = int(os.environ.get("NUM_WORKERS", 150))
 WORKER_BATCH_SIZE = int(os.environ.get("WORKER_BATCH_SIZE", 320))
@@ -581,11 +570,11 @@ FAST_SIMULATIONS = int(os.environ.get("FAST_SIMULATIONS", 200))
 TEMP_MOVES = int(os.environ.get("TEMP_MOVES", 16))
 SELFPLAY_TEMPERATURE = float(os.environ.get("SELFPLAY_TEMPERATURE", "1.0"))
 
-# Forced opening book (self-play): every game starts from one of 20 sound, structurally-distinct
-# openings, divided round-robin by global game id (each opening gets exactly 1/20 of games). Breaks
+# Forced opening book (self-play): games start from one of the sound, structurally-distinct openings
+# in openings_suite.txt, picked by global game id. Breaks
 # the ~98%-g1f3 self-play collapse — temperature can't diversify a peaked policy, so we seed the
-# opening externally and let the model play NATURALLY from each diverse start. Book plies are NOT
-# recorded (scripted moves aren't MCTS targets). All lines validated legal. USE_OPENING_BOOK=0 → off.
+# opening externally and let the model play NATURALLY from each diverse start. Book plies are
+# searched and recorded like any other position. All lines validated legal. USE_OPENING_BOOK=0 → off.
 USE_OPENING_BOOK = os.environ.get("USE_OPENING_BOOK", "1") == "1"
 # Fraction of games seeded from the forced book; the rest start from the standard position and play
 # on-distribution (the net's own opening via τ=1 for TEMP_MOVES plies + root Dirichlet). 1.0 = the
@@ -616,7 +605,7 @@ _FALLBACK_OPENING_BOOK = [
 ]
 
 # Unified opening suite (UCI move-lines) generated by tools/build_opening_suite.py — the SINGLE SOURCE
-# OF TRUTH shared by the 5% self-play seed AND the arena gate. Loaded once at import (re-imported in
+# OF TRUTH shared by the self-play book AND the arena gate. Loaded once at import (re-imported in
 # spawned workers, same as the fallback list). If the file is absent/empty/unreadable, fall back to the
 # 20-line list above → behaviour is byte-identical to the old hardcoded book (so no box without the
 # suite breaks). Same UCI move-line format, so the existing self-play book machinery is unchanged.
@@ -697,8 +686,6 @@ EVAL_MAX_MOVES_PER_GAME = int(os.environ.get("EVAL_MAX_MOVES_PER_GAME", 800))
 # Slow workers hold back fast ones: a worker won't start game N+1 until the
 # slowest worker has completed at least game (N+1 - MAX_WORKER_LEAD).
 MAX_WORKER_LEAD = int(os.environ.get("MAX_WORKER_LEAD", 5))
-
-current_iter = get_start_iteration(DATA_DIR) - 1
 
 # Training
 TRAIN_EPOCHS = int(os.environ.get("TRAIN_EPOCHS", 4))
@@ -1149,14 +1136,11 @@ def run_self_play_phase(iteration):
     
     # Shared-memory transport buffers (allocated ONCE in the main process before spawn; torch's
     # reducer pickles only the shm handle when passed via Process args). Per-worker slots sized
-    # to WORKER_BATCH_SIZE leaves. ~26 MB total at 64×8. None → legacy pickle-through-queue path.
-    if SHM_TRANSPORT:
-        shm_inp = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 120, 8, 8), dtype=torch.float32).share_memory_()
-        shm_pol = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 4672), dtype=torch.float32).share_memory_()
-        shm_val = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 3), dtype=torch.float32).share_memory_()
-        print(f"SHM transport ON: buffers inp/pol/val for {NUM_WORKERS}×{WORKER_BATCH_SIZE} slots")
-    else:
-        shm_inp = shm_pol = shm_val = None
+    # to WORKER_BATCH_SIZE leaves. ~26 MB total at 64×8.
+    shm_inp = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 120, 8, 8), dtype=torch.float32).share_memory_()
+    shm_pol = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 4672), dtype=torch.float32).share_memory_()
+    shm_val = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 3), dtype=torch.float32).share_memory_()
+    print(f"SHM transport: buffers inp/pol/val for {NUM_WORKERS}×{WORKER_BATCH_SIZE} slots")
 
     server = InferenceServer(BEST_MODEL, batch_size=CUDA_BATCH_SIZE, timeout=CUDA_TIMEOUT_INFERENCE, streams=CUDA_STREAMS,
                              shm_inp=shm_inp, shm_pol=shm_pol, shm_val=shm_val)
@@ -1167,7 +1151,7 @@ def run_self_play_phase(iteration):
     time.sleep(5) 
     
     # Start queue monitor to detect stalls
-    def monitor_queues(server_ref, input_q, interval=30):
+    def monitor_queues(input_q, interval=30):
         """Monitor queue sizes and detect stuck situations"""
         last_size = 0
         stall_count = 0
@@ -1188,7 +1172,7 @@ def run_self_play_phase(iteration):
     
     monitor_thread = threading.Thread(
         target=monitor_queues,
-        args=(server, server.input_queue),
+        args=(server.input_queue,),
         daemon=True
     )
     monitor_thread.start()
@@ -1722,19 +1706,15 @@ if __name__ == "__main__":
                 print(f"{'='*60}")
                 _t_phase = time.time()
 
-                if RESUME_ITERATION is not None and it == RESUME_ITERATION:
-                    print(f"⏭️  ITERATION {it} - SKIPPING SELF-PLAY (using existing data)")
-                    print(f"✅ ITERATION {it} - PHASE 1 COMPLETE (skipped)")
-                else:
-                    try:
-                        run_self_play_phase(it)
-                        print(f"✅ ITERATION {it} - PHASE 1 COMPLETE")
-                    except Exception as e:
-                        print(f"❌ ITERATION {it} - PHASE 1 FAILED: {e}")
-                        if killer.kill_now:
-                            print("[Main] Kill signal during Phase 1. Exiting...")
-                            break
-                        raise
+                try:
+                    run_self_play_phase(it)
+                    print(f"✅ ITERATION {it} - PHASE 1 COMPLETE")
+                except Exception as e:
+                    print(f"❌ ITERATION {it} - PHASE 1 FAILED: {e}")
+                    if killer.kill_now:
+                        print("[Main] Kill signal during Phase 1. Exiting...")
+                        break
+                    raise
                 print(f"⏱️  ITER {it} self-play took {_phase_dur(time.time() - _t_phase)}")
                 save_phase(it, "self_play")
 

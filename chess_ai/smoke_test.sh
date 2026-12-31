@@ -4,7 +4,7 @@
 #
 # Checks every layer of the system: files, model weights, chess env, C++
 # extension, MCTS tree reuse, data augmentation, trainer, evaluation,
-# Stockfish, metrics.json, self-play data, source code, and SLURM scripts.
+# Stockfish, metrics.json, self-play data, source code, and launch scripts.
 #
 # Usage:  bash smoke_test.sh          (from chess_ai/)
 #         PYTHON=/path/to/python bash smoke_test.sh
@@ -14,6 +14,9 @@ CHESS_AI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON="${PYTHON:-python3}"
 
 PASS=0; FAIL=0; WARN=0
+# Tally: every section declares how many checks it holds, so one that dies early is noticed.
+EXPECTED=0; SKIPPED=0; UNREPORTED=0
+SECTION=""; SECTION_EXPECTED=0; SECTION_START=0
 
 # ── Terminal colors ───────────────────────────────────────────────────────────
 if [[ -t 1 ]]; then
@@ -23,7 +26,27 @@ else
     G='' R='' Y='' B='' BOLD='' NC=''
 fi
 
-header() { printf "\n${BOLD}${B}── %s${NC}\n" "$1"; }
+# Close the current section: any declared check that neither reported nor was skipped is an error.
+close_section() {
+    [[ -z "$SECTION" ]] && return
+    local got=$((PASS + FAIL + WARN + SKIPPED - SECTION_START))
+    if [[ $got -ne $SECTION_EXPECTED ]]; then
+        printf "  ${R}❌  section '%s': %d checks expected, %d reported${NC}\n" "$SECTION" "$SECTION_EXPECTED" "$got"
+        # The last output line of a Python block that died is its exception.
+        [[ -n "${out:-}" ]] && printf "     ${R}↳ last output: %s${NC}\n" "$(tail -n 1 <<< "$out")"
+        local diff=$((SECTION_EXPECTED - got))
+        UNREPORTED=$((UNREPORTED + ${diff#-}))
+    fi
+    SECTION=""
+}
+
+# header "title" N — start a section that holds N checks
+header() {
+    close_section
+    printf "\n${BOLD}${B}── %s${NC}\n" "$1"
+    SECTION="$1"; SECTION_EXPECTED="$2"; SECTION_START=$((PASS + FAIL + WARN + SKIPPED))
+    EXPECTED=$((EXPECTED + $2)); out=""
+}
 
 ok() {
     printf "  ${G}✅  %s${NC}\n" "$1"
@@ -42,7 +65,13 @@ warn() {
     WARN=$((WARN+1))
 }
 
-# Parse Python output lines: PASS:/FAIL:/WARN: [description] [| detail]
+# SKIP: checks that do not apply here (no GPU, fresh run), counted so they are not "unreported".
+skip() {
+    printf "  –   skipped %d: %s\n" "$1" "$2"
+    SKIPPED=$((SKIPPED + $1))
+}
+
+# Parse Python output lines: PASS:/FAIL:/WARN: [description] [| detail], or SKIP:[count] [reason]
 parse() {
     while IFS= read -r line; do
         local full msg detail
@@ -69,8 +98,35 @@ parse() {
                     warn "$full"
                 fi
                 ;;
+            SKIP:*)
+                full="${line:5}"
+                skip "${full%% *}" "${full#* }"
+                ;;
         esac
     done <<< "$1"
+}
+
+# Grep-based source checks (sections 9, 13 and 14)
+src_check() {
+    local description="$1"
+    local file="$2"
+    local pattern="$3"
+    if grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
+        ok "$description"
+    else
+        fail "$description" "pattern '$pattern' not found in $file"
+    fi
+}
+
+src_absent() {
+    local description="$1"
+    local file="$2"
+    local pattern="$3"
+    if ! grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
+        ok "$description"
+    else
+        fail "$description" "unwanted pattern '$pattern' found in $file"
+    fi
 }
 
 printf "${BOLD}==============================================\n"
@@ -82,7 +138,7 @@ printf "==============================================${NC}\n"
 # =============================================================================
 # 1. FILES & DIRECTORIES
 # =============================================================================
-header "1. Files & Directories"
+header "1. Files & Directories" 15
 
 file_check() {
     local path="$1"
@@ -127,7 +183,7 @@ fi
 # =============================================================================
 # 2. PYTHON ENVIRONMENT
 # =============================================================================
-header "2. Python Environment"
+header "2. Python Environment" 8
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys
@@ -163,6 +219,8 @@ warn_check("CUDA available",
 if torch.cuda.is_available():
     check("CUDA device name",
         lambda: print(f"PASS: CUDA device: {torch.cuda.get_device_name(0)}") or None)
+else:
+    print("SKIP:2 CUDA device checks (no GPU)")
 PY
 )
 parse "$out"
@@ -170,7 +228,7 @@ parse "$out"
 # =============================================================================
 # 3. MODEL WEIGHTS (best_model.pth)
 # =============================================================================
-header "3. Model Weights"
+header "3. Model Weights" 16
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import torch, sys
@@ -183,6 +241,13 @@ def check(name, fn):
         print(f"PASS: {name}")
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
+
+def warn_check(name, fn):
+    try:
+        fn()
+        print(f"PASS: {name}")
+    except Exception as e:
+        print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
 model_path = "game_engine/model/best_model.pth"
 
@@ -256,7 +321,7 @@ if model:
 check("optimizer_state_dict saved",
     lambda: None if "optimizer_state_dict" in raw
             else (_ for _ in ()).throw(Exception("missing — LR won't persist across iterations")))
-# Warn (not fail): pre-CARC migration checkpoint may not have it yet;
+# Warn (not fail): an older checkpoint may not have it yet;
 # trainer.py does save it, so it will appear after the first training run.
 warn_check("scheduler_state_dict saved (expect after first training run)",
     lambda: None if "scheduler_state_dict" in raw
@@ -269,7 +334,7 @@ parse "$out"
 # =============================================================================
 # 4. CHESS ENVIRONMENT (chess_env.py)
 # =============================================================================
-header "4. Chess Environment"
+header "4. Chess Environment" 15
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, numpy as np
@@ -352,7 +417,7 @@ parse "$out"
 # =============================================================================
 # 5. C++ EXTENSION
 # =============================================================================
-header "5. C++ Extension (mcts_engine_cpp)"
+header "5. C++ Extension (mcts_engine_cpp)" 6
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys
@@ -392,7 +457,7 @@ parse "$out"
 # =============================================================================
 # 6. MCTS WORKER + TREE REUSE
 # =============================================================================
-header "6. MCTS Worker & Tree Reuse"
+header "6. MCTS Worker & Tree Reuse" 11
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, torch
@@ -461,7 +526,7 @@ parse "$out"
 # =============================================================================
 # 7. DATA AUGMENTATION (horizontal board flip)
 # =============================================================================
-header "7. Data Augmentation"
+header "7. Data Augmentation" 6
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, torch
@@ -520,7 +585,7 @@ parse "$out"
 # =============================================================================
 # 8. TRAINER
 # =============================================================================
-header "8. Trainer"
+header "8. Trainer" 8
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os
@@ -552,15 +617,20 @@ import numpy as np, tempfile, glob
 with tempfile.TemporaryDirectory() as tmpdir:
     iter_dir = os.path.join(tmpdir, "iter_1")
     os.makedirs(iter_dir)
-    # Write an old-format (16-channel) file — should be skipped
+    # Write an old-format (16-channel) file — with no valid file at all, the trainer refuses to load
     np.savez_compressed(os.path.join(iter_dir, "old.npz"),
                         states=np.zeros((10, 16, 8, 8), dtype=np.float32),
                         policies=np.zeros((10, 4672), dtype=np.float32),
                         values=np.zeros(10, dtype=np.float32))
-    ds_old = ChessDataset(tmpdir, window_size=1)
-    check("ChessDataset skips 16-channel (old format) files",
-        lambda: None if len(ds_old) == 0
-                else (_ for _ in ()).throw(Exception(f"accepted old data: {len(ds_old)} positions")))
+    def old_only():
+        try:
+            ds_old = ChessDataset(tmpdir, window_size=1)
+        except RuntimeError as e:
+            if "ZERO were valid" in str(e):
+                return
+            raise
+        raise Exception(f"did not raise; loaded {len(ds_old)} positions")
+    check("ChessDataset rejects 16-channel (old format) files (raises when none are valid)", old_only)
 
     # Write a new-format (120-channel) file — should be loaded
     np.savez_compressed(os.path.join(iter_dir, "new.npz"),
@@ -591,7 +661,7 @@ parse "$out"
 # =============================================================================
 # 9. EVALUATION
 # =============================================================================
-header "9. Evaluation"
+header "9. Evaluation" 7
 
 # The arena / Stockfish eval are NOT in evaluation.py — that whole class layer (EvalMCTS, Arena,
 # StockfishEvaluator) was deleted in favour of the server-routed workers in main.py. This section
@@ -608,7 +678,7 @@ src_check "evaluation.py: uses 'model_elo' metrics key"     "game_engine/evaluat
 # =============================================================================
 # 10. STOCKFISH
 # =============================================================================
-header "10. Stockfish"
+header "10. Stockfish" 2
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os
@@ -643,6 +713,8 @@ if os.path.exists(sf_path):
             result = eng.play(board, chess.engine.Limit(time=0.05))
             assert result.move is not None, "no move returned"
     warn_check("stockfish responds to UCI play command", test_sf)
+else:
+    print("SKIP:1 stockfish play check (no binary)")
 PY
 )
 parse "$out"
@@ -650,7 +722,7 @@ parse "$out"
 # =============================================================================
 # 11. METRICS.JSON
 # =============================================================================
-header "11. metrics.json"
+header "11. metrics.json" 14
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import json, math, sys
@@ -678,6 +750,8 @@ check("metrics.json is a list (empty = fresh start is OK)",
             else (_ for _ in ()).throw(Exception(f"expected list, got {type(data).__name__}")))
 
 if not isinstance(data, list) or len(data) == 0:
+    if data == []:
+        print("SKIP:12 metrics entry checks (empty list = fresh start)")
     sys.exit(0)
 
 required_keys = ["iteration", "timestamp", "policy_loss", "value_loss",
@@ -708,6 +782,8 @@ if "model_elo" in entry and entry["model_elo"] is not None:
     check(f"model_elo > 0 ({entry['model_elo']:.0f})",
         lambda: None if float(entry["model_elo"]) > 0
                 else (_ for _ in ()).throw(Exception(f"got {entry['model_elo']}")))
+elif "model_elo" in entry:
+    print("SKIP:1 model_elo > 0 (Elo not measured yet)")
 
 print(f"PASS: {len(data)} total entries, latest: iter {entry.get('iteration')} | ELO {entry.get('model_elo')}")
 PY
@@ -717,7 +793,7 @@ parse "$out"
 # =============================================================================
 # 12. SELF-PLAY DATA
 # =============================================================================
-header "12. Self-Play Data"
+header "12. Self-Play Data" 10
 
 out=$(cd "$CHESS_AI_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import sys, os, glob, numpy as np
@@ -743,6 +819,7 @@ warn_check("data/self_play/ exists",
             else (_ for _ in ()).throw(Exception("run self-play phase first")))
 
 if not os.path.isdir(data_dir):
+    print("SKIP:9 self-play data checks (no data yet)")
     sys.exit(0)
 
 subdirs = sorted([d for d in os.listdir(data_dir)
@@ -754,6 +831,7 @@ warn_check(f"self-play data present ({len(subdirs)} iter dirs) — OK if startin
             else (_ for _ in ()).throw(Exception("no self-play data yet — first training run will populate this")))
 
 if not subdirs:
+    print("SKIP:8 self-play data checks (no iterations yet)")
     sys.exit(0)
 
 latest = subdirs[-1]
@@ -763,6 +841,7 @@ warn_check(f"latest dir ({latest}) has .npz files ({len(npz_files)} found)",
             else (_ for _ in ()).throw(Exception("no .npz files in latest iter dir")))
 
 if not npz_files:
+    print("SKIP:7 sample file checks (latest iteration is empty)")
     sys.exit(0)
 
 # Load one sample file
@@ -803,29 +882,7 @@ parse "$out"
 # =============================================================================
 # 13. SOURCE CODE CHECKS (grep-based)
 # =============================================================================
-header "13. Source Code Integrity"
-
-src_check() {
-    local description="$1"
-    local file="$2"
-    local pattern="$3"
-    if grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
-        ok "$description"
-    else
-        fail "$description" "pattern '$pattern' not found in $file"
-    fi
-}
-
-src_absent() {
-    local description="$1"
-    local file="$2"
-    local pattern="$3"
-    if ! grep -q "$pattern" "$CHESS_AI_DIR/$file"; then
-        ok "$description"
-    else
-        fail "$description" "unwanted pattern '$pattern' found in $file"
-    fi
-}
+header "13. Source Code Integrity" 20
 
 # main.py: env var overrides
 src_check "main.py: NUM_WORKERS uses os.environ.get"      "game_engine/main.py" 'os.environ.get.*NUM_WORKERS'
@@ -868,7 +925,7 @@ src_check "cnn.py: input_channels = 120" "game_engine/cnn.py" 'input_channels = 
 # =============================================================================
 # 14. GCP LAUNCH SCRIPT
 # =============================================================================
-header "14. GCP Launch Script"
+header "14. GCP Launch Script" 11
 
 gcp_check() {
     local description="$1"
@@ -895,15 +952,17 @@ src_check "hyperparams: exports EVAL_SIMULATIONS" "game_engine/hyperparams.env.s
 # =============================================================================
 # SUMMARY
 # =============================================================================
+close_section
 TOTAL=$((PASS + FAIL + WARN))
 echo ""
 printf "${BOLD}==============================================\n"
-printf " Summary: %d checks run\n" "$TOTAL"
+printf " Summary: %d checks expected, %d reported, %d skipped\n" "$EXPECTED" "$TOTAL" "$SKIPPED"
 printf "${G} ✅  Passed: %d${NC}\n" "$PASS"
 [[ $FAIL -gt 0 ]] && printf "${R} ❌  Failed: %d${NC}\n" "$FAIL" || printf "${G} ❌  Failed: 0${NC}\n"
 [[ $WARN -gt 0 ]] && printf "${Y} ⚠   Warned: %d${NC}\n" "$WARN" || printf " ⚠   Warned: 0\n"
+[[ $UNREPORTED -gt 0 ]] && printf "${R} ❌  Did not report: %d${NC}\n" "$UNREPORTED" || printf "${G} ❌  Did not report: 0${NC}\n"
 printf "${BOLD}==============================================${NC}\n"
 
-if [[ $FAIL -gt 0 ]]; then
+if [[ $FAIL -gt 0 || $UNREPORTED -gt 0 ]]; then
     exit 1
 fi

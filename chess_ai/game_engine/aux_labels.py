@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Derive auxiliary training targets for the value-trunk regularizer heads (see
-local/plans/auxiliary-targets.md). One definition, used by the self-play save path (main.py), the
-one-time migration (migrate_aux.py), and the trainer's load (with on-the-fly fallback).
+local/plans/auxiliary-targets.md). One definition, used by the self-play save path (main.py) and
+the trainer's load (on-the-fly fallback for files without baked labels).
 
 All targets are FORWARD-LOOKING (not already in the input planes), side-to-move POV:
   material : FINAL material margin at game end, clipped to [-1, 1]   (graded "who ends up ahead")
@@ -21,7 +21,7 @@ MATERIAL_SCALE = 10.0   # clip(margin / scale, -1, 1) — ~a queen+pawn saturate
 PLIES_SCALE = 100.0
 
 
-def derive_aux_labels(states, policies, values=None):
+def derive_aux_labels(states, policies):
     """states (n,120,8,8) f32, policies (n,4672) f32 → (material f32[n], plies f32[n], reply i64[n])."""
     states = np.asarray(states)
     n = states.shape[0]

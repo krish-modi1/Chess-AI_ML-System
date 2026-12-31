@@ -93,14 +93,6 @@ C = {
     "marker": "#6b7280",   # gray
 }
 
-# ----------------------------------------------------------------------------
-# Intervention registry — manual levers we pulled, marked on the plots so a
-# trajectory change is never mistaken for organic improvement (honesty first).
-#   iter   = the iteration at which the change first TOOK EFFECT
-#   label  = short caption drawn at the vertical line
-#   panels = "all" (every iteration-x-axis panel) or a set of panel keys
-#            ("elo","loss","acc","winrate","kl","search","value","grad")
-
 
 def setup_style():
     plt.rcParams.update({
@@ -318,7 +310,7 @@ def panel_kl(ax, H):
     m = ~np.isnan(H["kl_anchor"])
     ax.plot(it[m], H["kl_anchor"][m], color=C["kl"], lw=2.2, marker="o", ms=4,
             label="KL(candidate ‖ pretrained prior)")
-    ax.set_title("KL-to-Reference  (anchor, β=1.0)")
+    ax.set_title("KL-to-Reference  (anchor)")
     ax.set_ylabel("KL (nats)")
     ax.set_ylim(bottom=0)
     _int_xaxis(ax, it)

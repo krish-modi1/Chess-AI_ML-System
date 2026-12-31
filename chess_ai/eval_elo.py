@@ -9,7 +9,6 @@ Usage:
 
 Outputs:
     eval_games.pgn          — all games in standard PGN
-    bayeselo_results.txt    — BayesElo rating output
 """
 
 import argparse, datetime, os, sys, warnings
@@ -53,7 +52,7 @@ def load_model(path, device):
 
 # ── Single game ───────────────────────────────────────────────────────────────
 
-def play_game(model, worker, engine, stockfish_elo, model_is_white, move_time):
+def play_game(model, worker, engine, model_is_white, move_time):
     game_state = ChessGame()
     history    = []   # list[chess.Board], most recent first, up to 7
 
@@ -130,7 +129,7 @@ def _eval_worker(worker_id, n_games, color_start, model_path, stockfish_path, sf
     for gi in range(n_games):
         model_is_white = ((color_start + gi) % 2 == 0)   # global alternation → even 75/75 split
         try:
-            result_str, pgn = play_game(model, worker, engine, sf_elo, model_is_white, move_time)
+            result_str, pgn = play_game(model, worker, engine, model_is_white, move_time)
         except Exception as e:
             print(f'[W{worker_id}] game {gi} error: {e}'); continue
         pgns.append(str(pgn))
@@ -167,7 +166,6 @@ def main():
     print(f'Games   : {args.games}  |  Workers: {args.workers}  |  Stockfish ELO: {args.elo}  |  sims: {args.sims}')
 
     pgn_path = args.out
-    results_path = pgn_path.replace('.pgn', '_bayeselo.txt')
     wins = draws = losses = 0
 
     if args.server:
@@ -226,7 +224,7 @@ def main():
         colour_schedule = [True] * (args.games // 2) + [False] * (args.games - args.games // 2)
         with open(pgn_path, 'w') as pgn_file:
             for game_idx, model_is_white in enumerate(tqdm(colour_schedule, desc='Games'), 1):
-                result_str, pgn = play_game(model, worker, engine, args.elo, model_is_white, args.move_time)
+                result_str, pgn = play_game(model, worker, engine, model_is_white, args.move_time)
                 print(pgn, file=pgn_file, end='\n\n'); pgn_file.flush()
                 if result_str == '1/2-1/2':                   draws += 1; tag = '½'
                 elif (result_str == '1-0') == model_is_white: wins  += 1; tag = '✓'

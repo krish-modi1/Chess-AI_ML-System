@@ -37,13 +37,9 @@ export RESERVED_CORES=2
 
 # Per-worker MCTS leaf batch = leaves submitted to the inference server per search iteration.
 # num_iterations = SIMULATIONS / WORKER_BATCH_SIZE. 8 → num_iter=100 = full AlphaZero-quality
-# sequential search. The 100 inference round-trips/move used to starve the GPU (~13% util) when
-# tensors were pickled through mp.Queue, but the SHARED-MEMORY transport (SHM_TRANSPORT, default
-# on) moves the bulk tensors into shared buffers and sends only tiny (worker_id, N) signals — so
-# the round-trips are cheap and we keep top search quality AND high GPU utilisation.
+# sequential search. The 100 inference round-trips/move stay cheap because the bulk tensors go
+# through shared memory and only tiny (worker_id, N) signals go through the queues.
 export WORKER_BATCH_SIZE=8
-# Shared-memory inference transport (set 0 to fall back to the legacy pickle-through-queue path).
-export SHM_TRANSPORT=1
 
 # VRAM tier → CUDA stream count + a ceiling on the pooled inference batch.
 if   (( VRAM_MIB >= 35000 )); then CUDA_STREAMS=8; VRAM_CAP=24000
@@ -123,7 +119,7 @@ export STOCKFISH_EVERY_ITER=0    # OFF: measure champion Elo only on promotion (
 # promoting a near-parity net moves best_model → next self-play draws from a moving distribution, which
 # is where improvement actually compounds. GUARDRAIL: champion Elo will random-walk, not monotonically
 # climb — judge over ~10 iters against the Stockfish anchor, not any single arena number. If it walks
-# DOWN, the bottleneck is value/policy learning (TD/Gumbel), not the gate → revert to 0.55.
+# DOWN, the bottleneck is value/policy learning (TD), not the gate → revert to 0.55.
 export PROMOTION_WIN_RATE=0.50
 # iter-85: SELF-PLAY cap 800→250 plies (~125 full moves). 800 let balanced games grind to 400+ full
 # moves of shuffling → mushy draw-labeled positions polluting the value target (the no-progress/decided
@@ -196,26 +192,11 @@ export AUX_W_REPLY=0.03
 
 # ── Search/training upgrades (master-table easy wins) — see local/plans/upgrades-1-6.md ──
 # ENABLED at the recommended values (Lc0/KataGo) from iter-10 onward. Each is env-isolated, so if
-# iter-10 regresses, disable individually to find the culprit (forced playouts is the most novel —
-# watch it first). The C++ ones (FPU/cpuct/forced) take effect on the .so rebuild run_gcp.sh does.
+# iter-10 regresses, disable individually to find the culprit. The C++ ones (FPU/cpuct) take effect on the .so rebuild run_gcp.sh does.
 export FPU_REDUCTION=0.5        # 1) First-Play-Urgency: unvisited child Q = parent_Q − 0.5·√(explored P), 0 at root
                                #    KEPT — it *concentrates* search (less exploration of unvisited), aligns w/ on-distribution.
 export CPUCT_FACTOR=1.0        # 3) PULLED BACK 2.0→1.0 (AlphaZero baseline). iter-9(=1) vs iter-10(=2) showed ZERO
                                #    effect on target diffuseness, and 2.0 only adds off-distribution exploration.
-export FORCED_PLAYOUT_K=0      # 4) PULLED BACK 2.0→0 (disabled). No effect on diffuseness, most-novel, and it
-                               #    spreads visits (against the on-distribution thesis). See selfplay-offdistribution memory.
-
-# Gumbel AlphaZero self-play search (Tier-2 C++, local/plans/gumbel-search.md). DEFAULT OFF = current
-# PUCT behavior (a rebuilt .so is a no-op). Only engages for RECORDED self-play moves (use_dirichlet=True);
-# eval/arena/Stockfish stay pure PUCT. To run the A/B (Gumbel@300 vs current PUCT@2000): flip
-# GUMBEL_ENABLE=1, set SIMULATIONS=300, and FULL_SEARCH_PROB=1.0 (every recorded move = a full Gumbel
-# search). Do NOT run concurrently with the value-head read — attribution. Batching is option-A (~2× vs
-# current; option-B in the plan → ~6×). Validate strength in a short arena A/B before investing further.
-export GUMBEL_ENABLE=0         # 1 = Gumbel self-play (Gumbel-top-k + sequential halving + improved-policy target)
-export GUMBEL_M=16             # sampled root actions (Gumbel-top-k candidate set)
-export GUMBEL_C_VISIT=50       # σ(q)=(c_visit+maxN)·c_scale·q — completed-Q weighting (Danihelka defaults)
-export GUMBEL_C_SCALE=1.0
-export GUMBEL_INTERIOR=0       # 1 = full Gumbel (deterministic non-root rule); 0 = root-only (PUCT interior)
 export FULL_SEARCH_PROB=0.5    # iter-79: 1.0→0.5. 2000-sim-everywhere (it77-78) was a decisive negative (target quality not the wall) + ~2.4× slow; 50% of moves get the 2000-sim recorded target, rest fast (200)+unrecorded. 2) playout-cap: iter-67 25%→35% — search probe kept flagging a weak teacher
                                #    (top1-agree ~67%, KL(MCTS‖net) ~0.9, search barely improves the net). More
                                #    full+recorded moves = more/better 2000-sim targets. Rest fast+unrecorded (Dirichlet off)
