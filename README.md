@@ -76,9 +76,13 @@ The output folders are settings too: `DATA_DIR`, `MODEL_DIR`, `LOG_DIR`, `METRIC
 
 ```bash
 pytest -m "not slow"        # fast tests, about a minute
+pytest                      # everything; the slow tests run the two scripts below
 bash scripts/smoke_test.sh  # checks every layer, including the files and models on this machine
 scripts/smoke_local.sh      # two tiny iterations of the real pipeline; needs a GPU, Stockfish and BayesElo
 ```
+
+Tests that need a GPU, Stockfish or the champion are skipped where those are missing. The markers `slow`, `gpu`,
+`stockfish` and `checkpoint` select them.
 
 BayesElo is built with `g++ -o bayeselo -O3 -w bayeselo.cpp` in `third_party/BayesElo`.
 
