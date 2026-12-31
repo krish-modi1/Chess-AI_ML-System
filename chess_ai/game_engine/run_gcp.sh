@@ -283,19 +283,18 @@ echo " Launching training..."
 echo "============================================================"
 echo ""
 
-# Run from chess_ai/ so 'game_engine' package is importable.
-cd "$PARENT_DIR"
+cd "$ROOT"
 
 if $BACKGROUND; then
   echo "  Running in background (nohup). PID will be written to logs/training.pid"
   # main.py's Logger writes ALL stdout to $PARENT_DIR/training_log.txt (chess_ai/). Send the
   # process stdout to /dev/null (Logger already handles it) and append only stderr (segfaults /
   # C++) to that SAME file → exactly one log, no duplicate under game_engine/.
-  nohup python3 -m game_engine.main >/dev/null 2>> "$PARENT_DIR/training_log.txt" &
+  nohup python3 -m chessai.pipeline.main >/dev/null 2>> "$PARENT_DIR/training_log.txt" &
   TRAIN_PID=$!
   echo "$TRAIN_PID" > "$CHESS_AI_DIR/logs/training.pid"
   echo "  Training started with PID $TRAIN_PID"
   echo "  Follow logs: tail -f $PARENT_DIR/training_log.txt"
 else
-  python3 -m game_engine.main
+  python3 -m chessai.pipeline.main
 fi

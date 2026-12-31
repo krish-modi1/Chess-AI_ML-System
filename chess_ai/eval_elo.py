@@ -11,18 +11,12 @@ Outputs:
     eval_games.pgn          — all games in standard PGN
 """
 
-import argparse, datetime, os, sys, warnings
+import argparse, datetime, os, warnings
 import multiprocessing as mp
 warnings.filterwarnings('ignore', category=UserWarning)
 import chess, chess.pgn, chess.engine
 import torch
 from tqdm import tqdm
-
-# chess_ai/ on path so `game_engine` resolves as a package;
-# game_engine/ on path so the mcts_engine_cpp .so is importable.
-_ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _ROOT)
-sys.path.insert(0, os.path.join(_ROOT, 'game_engine'))
 
 from chessai.model.cnn import ChessCNN                        # type: ignore[import-untyped]
 from chessai.game.chess_env import ChessGame                 # type: ignore[import-untyped]
@@ -178,7 +172,7 @@ def main():
         os.environ.setdefault('CUDA_BATCH_SIZE', str(max(64, args.workers * args.batch)))
         os.environ.setdefault('CUDA_TIMEOUT_INFERENCE', '0.02')
         mp.set_start_method('spawn', force=True)
-        from game_engine.main import run_stockfish_eval_gpu
+        from chessai.pipeline.main import run_stockfish_eval_gpu
         print(f'  Shared-server eval: 1 GPU model + {args.workers} CPU workers (batched)')
         res = run_stockfish_eval_gpu(model_path=args.model, num_games=args.games,
                                      stockfish_path=args.stockfish, sims=args.sims, sf_elo=args.elo,

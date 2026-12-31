@@ -5,8 +5,8 @@
 # Two iterations of self-play → training → evaluation in a few minutes. Needs a
 # CUDA GPU: InferenceServer creates torch.cuda streams unconditionally.
 #
-# main.py hard-codes its output paths, relative either to the working directory or
-# to its own file, so this copies the code to a directory outside the repo and runs
+# main.py writes to folders next to the chessai package (chessai/utils/paths.py),
+# so this copies the code to a directory outside the repo and runs
 # it there. Nothing in the repo is written.
 #
 # Usage:  scripts/smoke_local.sh [output_dir]     (default: a new directory in /tmp)
@@ -40,21 +40,19 @@ mkdir -p "$OUT"
 [[ -z "$(ls -A "$OUT")" ]] || die "output directory is not empty: $OUT"
 
 # ── A runnable copy of the code, plus a seeded random network ─────────────────
-RUN="$OUT/chess_ai"
-mkdir -p "$RUN/game_engine/model" "$RUN/third_party/BayesElo"
+RUN="$OUT"
+mkdir -p "$RUN/chess_ai/game_engine/model" "$RUN/third_party/BayesElo"
 cp -r "$REPO/chessai" "$RUN/"
-cp "$SRC"/*.py "$SRC/openings_suite.txt" "$RUN/game_engine/"
+cp "$SRC/openings_suite.txt" "$RUN/chess_ai/game_engine/"
 cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
 cd "$RUN"
 "$PYTHON" - <<'PY'
-import sys
 import torch
-sys.path.insert(0, ".")
 from chessai.model.cnn import ChessCNN
 torch.manual_seed(0)
-torch.save({"model_state_dict": ChessCNN().state_dict()}, "game_engine/model/best_model.pth")
+torch.save({"model_state_dict": ChessCNN().state_dict()}, "chess_ai/game_engine/model/best_model.pth")
 PY
-cp game_engine/model/best_model.pth "$OUT/initial.pth"
+cp chess_ai/game_engine/model/best_model.pth "$OUT/initial.pth"
 
 # ── The shipped settings, then toy sizes ──────────────────────────────────────
 VRAM_MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')
@@ -70,7 +68,7 @@ export ITERATION_TIMEOUT=900 SERVER_DEADLOCK_TIMEOUT=300
 
 echo "Running 2 toy iterations in $OUT (log: chess_ai/training_log.txt)"
 STATUS=0
-timeout 1800 "$PYTHON" -m game_engine.main > "$OUT/stdout.txt" 2>&1 || STATUS=$?
+timeout 1800 "$PYTHON" -m chessai.pipeline.main > "$OUT/stdout.txt" 2>&1 || STATUS=$?
 
 # ── Summary. main.py survives several failures (probes, Stockfish), so check the outputs too. ──
 "$PYTHON" - "$STATUS" "$OUT" <<'PY'
@@ -90,15 +88,15 @@ def load(path, default):
 iterations = int(os.environ["ITERATIONS"])
 games = int(os.environ["NUM_WORKERS"]) * int(os.environ["GAMES_PER_WORKER"])
 gate = os.environ.get("STOCKFISH_GATE", "0") == "1"
-log = open("training_log.txt", encoding="utf-8").read() if os.path.exists("training_log.txt") else ""
-state = load("data/self_play/run_state.json", {})
-metrics = {m["iteration"]: m for m in load("game_engine/model/metrics.json", [])}
+log = open("chess_ai/training_log.txt", encoding="utf-8").read() if os.path.exists("chess_ai/training_log.txt") else ""
+state = load("chess_ai/data/self_play/run_state.json", {})
+metrics = {m["iteration"]: m for m in load("chess_ai/game_engine/model/metrics.json", [])}
 
 need((state.get("iteration"), state.get("phase")) == (iterations, "eval"), f"stopped at {state or 'no completed phase'}")
 print(f"\n{'=' * 60}\nSmoke loop summary\n{'=' * 60}")
 print(f"Iterations completed: {len(re.findall(r'✅ ITERATION [0-9]+ COMPLETE', log))} of {iterations}")
 for it in range(1, iterations + 1):
-    files = glob.glob(f"data/self_play/iter_{it}/*.npz")
+    files = glob.glob(f"chess_ai/data/self_play/iter_{it}/*.npz")
     positions = sum(len(np.load(f)["values"]) for f in files)
     need(len(files) == games, f"iteration {it}: {len(files)} of {games} self-play games saved")
     print(f"\nIteration {it}\n  self-play:  {len(files)} games, {positions} positions")
@@ -110,7 +108,7 @@ for it in range(1, iterations + 1):
     need(all(v is not None and math.isfinite(v) for v in losses.values()), f"iteration {it}: missing or non-finite loss")
     print("  training:  ", ", ".join(f"{k} {v}" if v is None else f"{k} {v:.4f}" for k, v in losses.items()))
     need("search_kl" in m and "value_acc_cand" in m, f"iteration {it}: a probe produced no markers")
-    pgns = glob.glob(f"game_engine/evaluation/pgn/iter_{it}_*.pgn")
+    pgns = glob.glob(f"chess_ai/game_engine/evaluation/pgn/iter_{it}_*.pgn")
     played = sum(open(p).read().count("[Result ") for p in pgns)
     if gate:
         need(m.get("sf_gate_cand_wr") is not None, f"iteration {it}: Stockfish gate has no candidate score")

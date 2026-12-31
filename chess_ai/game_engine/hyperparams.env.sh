@@ -5,7 +5,7 @@
 #   NCPU      — logical CPU count (e.g., from nproc)
 #   VRAM_MIB  — GPU VRAM in MiB (from nvidia-smi)
 #
-# Exports the full env-var contract consumed by game_engine/main.py.
+# Exports the full env-var contract consumed by chessai/pipeline/main.py.
 
 # ── CRITICAL: pin every process to ONE CPU thread ─────────────────────────────────────────────
 # We parallelise across NUM_WORKERS *processes*, not threads. But numpy/MKL/OpenBLAS/torch each

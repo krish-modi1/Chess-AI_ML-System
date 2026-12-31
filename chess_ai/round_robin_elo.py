@@ -10,16 +10,14 @@ Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, 
 
 Needs hyperparams.env.sh sourced for the server config.
 """
-import argparse, collections, datetime, io, itertools, json, os, re, subprocess, sys, time
+import argparse, collections, datetime, io, itertools, json, os, re, subprocess, time
 import multiprocessing as mp
 import warnings; warnings.filterwarnings("ignore")
 import numpy as np, chess, chess.pgn, chess.engine
 
-_ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, _ROOT); sys.path.insert(0, os.path.join(_ROOT, "game_engine"))
 from chessai.game.chess_env import ChessGame                                  # type: ignore
 from chessai.search.mcts_worker_cpp import MCTSWorker                            # type: ignore
-from game_engine.main import _start_inference_server, _stop_inference_server, setup_child_logging  # type: ignore
+from chessai.pipeline.main import _start_inference_server, _stop_inference_server, setup_child_logging  # type: ignore
 from chessai.utils.paths import ROOT
 
 # Server config from env (source hyperparams.env.sh first).

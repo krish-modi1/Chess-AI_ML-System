@@ -9,6 +9,8 @@ import os
 import json
 from datetime import datetime
 
+from chessai.utils.paths import METRICS_FILE
+
 
 class MetricsLogger:
     """Log training metrics to JSON file."""
@@ -29,9 +31,8 @@ class MetricsLogger:
             train: Optional dict of extra training metrics (val_policy_loss, val_value_loss,
                    train_acc, val_acc, kl_anchor, grad_norm) merged in
         """
-        _metrics_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
-        os.makedirs(_metrics_dir, exist_ok=True)
-        metrics_file = os.path.join(_metrics_dir, "metrics.json")
+        metrics_file = METRICS_FILE
+        os.makedirs(os.path.dirname(metrics_file), exist_ok=True)
 
         metrics = []
         if os.path.exists(metrics_file):

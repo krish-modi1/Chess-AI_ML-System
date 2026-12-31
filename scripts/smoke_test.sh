@@ -149,12 +149,12 @@ file_check() {
     fi
 }
 
-file_check "chess_ai/game_engine/main.py"
+file_check "chessai/pipeline/main.py"
 file_check "chessai/game/chess_env.py"
 file_check "chessai/model/cnn.py"
 file_check "chessai/training/trainer.py"
 file_check "chessai/search/mcts_worker_cpp.py"
-file_check "chess_ai/game_engine/evaluation.py"
+file_check "chessai/pipeline/metrics_logger.py"
 file_check "chessai/inference/inference_server.py"
 file_check "cpp/src/mcts_engine.cpp"
 file_check "cpp/src/mcts_engine.h"
@@ -232,8 +232,6 @@ header "3. Model Weights" 16
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
 import torch, sys
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
 
 def check(name, fn):
     try:
@@ -337,9 +335,7 @@ parse "$out"
 header "4. Chess Environment" 14
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys, numpy as np
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
+import numpy as np
 
 def check(name, fn):
     try:
@@ -413,10 +409,6 @@ parse "$out"
 header "5. C++ Extension (mcts_engine_cpp)" 6
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
-
 def check(name, fn):
     try:
         fn()
@@ -453,9 +445,7 @@ parse "$out"
 header "6. MCTS Worker & Tree Reuse" 11
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys, torch
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
+import torch
 
 def check(name, fn):
     try:
@@ -522,9 +512,7 @@ parse "$out"
 header "7. Data Augmentation" 6
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys, torch
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
+import torch
 
 def check(name, fn):
     try:
@@ -581,9 +569,7 @@ parse "$out"
 header "8. Trainer" 8
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys, os
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
+import os
 
 def check(name, fn):
     try:
@@ -660,13 +646,13 @@ header "9. Evaluation" 7
 # StockfishEvaluator) was deleted in favour of the server-routed workers in main.py. This section
 # used to import those dead names: the import raised, the heredoc died, and its 7 checks silently
 # VANISHED from the count instead of failing. Grep the code that actually runs instead.
-src_check "main.py: arena worker resets the tree per game"  "chess_ai/game_engine/main.py" 'cand.reset_cache(); champ.reset_cache()'
-src_check "main.py: arena worker advances both trees"       "chess_ai/game_engine/main.py" 'cand.advance_root(mv); champ.advance_root(mv)'
-src_check "main.py: SF eval worker resets the tree"         "chess_ai/game_engine/main.py" 'worker.reset_cache()'
-src_check "main.py: SF eval worker advances the tree"       "chess_ai/game_engine/main.py" 'worker.advance_root(mv)'
-src_check "main.py: eval workers guard illegal pushes"      "chess_ai/game_engine/main.py" 'if not game.push(mv):'
-src_check "evaluation.py: MetricsLogger writes atomically"  "chess_ai/game_engine/evaluation.py" 'os.replace(tmp, metrics_file)'
-src_check "evaluation.py: uses 'model_elo' metrics key"     "chess_ai/game_engine/evaluation.py" '"model_elo"' 
+src_check "main.py: arena worker resets the tree per game"  "chessai/pipeline/main.py" 'cand.reset_cache(); champ.reset_cache()'
+src_check "main.py: arena worker advances both trees"       "chessai/pipeline/main.py" 'cand.advance_root(mv); champ.advance_root(mv)'
+src_check "main.py: SF eval worker resets the tree"         "chessai/pipeline/main.py" 'worker.reset_cache()'
+src_check "main.py: SF eval worker advances the tree"       "chessai/pipeline/main.py" 'worker.advance_root(mv)'
+src_check "main.py: eval workers guard illegal pushes"      "chessai/pipeline/main.py" 'if not game.push(mv):'
+src_check "metrics_logger.py: MetricsLogger writes atomically"  "chessai/pipeline/metrics_logger.py" 'os.replace(tmp, metrics_file)'
+src_check "metrics_logger.py: uses 'model_elo' metrics key"     "chessai/pipeline/metrics_logger.py" '"model_elo"' 
 
 # =============================================================================
 # 10. STOCKFISH
@@ -674,9 +660,7 @@ src_check "evaluation.py: uses 'model_elo' metrics key"     "chess_ai/game_engin
 header "10. Stockfish" 2
 
 out=$(cd "$ROOT_DIR" && "$PYTHON" - 2>&1 <<'PY'
-import sys, os
-sys.path.insert(0, "chess_ai/game_engine")
-sys.path.insert(0, "chess_ai")
+import os
 
 def check(name, fn):
     try:
@@ -878,25 +862,25 @@ parse "$out"
 header "13. Source Code Integrity" 20
 
 # main.py: env var overrides
-src_check "main.py: NUM_WORKERS uses os.environ.get"      "chess_ai/game_engine/main.py" 'os.environ.get.*NUM_WORKERS'
-src_check "main.py: STOCKFISH_PATH uses os.environ.get"   "chess_ai/game_engine/main.py" 'os.environ.get.*STOCKFISH_PATH'
-src_check "main.py: CUDA_BATCH_SIZE uses os.environ.get"  "chess_ai/game_engine/main.py" 'os.environ.get.*CUDA_BATCH_SIZE'
-src_check "main.py: ITERATIONS uses os.environ.get"       "chess_ai/game_engine/main.py" 'os.environ.get.*ITERATIONS'
+src_check "main.py: NUM_WORKERS uses os.environ.get"      "chessai/pipeline/main.py" 'os.environ.get.*NUM_WORKERS'
+src_check "main.py: STOCKFISH_PATH uses os.environ.get"   "chessai/pipeline/main.py" 'os.environ.get.*STOCKFISH_PATH'
+src_check "main.py: CUDA_BATCH_SIZE uses os.environ.get"  "chessai/pipeline/main.py" 'os.environ.get.*CUDA_BATCH_SIZE'
+src_check "main.py: ITERATIONS uses os.environ.get"       "chessai/pipeline/main.py" 'os.environ.get.*ITERATIONS'
 
 # main.py: dynamic CPU affinity (not hardcoded 44)
-src_check  "main.py: uses sched_getaffinity for dynamic CPU count" "chess_ai/game_engine/main.py" 'sched_getaffinity'
-src_absent "main.py: no hardcoded % 44 CPU affinity"               "chess_ai/game_engine/main.py" '% 44'
+src_check  "main.py: uses sched_getaffinity for dynamic CPU count" "chessai/pipeline/main.py" 'sched_getaffinity'
+src_absent "main.py: no hardcoded % 44 CPU affinity"               "chessai/pipeline/main.py" '% 44'
 
 # main.py: tree reuse hooks
-src_check "main.py: calls worker.advance_root"    "chess_ai/game_engine/main.py" 'worker\.advance_root'
-src_check "main.py: calls worker.reset_cache"     "chess_ai/game_engine/main.py" 'worker\.reset_cache'
+src_check "main.py: calls worker.advance_root"    "chessai/pipeline/main.py" 'worker\.advance_root'
+src_check "main.py: calls worker.reset_cache"     "chessai/pipeline/main.py" 'worker\.reset_cache'
 
 # main.py: ELO metrics bug fix (model_elo not elo)
-src_check  "evaluation.py: writes the 'model_elo' key"     "chess_ai/game_engine/evaluation.py" '"model_elo"' 
-src_absent "main.py: no bare 'elo' key lookup"              "chess_ai/game_engine/main.py" 'entry\.get("elo")'
+src_check  "metrics_logger.py: writes the 'model_elo' key"     "chessai/pipeline/metrics_logger.py" '"model_elo"' 
+src_absent "main.py: no bare 'elo' key lookup"              "chessai/pipeline/main.py" 'entry\.get("elo")'
 
 # main.py: passes total_iterations to train_model
-src_check "main.py: passes total_iterations to train_model" "chess_ai/game_engine/main.py" 'total_iterations='
+src_check "main.py: passes total_iterations to train_model" "chessai/pipeline/main.py" 'total_iterations='
 
 # evaluation.py: tree reuse
 src_check "main.py: no zeros-fallback on inference timeout" "chessai/search/mcts_worker_cpp.py" 'raises on timeout' 
@@ -937,7 +921,7 @@ gcp_check "run_gcp.sh: make -j build"             'make -j'
 gcp_check "run_gcp.sh: copies .so to chessai" 'cp mcts_engine_cpp'
 src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "chess_ai/game_engine/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
 gcp_check "run_gcp.sh: NUM_WORKERS from nproc"   'NUM_WORKERS'
-gcp_check "run_gcp.sh: runs game_engine.main"     'game_engine.main'
+gcp_check "run_gcp.sh: runs chessai.pipeline.main" 'chessai.pipeline.main'
 gcp_check "run_gcp.sh: background mode flag"      '\-\-background'
 gcp_check "run_gcp.sh: tees the training log"     'training_log.txt' 
 src_check "hyperparams: exports EVAL_SIMULATIONS" "chess_ai/game_engine/hyperparams.env.sh" 'EVAL_SIMULATIONS' 

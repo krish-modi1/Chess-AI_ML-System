@@ -47,16 +47,14 @@ class TimeoutHandler:
 # 48h gives margin over a worst-case long iteration while still catching a genuine hang. Env-tunable.
 timeout_handler = TimeoutHandler(timeout_seconds=int(os.environ.get("ITERATION_TIMEOUT", 172800)))
 
-# Ensure project root is in path
-sys.path.append(os.getcwd())
-
 from chessai.inference.inference_server import InferenceServer
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.game.chess_env import ChessGame
 from chessai.training.trainer import train_model
-from game_engine.evaluation import MetricsLogger
+from chessai.pipeline.metrics_logger import MetricsLogger
 from chessai.model.cnn import ChessCNN
 from chessai.training.aux_labels import derive_aux_labels
+from chessai.utils.paths import DATA_DIR, LOG_FILE, MODEL_DIR, OPENING_SUITE, PGN_DIR, ROOT
 
 # ==========================================
 class GracefulKiller:
@@ -514,12 +512,6 @@ def run_server_wrapper(server):
 
 # --- PATHS ---
 STOCKFISH_PATH = os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish")
-# Absolute, anchored to chess_ai/ (parent of game_engine/) so the Logger always writes
-# chess_ai/training_log.txt regardless of a process's cwd — prevents a duplicate
-# training_log.txt being created under game_engine/.
-LOG_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "training_log.txt")
-MODEL_DIR = "game_engine/model"
-DATA_DIR = "data/self_play"
 RUN_STATE_FILE = os.path.join(DATA_DIR, "run_state.json")
 # Self-play "bank" farm: with SELFPLAY_FARM=1 every self-play game is written into one fixed dir
 # iter_<FARM_BANK_ITER> (default 900) instead of the loop's iter_<iteration>. Lets a throwaway/AWS box
@@ -610,9 +602,8 @@ _FALLBACK_OPENING_BOOK = [
 # 20-line list above → behaviour is byte-identical to the old hardcoded book (so no box without the
 # suite breaks). Same UCI move-line format, so the existing self-play book machinery is unchanged.
 def _load_opening_suite():
-    path = os.path.join(os.path.dirname(__file__), "openings_suite.txt")
     try:
-        with open(path) as fh:
+        with open(OPENING_SUITE) as fh:
             lines = [ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")]
         return lines if lines else _FALLBACK_OPENING_BOOK
     except Exception:
@@ -1365,8 +1356,6 @@ def run_probes(iteration):
     import subprocess, re
     if not PROBE_ON_ITER:
         return None
-    here = os.path.dirname(os.path.abspath(__file__))   # .../game_engine
-    cwd = os.path.dirname(here)                          # .../chess_ai (scripts use game_engine/ paths)
     markers = {}
     print(f"\n=== ITERATION {iteration}: PROBES (offline diagnostics) ===")
 
@@ -1376,7 +1365,7 @@ def run_probes(iteration):
         cmd = [sys.executable, "-m", "chessai.evaluation.probe_all",
                f"champ={BEST_MODEL}", f"cand={CANDIDATE_MODEL}", f"swa={MODEL_DIR}/swa_model.pth",
                "--data", DATA_DIR, "--games-per-iter", "60"]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
+        out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=900).stdout
         print(out)
         accs = dict(re.findall(r"^\s*(\w+)\s+mean\|v\|=.*?acc=\s*(\d+)%", out, re.M))
         if "cand" in accs and "champ" in accs:
@@ -1404,7 +1393,7 @@ def run_probes(iteration):
     try:
         cmd = [sys.executable, "-m", "chessai.evaluation.search_probe",
                "--model", CANDIDATE_MODEL, "--data", DATA_DIR, "--iter", str(iteration)]
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900).stdout
+        out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=900).stdout
         print(out)
         mkl = re.search(r"KL\(MCTS.*?:\s*([\d.]+)\s*nats", out)
         mov = re.search(r"override.*?:\s*([\d.]+)%", out)
@@ -1425,7 +1414,7 @@ def _sf_eval(model_path, iteration, tag, num_games=None):
     """One Stockfish match for `model_path`; returns (win_rate, elo, results) or (None, None, None).
     Used by the STOCKFISH_GATE. win_rate counts draws as 0.5. num_games defaults to STOCKFISH_GAMES."""
     n = num_games or STOCKFISH_GAMES
-    pgn_path = f"game_engine/evaluation/pgn/iter_{iteration}_{tag}_{int(time.time())}.pgn"
+    pgn_path = f"{PGN_DIR}/iter_{iteration}_{tag}_{int(time.time())}.pgn"
     try:
         r = run_stockfish_eval_gpu(model_path=model_path, num_games=n,
                                    stockfish_path=STOCKFISH_PATH, sims=EVAL_SIMULATIONS,
@@ -1567,7 +1556,7 @@ def run_evaluation_phase(iteration, logger, p_loss, v_loss, train_metrics=None):
         print(f" [Stockfish/BayesElo] Playing {STOCKFISH_GAMES} games vs Elo {STOCKFISH_ELO} ({tag})...")
         cleanup_memory()
         try:
-            pgn_path = f"game_engine/evaluation/pgn/iter_{iteration}_{int(time.time())}.pgn"
+            pgn_path = f"{PGN_DIR}/iter_{iteration}_{int(time.time())}.pgn"
             # Measure best_model (the champion / self-play generator): _promote_best() already ran, so
             # it's the new champion if promoted, else the reigning one — a rejected candidate is
             # discarded and its Elo is meaningless. Ties the Elo trend to actual strength. EXCEPTION:

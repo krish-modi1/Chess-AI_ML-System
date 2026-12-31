@@ -8,7 +8,7 @@ import chess
 
 ROOT  = "/home/krish/Chess-AI_ML-System"
 SUITE = f"{ROOT}/chess_ai/game_engine/openings_suite.txt"
-MAIN  = f"{ROOT}/chess_ai/game_engine/main.py"
+MAIN  = f"{ROOT}/chessai/pipeline/main.py"
 
 def load(path):
     with open(path) as f:
@@ -115,11 +115,8 @@ print("[5] every line consumes via the self-play book idiom (split→push) ✓")
 # ── 6. REAL integration: import the actual main.py module (real module-level suite load) and replay
 # every opening through the REAL ChessGame (the exact object + idiom the arena/self-play loops use) —
 # not python-chess. Closes the gap between "format looks right" and "the production code accepts it".
-for p in (f"{ROOT}/chess_ai", f"{ROOT}/chess_ai/game_engine", f"{ROOT}/chess_ai/game_engine/build"):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 import importlib
-m = importlib.import_module("game_engine.main")
+m = importlib.import_module("chessai.pipeline.main")
 assert m.OPENING_BOOK == lines, "main.OPENING_BOOK != suite file (real load mismatch)"
 assert m.ARENA_OPENINGS is m.OPENING_BOOK, "ARENA_OPENINGS not aliased to OPENING_BOOK"
 print(f"[6] main.py imports; real OPENING_BOOK={len(m.OPENING_BOOK)} == suite, ARENA_OPENINGS aliased ✓")
