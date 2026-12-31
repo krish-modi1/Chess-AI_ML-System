@@ -58,6 +58,11 @@ kill -TERM $(cat logs/training.pid)   # stop after the current phase
 `train_vast.sh` installs everything, builds the engine, Stockfish 16 and BayesElo, downloads the models on a new
 machine, and starts training. Run it again to resume.
 
+The first log lines say where the run starts and why. `data/self_play/run_state.json` records the last finished phase of
+this machine. Without it, for example on a new clone, training starts at the iteration after the newest folder in
+`data/self_play/`. If the two disagree, it stops: set `START_ITERATION=N` for one start, or move the file away. The
+champion is `models/best_model.pth`, or the file in `CHAMPION_PATH`. Promotions overwrite it.
+
 One iteration is: self-play with the champion, train a candidate on the last iterations of self-play, measure both
 against Stockfish, and promote the candidate if it is at least as strong. The loop is `chessai/pipeline/main.py`.
 

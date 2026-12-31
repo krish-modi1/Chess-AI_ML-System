@@ -1,7 +1,7 @@
 """The repo root and the folders and files the pipeline uses.
 
-DATA_DIR, MODEL_DIR, LOG_DIR, METRICS_FILE, PGN_DIR and PLOT_DIR can be set in the environment. A relative path
-starts at the repo root.
+DATA_DIR, MODEL_DIR, CHAMPION_PATH, LOG_DIR, METRICS_FILE, PGN_DIR and PLOT_DIR can be set in the environment. A
+relative path starts at the repo root.
 """
 import os
 
@@ -19,7 +19,8 @@ METRICS_FILE = _path("METRICS_FILE", "results/metrics.json")
 PGN_DIR = _path("PGN_DIR", "results/pgn")
 PLOT_DIR = _path("PLOT_DIR", "results/plots")
 
-BEST_MODEL = os.path.join(MODEL_DIR, "best_model.pth")         # the champion
+# The champion. Training starts from this file, and every promotion overwrites it.
+BEST_MODEL = _path("CHAMPION_PATH", os.path.join(MODEL_DIR, "best_model.pth"))
 CANDIDATE_MODEL = os.path.join(MODEL_DIR, "candidate.pth")
 CHAMP_SF_CACHE = os.path.join(MODEL_DIR, "champ_sf.json")      # the champion's Stockfish score (_champ_sf_score)
 RUN_STATE_FILE = os.path.join(DATA_DIR, "run_state.json")

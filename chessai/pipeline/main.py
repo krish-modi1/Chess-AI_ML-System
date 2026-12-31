@@ -22,16 +22,15 @@ torch.multiprocessing.set_sharing_strategy('file_descriptor')
 
 from chessai.config import (
     ITERATION_TIMEOUT, ITERATIONS, MIN_TRAIN_ITERS, NUM_WORKERS, SIMS_DIAGNOSTIC, SIMULATIONS, SKIP_EVAL,
-    WORKER_BATCH_SIZE)
+    START_ITERATION, WORKER_BATCH_SIZE)
 from chessai.evaluation.phase import evaluate_candidate, record_evaluation
 from chessai.evaluation.sims_diagnostic import run_sims_diagnostic
-from chessai.model.checkpoints import _promote_best
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import _promote_best, require_champion
 from chessai.pipeline.metrics_logger import MetricsLogger
-from chessai.pipeline.run_state import _PHASES, load_resume_point, save_phase
+from chessai.pipeline.run_state import PHASES, newest_iteration, resume_point, save_phase
 from chessai.selfplay.phase import run_self_play_phase
 from chessai.training.phase import run_training_phase
-from chessai.utils.paths import BEST_MODEL, DATA_DIR, MODEL_DIR
+from chessai.utils.paths import BEST_MODEL, DATA_DIR, MODEL_DIR, RUN_STATE_FILE
 from chessai.utils.process import GracefulKiller, TimeoutHandler, cleanup_memory, setup_child_logging
 
 
@@ -108,10 +107,6 @@ def main():
     mp.set_start_method('spawn', force=True)
     os.makedirs(MODEL_DIR, exist_ok=True)
 
-    if not os.path.exists(BEST_MODEL):
-        print("Initializing random model...")
-        torch.save(ChessCNN().state_dict(), BEST_MODEL)
-
     # ── Search-saturation diagnostic (SIMS_DIAGNOSTIC=1) ──────────────────────────────────────
     # Does deeper MCTS actually play STRONGER for the current champion? Play champion @ HIGH sims
     # vs the SAME champion @ LOW sims (color-balanced, greedy), then EXIT — touches no model file
@@ -120,8 +115,15 @@ def main():
     # buys real strength (dropping sims sacrifices it). On the box (foreground, NOT --background):
     #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 scripts/train_vast.sh
     if SIMS_DIAGNOSTIC:
+        require_champion(new_run=False)
         run_sims_diagnostic()
         return
+
+    start_iter, start_phase, saved, reason = resume_point(DATA_DIR, RUN_STATE_FILE, START_ITERATION)
+    require_champion(new_run=(start_iter == 1 and newest_iteration(DATA_DIR) == 0))
+    if start_phase == 1:
+        # So that a stop during this self-play resumes the same iteration, not the one after it.
+        save_phase(start_iter - 1, "eval")
 
     # Per-iteration deadlock guard (SIGALRM), reset after each iteration completes. The default,
     # 48h, gives margin over a worst-case long iteration while still catching a genuine hang.
@@ -129,10 +131,10 @@ def main():
     timeout_handler.start()
     print(f"⏱️ Deadlock timeout: {timeout_handler.timeout_seconds/3600:.0f}h per iteration")
 
-    start_iter, start_phase, saved = load_resume_point()
     print("=" * 60)
     print("STARTING RUN")
-    print(f"Resuming from Iteration: {start_iter} (phase {start_phase}: {_PHASES[start_phase-1]})")
+    print(f"Starting at iteration {start_iter}, phase {start_phase} ({PHASES[start_phase - 1]}): {reason}. "
+          f"Champion: {BEST_MODEL}")
     print(f"Data: {DATA_DIR} | Models: {MODEL_DIR}")
     print(f"Workers: {NUM_WORKERS} | Sims: {SIMULATIONS} | Batch: {WORKER_BATCH_SIZE}")
     print("=" * 60)

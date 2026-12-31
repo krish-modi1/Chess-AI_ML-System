@@ -59,6 +59,8 @@ CUDA_BATCH_SIZE        = int(env["CUDA_BATCH_SIZE"])
 CUDA_TIMEOUT_INFERENCE = float(env["CUDA_TIMEOUT_INFERENCE"])
 # A worker won't start game N+1 until the slowest worker has completed at least game (N+1 - MAX_WORKER_LEAD).
 MAX_WORKER_LEAD        = int(env.get("MAX_WORKER_LEAD", 5))
+# Start with the self-play of this iteration, whatever run_state.json and the data say. Meant for one start.
+START_ITERATION        = _optional("START_ITERATION", int)
 # Fixed random seed for self-play. Unset: the clock.
 SEED_BASE              = _optional("SEED_BASE", int)
 

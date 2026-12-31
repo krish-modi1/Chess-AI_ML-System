@@ -9,6 +9,8 @@
 # Usage:  scripts/train_vast.sh                 in the foreground
 #         scripts/train_vast.sh --background    detached; stop with: kill -TERM $(cat logs/training.pid)
 #         SYNC_MODELS=1 scripts/train_vast.sh   first replace all models with the ones from Google Drive
+#         START_ITERATION=119 scripts/train_vast.sh   start with the self-play of iteration 119
+#         CHAMPION_PATH=models/other.pth scripts/train_vast.sh   use this champion; promotions overwrite it
 # =============================================================================
 set -euo pipefail
 
