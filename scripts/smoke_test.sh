@@ -152,7 +152,7 @@ file_check() {
 file_check "chess_ai/game_engine/main.py"
 file_check "chessai/game/chess_env.py"
 file_check "chessai/model/cnn.py"
-file_check "chess_ai/game_engine/trainer.py"
+file_check "chessai/training/trainer.py"
 file_check "chessai/search/mcts_worker_cpp.py"
 file_check "chess_ai/game_engine/evaluation.py"
 file_check "chessai/inference/inference_server.py"
@@ -533,7 +533,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-from game_engine.trainer import _H_FLIP_PERM
+from chessai.training.trainer import _H_FLIP_PERM
 
 check("_H_FLIP_PERM shape is (4672,)",
     lambda: None if _H_FLIP_PERM.shape == (4672,)
@@ -592,7 +592,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-from game_engine.trainer import train_model, ChessDataset, _H_FLIP_PERM
+from chessai.training.trainer import train_model, ChessDataset, _H_FLIP_PERM
 import torch
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
@@ -636,7 +636,7 @@ with tempfile.TemporaryDirectory() as tmpdir:
                 else (_ for _ in ()).throw(Exception(f"got {len(ds_new)} positions")))
 
 # LR scheduler: verify CosineAnnealingLR is used (not ExponentialLR)
-import inspect, game_engine.trainer as tr_mod
+import inspect, chessai.training.trainer as tr_mod
 src = inspect.getsource(tr_mod.train_model)
 check("train_model uses CosineAnnealingLR",
     lambda: None if "CosineAnnealingLR" in src
@@ -900,13 +900,13 @@ src_check "main.py: passes total_iterations to train_model" "chess_ai/game_engin
 
 # evaluation.py: tree reuse
 src_check "main.py: no zeros-fallback on inference timeout" "chessai/search/mcts_worker_cpp.py" 'raises on timeout' 
-src_check "trainer.py: candidate.pth saved atomically"     "chess_ai/game_engine/trainer.py" 'os.replace(output_model_path' 
+src_check "trainer.py: candidate.pth saved atomically"     "chessai/training/trainer.py" 'os.replace(output_model_path' 
 
 # trainer.py: LR scheduler
-src_check  "trainer.py: uses CosineAnnealingLR"      "chess_ai/game_engine/trainer.py" 'CosineAnnealingLR'
-src_absent "trainer.py: no ExponentialLR"            "chess_ai/game_engine/trainer.py" 'ExponentialLR'
-src_check  "trainer.py: saves scheduler_state_dict"  "chess_ai/game_engine/trainer.py" 'scheduler_state_dict'
-src_check  "trainer.py: AMP uses torch.amp.autocast" "chess_ai/game_engine/trainer.py" 'torch\.amp\.autocast'
+src_check  "trainer.py: uses CosineAnnealingLR"      "chessai/training/trainer.py" 'CosineAnnealingLR'
+src_absent "trainer.py: no ExponentialLR"            "chessai/training/trainer.py" 'ExponentialLR'
+src_check  "trainer.py: saves scheduler_state_dict"  "chessai/training/trainer.py" 'scheduler_state_dict'
+src_check  "trainer.py: AMP uses torch.amp.autocast" "chessai/training/trainer.py" 'torch\.amp\.autocast'
 
 # chess_env.py: 120-plane encoding
 src_check "chess_env.py: to_tensor accepts history param" "chessai/game/chess_env.py" 'def to_tensor.*history'

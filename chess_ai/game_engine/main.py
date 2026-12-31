@@ -53,10 +53,10 @@ sys.path.append(os.getcwd())
 from chessai.inference.inference_server import InferenceServer
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.game.chess_env import ChessGame
-from game_engine.trainer import train_model
+from chessai.training.trainer import train_model
 from game_engine.evaluation import MetricsLogger
 from chessai.model.cnn import ChessCNN
-from game_engine.aux_labels import derive_aux_labels
+from chessai.training.aux_labels import derive_aux_labels
 
 # ==========================================
 class GracefulKiller:

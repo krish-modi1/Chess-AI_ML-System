@@ -284,9 +284,7 @@ echo "============================================================"
 echo ""
 
 # Run from chess_ai/ so 'game_engine' package is importable.
-# PYTHONPATH also includes chess_ai/game_engine/ for the modules imported without a package name.
 cd "$PARENT_DIR"
-export PYTHONPATH="$CHESS_AI_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 if $BACKGROUND; then
   echo "  Running in background (nohup). PID will be written to logs/training.pid"

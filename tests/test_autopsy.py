@@ -5,8 +5,8 @@ import sys
 import common
 import numpy as np
 import pytest
-from aux_labels import derive_aux_labels
-from game_engine import trainer
+from chessai.training.aux_labels import derive_aux_labels
+from chessai.training import trainer
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
 

@@ -39,8 +39,6 @@ from concurrent.futures import ProcessPoolExecutor
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ.setdefault("OMP_NUM_THREADS", "1")
-_CHESS_AI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "chess_ai")
-sys.path[:0] = [_CHESS_AI, os.path.join(_CHESS_AI, "game_engine")]
 
 import chess  # noqa: E402
 import chess.pgn  # noqa: E402
@@ -73,7 +71,7 @@ def decode_board(state):
 def check_game(path):
     """All checks on one file. Returns failures and known issues as {check: count}, plus game statistics."""
     from chessai.game.move_encoding import move_to_index
-    from aux_labels import derive_aux_labels
+    from chessai.training.aux_labels import derive_aux_labels
     fails, known, stats = collections.Counter(), collections.Counter(), {}
 
     def check(name, ok):
@@ -205,7 +203,7 @@ def check_flip(path):
     """Mirror real rows through the trainer's own augmentation and compare with python-chess mirroring."""
     from unittest import mock
     import torch
-    from game_engine import trainer
+    from chessai.training import trainer
     from chessai.game.move_encoding import move_to_index
     with np.load(path) as d:
         n = len(d["states"])

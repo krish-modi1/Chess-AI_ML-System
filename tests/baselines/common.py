@@ -38,15 +38,13 @@ def _load_hyperparams():
 
 _load_hyperparams()
 os.environ.update(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", TRAIN_DL_WORKERS="0")
-for p in (CHESS_AI / "game_engine", CHESS_AI):
-    sys.path.insert(0, str(p))
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from chessai import mcts_engine_cpp  # noqa: E402
-from game_engine import trainer  # noqa: E402
-from game_engine.aux_labels import derive_aux_labels  # noqa: E402
+from chessai.training import trainer  # noqa: E402
+from chessai.training.aux_labels import derive_aux_labels  # noqa: E402
 from chessai.game.chess_env import ChessGame  # noqa: E402
 from chessai.model.cnn import ChessCNN  # noqa: E402
 from chessai.search.mcts_worker_cpp import MCTSWorker  # noqa: E402

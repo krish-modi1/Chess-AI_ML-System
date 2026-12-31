@@ -17,9 +17,6 @@ import time
 import zipfile
 import json
 
-# Ensure we can import from the parent directory
-sys.path.append(os.getcwd())
-
 from chessai.model.cnn import ChessCNN
 
 def _build_h_flip_perm():
@@ -84,7 +81,7 @@ TD_ON = (VALUE_TD_LAMBDA > 0.0)
 # Auxiliary-head loss weights (training-only trunk regularizers; see
 # local/plans/auxiliary-targets.md). Default 0.0 = OFF (exact legacy behavior); hyperparams.env.sh
 # sets them on. Labels are read from the .npz if baked, else derived on the fly.
-from aux_labels import derive_aux_labels
+from chessai.training.aux_labels import derive_aux_labels
 AUX_W_MAT   = float(os.environ.get("AUX_W_MAT", 0.0))    # final material margin   (MSE)
 AUX_W_PLIES = float(os.environ.get("AUX_W_PLIES", 0.0))  # plies remaining         (MSE)
 AUX_W_REPLY = float(os.environ.get("AUX_W_REPLY", 0.0))  # opponent reply move     (masked CE)
