@@ -9,8 +9,8 @@ AlphaZero-style chess engine trained entirely from self-play. PyTorch ResNet + C
 ## Model Download
 
 ```bash
-# From chess_ai/
-gdown 1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs -O game_engine/model/best_model.pth
+# From the repo root
+gdown 1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs -O models/best_model.pth
 ```
 
 Or manually: https://drive.google.com/file/d/1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs/view?usp=drive_link
@@ -23,9 +23,9 @@ Or manually: https://drive.google.com/file/d/1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs/v
 
 ```bash
 git clone <repo>
-cd chess_ai
-bash run_gcp.sh           # foreground, logs to stdout
-bash run_gcp.sh --background  # nohup, logs to logs/training.log
+cd <repo>
+bash scripts/run_gcp.sh   # foreground, logs to stdout
+bash scripts/run_gcp.sh --background  # nohup, logs to logs/training_log.txt
 ```
 
 `run_gcp.sh` handles everything: GPU detection, system deps, Python env, C++ MCTS build, model download, hyperparameter tuning by VRAM tier, and launch.
@@ -54,16 +54,24 @@ Being rebuilt as a hosted app. Planned after hitting ELO milestones.
 ## Project Structure
 
 ```
-chess_ai/
-├── game_engine/          # Core ML + MCTS code
-│   ├── main.py           # Training orchestration
-│   ├── cnn.py            # Neural network
-│   ├── trainer.py        # Training loop
-│   ├── evaluation.py     # Arena + Stockfish eval (parallel)
-│   ├── chess_env.py      # Board representation + tensor encoding
-│   ├── mcts_worker_cpp.py  # C++ MCTS worker wrapper
-│   └── src/              # C++ MCTS source (pybind11)
-├── data/self_play/       # Generated training data (.npz)
-├── run_gcp.sh            # GCP setup + training launcher
-└── smoke_test.sh         # 132-check system verification
+cpp/                C++ engine: board, move generation, MCTS (built by CMake into chessai/)
+chessai/            Python package (pip install -e .)
+├── game/           # Board representation, tensor and move encoding
+├── model/          # Neural network
+├── inference/      # GPU inference server
+├── search/         # Python driver for the C++ MCTS
+├── training/       # Training loop, auxiliary labels
+├── evaluation/     # BayesElo, per-iteration probes
+├── pipeline/       # main.py: training orchestration; metrics logging
+└── utils/          # Paths
+configs/            Hyperparameters
+scripts/            Launchers (run_gcp.sh, run_aws.sh) and smoke tests
+tools/              Elo, data checks, diagnostics, openings, play scripts
+tests/              pytest suite and recorded baselines
+notebooks/          Pretraining notebook (historical)
+assets/             Opening suite, Elo anchors
+results/            metrics.json, evaluation games, plots
+third_party/        BayesElo source
+data/self_play/     Generated training data (.npz)
+models/, logs/      Checkpoints and training logs (not in git)
 ```
