@@ -1,3 +1,2 @@
-# Development only: the test suite (run `pytest` from the repo root)
--r requirements.txt
+# Development only: the test suite. Installed by `pip install -e ".[dev]"`.
 pytest>=7.4

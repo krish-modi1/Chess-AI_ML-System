@@ -1,6 +1,7 @@
---extra-index-url https://download.pytorch.org/whl/cu126
+# The only dependency list: pyproject.toml reads it, so `pip install -e .` installs these.
+# Plain requirements only. setuptools rejects pip options such as --extra-index-url here.
 
-# Core deep learning (CUDA 12.4 wheel)
+# Core deep learning
 torch>=2.3.0
 
 # Chess
@@ -18,5 +19,5 @@ pybind11>=2.11.0
 # Visualization
 matplotlib>=3.7.0
 
-# Download helpers (pull model checkpoint from Google Drive)
-gdown>=4.7.1
+# Download helpers (models from Google Drive; scripts/download_models.py lists the folder without downloading it)
+gdown>=6.1.0

@@ -91,7 +91,7 @@ command -v nvtop          &>/dev/null || MISSING_PKGS+=(nvtop)
 command -v htop           &>/dev/null || MISSING_PKGS+=(htop)
 command -v git            &>/dev/null || MISSING_PKGS+=(git)
 dpkg -s python3-dev &>/dev/null 2>&1  || MISSING_PKGS+=(python3-dev)
-dpkg -s python3-pip &>/dev/null 2>&1  || MISSING_PKGS+=(python3-pip)
+dpkg -s python3-venv &>/dev/null 2>&1 || MISSING_PKGS+=(python3-venv)
 
 if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
   echo "  Missing packages: ${MISSING_PKGS[*]}"
@@ -151,19 +151,17 @@ else
 fi
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 4. Python — install deps system-wide (dedicated server, no venv needed)
+# 4. Python — install into a virtual environment (.venv, unless one is already active)
 # ──────────────────────────────────────────────────────────────────────────────
 echo ""
 echo "[4/9] Installing Python dependencies ($(python3 --version))..."
 
-# --break-system-packages is REQUIRED on PEP-668 systems (Ubuntu 24.04 / py3.12) but is an UNKNOWN
-# option on older pip (Ubuntu 22.04 / py3.10). Try with the flag, fall back without it.
-REQ="$ROOT/requirements.txt"
-pip3 install -q --break-system-packages -r "$REQ" 2>/dev/null \
-  || pip3 install -q -r "$REQ"
-# The chessai package itself, editable: a git pull needs no reinstall.
-pip3 install -q --break-system-packages --no-deps -e "$ROOT" 2>/dev/null \
-  || pip3 install -q --no-deps -e "$ROOT"
+if [[ -z "${VIRTUAL_ENV:-}" ]]; then
+  [[ -x "$ROOT/.venv/bin/python3" ]] || python3 -m venv "$ROOT/.venv"
+  source "$ROOT/.venv/bin/activate"
+fi
+# Editable: a git pull needs no reinstall. The extra index holds the CUDA 12.6 builds of PyTorch.
+python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cu126 -e "$ROOT"
 echo "  pip install complete."
 
 # ──────────────────────────────────────────────────────────────────────────────

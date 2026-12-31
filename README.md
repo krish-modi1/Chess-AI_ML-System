@@ -6,6 +6,31 @@ AlphaZero-style chess engine trained entirely from self-play. PyTorch ResNet + C
 
 ---
 
+## Setup
+
+Linux with an NVIDIA GPU, Python 3.10 or newer, CMake and a C++17 compiler. On Ubuntu:
+
+```bash
+sudo apt install python3-venv python3-dev cmake build-essential
+```
+
+Then, from the repo root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"     # the package, its dependencies and pytest
+
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python3)"
+cmake --build cpp/build -j  # the C++ engine; the build copies it into chessai/
+```
+
+The install is editable, so changed Python files take effect at once. After changing anything in `cpp/src`, run the
+last command again. If your NVIDIA driver is too old for the newest PyTorch, add
+`--extra-index-url https://download.pytorch.org/whl/cu126 "torch==2.9.0+cu126"` to the `pip` command.
+
+---
+
 ## Model Download
 
 ```bash
