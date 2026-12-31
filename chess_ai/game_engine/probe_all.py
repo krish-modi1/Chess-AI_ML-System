@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """
 Comprehensive value + policy probe of several models on the FULL self-play window (all iters),
-in one pass. Mirrors value_probe's value metrics and model_diff's policy metrics so numbers are
-directly comparable.
+in one pass.
 
 Run from the REPO ROOT, models given as label=path:
     python3 chess_ai/game_engine/probe_all.py \
