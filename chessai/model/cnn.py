@@ -67,6 +67,12 @@ class ResidualBlock(nn.Module):
         out += residual
         return self.act(out)
 
+def wdl_to_scalar(logits):
+    """(n, 3) win/draw/loss logits -> (n,) values P(win) - P(loss), in [-1, 1], for the side to move."""
+    probs = torch.softmax(logits, dim=1)
+    return probs[:, 0] - probs[:, 2]
+
+
 class ChessCNN(nn.Module):
     def __init__(self):
         super().__init__()

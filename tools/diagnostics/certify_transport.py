@@ -25,7 +25,7 @@ import torch
 import torch.multiprocessing as mp
 
 from chessai.inference.inference_server import InferenceServer
-from chessai.model.cnn import ChessCNN
+from chessai.model.cnn import ChessCNN, wdl_to_scalar
 from chessai.utils.paths import MODEL_DIR
 
 MODEL  = os.path.join(MODEL_DIR, "best_model.pth")
@@ -68,7 +68,7 @@ def worker_proc(wid, in_q, out_q, shm_inp, shm_pol, shm_val, seed, result_q):
     with torch.no_grad():
         rp, rv = model(torch.from_numpy(tens).float())
     ref_pol = rp.numpy()
-    ref_vsc = (torch.softmax(rv, 1)[:, 0] - torch.softmax(rv, 1)[:, 2]).numpy()
+    ref_vsc = wdl_to_scalar(rv).numpy()
     del model
 
     max_err, bad, done, selfbad = 0.0, 0, 0, 0

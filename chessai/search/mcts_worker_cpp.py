@@ -15,6 +15,7 @@ import queue
 _INFERENCE_TIMEOUT_MS = int(os.environ.get("INFERENCE_TIMEOUT_MS", 300000))
 
 from chessai import mcts_engine_cpp
+from chessai.model.cnn import wdl_to_scalar
 
 
 def _chess_game_to_cpp_board(chess_game):
@@ -158,8 +159,7 @@ class MCTSWorker:
         # .clone() is mandatory: the next request will overwrite this slot.
         policies_np = self._pol_view[:n].clone().numpy()
         v = self._val_view[:n].clone()                      # (n, 3) raw logits
-        probs = torch.softmax(v, dim=1)
-        values_scalar = (probs[:, 0] - probs[:, 2]).numpy().astype(np.float32)
+        values_scalar = wdl_to_scalar(v).numpy().astype(np.float32)
         return (policies_np, values_scalar)
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -198,8 +198,7 @@ class MCTSWorker:
             raise RuntimeError("Server communication timeout")
         policy_np = self._pol_view[:1].clone().numpy()[0]   # (4672,)
         v = self._val_view[:1].clone()                      # (1, 3) raw logits
-        probs = torch.softmax(v, dim=1)
-        value_f = float(probs[0, 0] - probs[0, 2])
+        value_f = float(wdl_to_scalar(v)[0])
         self.last_root_value = value_f   # exposed for KataGo-style decided-game detection
 
         best_move, policy_vector = self.mcts_engine.search(
@@ -241,8 +240,7 @@ class MCTSWorker:
             batch = torch.from_numpy(np.array(tensors)).to(device)
             with torch.no_grad():
                 policies, values = model(batch)
-            values_probs = torch.softmax(values, dim=1)
-            values_scalar = (values_probs[:, 0] - values_probs[:, 2]).cpu().numpy()
+            values_scalar = wdl_to_scalar(values).cpu().numpy()
             return (
                 policies.cpu().numpy(),
                 values_scalar
@@ -253,8 +251,7 @@ class MCTSWorker:
             root_policy, root_value = model(root_tensor)
 
         policy_np = root_policy[0].cpu().numpy()
-        root_value_probs = torch.softmax(root_value, dim=1)
-        value_f = float(root_value_probs[0, 0] - root_value_probs[0, 2])
+        value_f = float(wdl_to_scalar(root_value)[0])
         self.last_root_value = value_f   # exposed for KataGo-style decided-game detection
 
         best_move, policy_vector = self.mcts_engine.search(

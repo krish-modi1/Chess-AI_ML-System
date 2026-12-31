@@ -7,6 +7,7 @@ import time
 from chessai.config import (
     CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE, SF_EVAL_DEADLINE_PER_GAME, STOCKFISH_NODES, STOCKFISH_WORKERS,
     WORKER_BATCH_SIZE)
+from chessai.evaluation.pgn import make_pgn
 from chessai.game.chess_env import ChessGame
 from chessai.inference.server_process import _start_inference_server, _stop_inference_server
 from chessai.search.mcts_worker_cpp import MCTSWorker
@@ -20,8 +21,7 @@ def run_stockfish_server_worker(worker_id, in_q, out_q, n_games, stockfish_path,
     InferenceServer (batched, like self-play); Stockfish runs on CPU as the opponent. Pushes one
     result dict (or None on failure) per game to result_q."""
     setup_child_logging()
-    import chess, chess.engine, chess.pgn, io
-    from datetime import datetime
+    import chess, chess.engine
     worker = MCTSWorker(worker_id, in_q, out_q, simulations=sims, batch_size=worker_batch,
                         seed=worker_id + int(time.time()) % 10000,
                         shm_inp=shm_inp, shm_pol=shm_pol, shm_val=shm_val)
@@ -90,21 +90,8 @@ def run_stockfish_server_worker(worker_id, in_q, out_q, n_games, stockfish_path,
         result = game.result
         white = "Model" if agent_is_white else "Stockfish"
         black = "Stockfish" if agent_is_white else "Model"
-        pgn = chess.pgn.Game()
-        pgn.headers["Event"] = "Model vs Stockfish"
-        pgn.headers["Date"]  = datetime.now().strftime("%Y.%m.%d")
-        pgn.headers["Round"] = str(game_id + 1)
-        pgn.headers["White"] = white
-        pgn.headers["Black"] = black
-        pgn.headers["Result"] = result
-        node = pgn
-        for m in game.moves:
-            try:
-                node = node.add_variation(chess.Move.from_uci(m))
-            except Exception:
-                pass
-        buf = io.StringIO(); print(pgn, file=buf, end="\n\n")
-        result_q.put({"result": result, "pgn_str": buf.getvalue(),
+        pgn = make_pgn(white, black, result, game.moves, Event="Model vs Stockfish", Round=str(game_id + 1))
+        result_q.put({"result": result, "pgn_str": f"{pgn}\n\n",
                       "agent_is_white": agent_is_white, "game_id": game_id, "num_moves": len(game.moves)})
         # Running GLOBAL tally across all SF workers (shared mp.Array) + model WR — same format and
         # formula as the arena: W is from the MODEL's POV, WR = (W + 0.5D + 0.5FD) / total.

@@ -10,11 +10,12 @@ Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, 
 
 Needs hyperparams.env.sh sourced for the server config.
 """
-import argparse, collections, datetime, io, itertools, json, os, re, subprocess, time
+import argparse, collections, itertools, json, os, re, subprocess, time
 import multiprocessing as mp
 import warnings; warnings.filterwarnings("ignore")
-import numpy as np, chess, chess.pgn, chess.engine
+import numpy as np, chess, chess.engine
 
+from chessai.evaluation.pgn import make_pgn                                   # type: ignore
 from chessai.game.chess_env import ChessGame                                  # type: ignore
 from chessai.search.mcts_worker_cpp import MCTSWorker                            # type: ignore
 from chessai.inference.server_process import _start_inference_server, _stop_inference_server  # type: ignore
@@ -25,19 +26,6 @@ from chessai.utils.paths import ROOT
 WORKER_BATCH = int(os.environ.get("WORKER_BATCH_SIZE", 8))
 CUDA_STREAMS = int(os.environ.get("CUDA_STREAMS", 8))
 CUDA_TIMEOUT = float(os.environ.get("CUDA_TIMEOUT_INFERENCE", 0.02))
-
-
-def _pgn(white, black, result, moves):
-    g = chess.pgn.Game()
-    g.headers["White"] = white; g.headers["Black"] = black; g.headers["Result"] = result
-    g.headers["Date"] = datetime.date.today().strftime("%Y.%m.%d")
-    node = g
-    for m in moves:
-        try:
-            node = node.add_variation(chess.Move.from_uci(m))
-        except Exception:
-            pass
-    buf = io.StringIO(); print(g, file=buf, end="\n\n"); return buf.getvalue()
 
 
 def _mk_worker(wid, srv, sims, seed):
@@ -73,7 +61,8 @@ def _rr_model_worker(wid, n_games, color_start, sa, sb, name_a, name_b, sims, ma
             except Exception as e:
                 print(f"[RR W{wid}] {name_a} v {name_b} g{gi}: {e}"); continue
             res = game.result if game.is_over else "1/2-1/2"
-            pgns.append(_pgn(name_a if a_white else name_b, name_b if a_white else name_a, res, game.moves))
+            pgn = make_pgn(name_a if a_white else name_b, name_b if a_white else name_a, res, game.moves)
+            pgns.append(f"{pgn}\n\n")
     except Exception as e:
         print(f"[RR W{wid}] crashed: {e}")
     q.put(pgns)
@@ -109,8 +98,8 @@ def _rr_sf_worker(wid, n_games, color_start, sm, model_name, anchor_name, uci_el
         except Exception as e:
             print(f"[RR W{wid}] {model_name} v {anchor_name} g{gi}: {e}"); continue
         res = game.result if game.is_over else "1/2-1/2"
-        pgns.append(_pgn(model_name if m_white else anchor_name,
-                         anchor_name if m_white else model_name, res, game.moves))
+        pgn = make_pgn(model_name if m_white else anchor_name, anchor_name if m_white else model_name, res, game.moves)
+        pgns.append(f"{pgn}\n\n")
     try: eng.quit()
     except Exception: pass
     q.put(pgns)

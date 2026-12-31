@@ -4,12 +4,9 @@ import os
 import threading
 import time
 
-import torch
-
 from chessai.config import (
     CUDA_BATCH_SIZE, CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE, GAMES_PER_WORKER, NUM_WORKERS, WORKER_BATCH_SIZE)
-from chessai.inference.inference_server import InferenceServer
-from chessai.inference.server_process import run_server_wrapper
+from chessai.inference.server_process import _start_inference_server, _stop_inference_server
 from chessai.selfplay.worker import run_worker_batch
 from chessai.utils.paths import BEST_MODEL
 from chessai.utils.process import cleanup_memory
@@ -19,22 +16,10 @@ def run_self_play_phase(iteration):
     print(f"\n=== ITERATION {iteration}: SELF-PLAY PHASE (Batched MCTS) ===")
     cleanup_memory() # Clear RAM before starting
     
-    # Shared-memory transport buffers (allocated ONCE in the main process before spawn; torch's
-    # reducer pickles only the shm handle when passed via Process args). Per-worker slots sized
-    # to WORKER_BATCH_SIZE leaves. ~26 MB total at 64×8.
-    shm_inp = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 120, 8, 8), dtype=torch.float32).share_memory_()
-    shm_pol = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 4672), dtype=torch.float32).share_memory_()
-    shm_val = torch.empty((NUM_WORKERS, WORKER_BATCH_SIZE, 3), dtype=torch.float32).share_memory_()
     print(f"SHM transport: buffers inp/pol/val for {NUM_WORKERS}×{WORKER_BATCH_SIZE} slots")
+    server, server_process, worker_queues, (shm_inp, shm_pol, shm_val) = _start_inference_server(
+        BEST_MODEL, NUM_WORKERS, WORKER_BATCH_SIZE, CUDA_BATCH_SIZE, CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE)
 
-    server = InferenceServer(BEST_MODEL, batch_size=CUDA_BATCH_SIZE, timeout=CUDA_TIMEOUT_INFERENCE, streams=CUDA_STREAMS,
-                             shm_inp=shm_inp, shm_pol=shm_pol, shm_val=shm_val)
-    worker_queues = [server.register_worker(i) for i in range(NUM_WORKERS)]
-    
-    server_process = mp.Process(target=run_server_wrapper, args=(server,))
-    server_process.start()
-    time.sleep(5) 
-    
     # Start queue monitor to detect stalls
     def monitor_queues(input_q, interval=30):
         """Monitor queue sizes and detect stuck situations"""
@@ -128,14 +113,4 @@ def run_self_play_phase(iteration):
                 p.kill()
                 p.join()
         
-        # Stop Server
-        if server_process.is_alive():
-            server.input_queue.put("STOP")
-            server_process.join(timeout=10)
-            if server_process.is_alive():
-                print("⚠️ Server did not stop gracefully. Force killing...")
-                server_process.terminate()
-                server_process.join(timeout=5)
-                if server_process.is_alive():
-                    server_process.kill()
-                    server_process.join()
+        _stop_inference_server(server, server_process)

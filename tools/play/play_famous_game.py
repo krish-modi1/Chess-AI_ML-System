@@ -16,6 +16,8 @@ from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
 from chessai.utils.paths import MODEL_DIR
 
+from board_display import board_to_string, uci_to_san
+
 # ---------------------------------------------------------------------------
 # The Immortal Game — Anderssen vs Kieseritzky, London 1851 (UCI notation)
 # 40 half-moves = 20 full moves
@@ -43,32 +45,6 @@ MOVES = [
     "e4e5", "b2a1",   # 19  Pawn to e5 / Queen takes rook!
     "f1e2", "b8a6",   # 20  King to e2 / Knight to a6
 ]
-
-
-def board_to_string(board: chess.Board) -> str:
-    """Return a compact 8-line ASCII board with rank/file labels."""
-    rows = []
-    for rank in range(7, -1, -1):
-        row = f"  {rank + 1} "
-        for file in range(8):
-            sq = chess.square(file, rank)
-            piece = board.piece_at(sq)
-            if piece is None:
-                row += ". "
-            else:
-                row += piece.symbol() + " "
-        rows.append(row)
-    rows.append("    a b c d e f g h")
-    return "\n".join(rows)
-
-
-def move_to_san(board: chess.Board, uci: str) -> str:
-    """Convert a UCI string to SAN notation for display."""
-    try:
-        move = chess.Move.from_uci(uci)
-        return board.san(move)
-    except Exception:
-        return uci
 
 
 def main():
@@ -136,8 +112,8 @@ def main():
         elapsed = time.time() - t0
 
         # Convert moves to SAN for readability
-        historical_san = move_to_san(game.board, historical_uci)
-        engine_san = move_to_san(game.board, engine_uci) if engine_uci else "???"
+        historical_san = uci_to_san(game.board, historical_uci)
+        engine_san = uci_to_san(game.board, engine_uci) if engine_uci else "???"
 
         match = engine_uci == historical_uci
         if match:

@@ -27,12 +27,14 @@ def _start_inference_server(model_path, n_workers, worker_batch, cuda_batch, str
 
 def _stop_inference_server(server, sp):
     """STOP the server and free its VRAM before the next phase/server."""
-    try:
-        server.input_queue.put("STOP")
-        sp.join(timeout=10)
-    except Exception:
-        pass
     if sp.is_alive():
+        try:
+            server.input_queue.put("STOP")
+            sp.join(timeout=10)
+        except Exception:
+            pass
+    if sp.is_alive():
+        print("⚠️ Server did not stop gracefully. Force killing...")
         sp.terminate(); sp.join(timeout=5)
         if sp.is_alive():
             sp.kill(); sp.join()

@@ -23,6 +23,8 @@ from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
 from chessai.utils.paths import MODEL_DIR
 
+from board_display import board_to_string, uci_to_san
+
 
 def find_stockfish() -> str:
     # Common locations
@@ -37,26 +39,6 @@ def find_stockfish() -> str:
         if p and os.path.isfile(p) and os.access(p, os.X_OK):
             return p
     return None
-
-
-def board_to_string(board: chess.Board) -> str:
-    rows = []
-    for rank in range(7, -1, -1):
-        row = f"  {rank + 1} "
-        for file in range(8):
-            sq = chess.square(file, rank)
-            piece = board.piece_at(sq)
-            row += (piece.symbol() if piece else ".") + " "
-        rows.append(row)
-    rows.append("    a b c d e f g h")
-    return "\n".join(rows)
-
-
-def uci_to_san(board: chess.Board, uci: str) -> str:
-    try:
-        return board.san(chess.Move.from_uci(uci))
-    except Exception:
-        return uci
 
 
 def main():

@@ -11,16 +11,17 @@ Outputs:
     eval_games.pgn          — all games in standard PGN
 """
 
-import argparse, datetime, os, warnings
+import argparse, os, warnings
 import multiprocessing as mp
 warnings.filterwarnings('ignore', category=UserWarning)
-import chess, chess.pgn, chess.engine
+import chess, chess.engine
 import torch
 from tqdm import tqdm
 
 from chessai.model.cnn import ChessCNN                        # type: ignore[import-untyped]
 from chessai.game.chess_env import ChessGame                 # type: ignore[import-untyped]
 from chessai.search.mcts_worker_cpp import MCTSWorker          # type: ignore[import-untyped]
+from chessai.evaluation.pgn import make_pgn                   # type: ignore[import-untyped]
 from chessai.evaluation.bayeselo_runner import BayesEloRunner      # type: ignore[import-untyped]
 from chessai.utils.paths import THIRD_PARTY_DIR
 
@@ -51,12 +52,6 @@ def play_game(model, worker, engine, model_is_white, move_time):
     game_state = ChessGame()
     history    = []   # list[chess.Board], most recent first, up to 7
 
-    pgn = chess.pgn.Game()
-    pgn.headers['Date']  = datetime.date.today().strftime('%Y.%m.%d')
-    pgn.headers['White'] = 'Model'     if model_is_white else 'Stockfish'
-    pgn.headers['Black'] = 'Stockfish' if model_is_white else 'Model'
-    node = pgn
-
     while not game_state.is_over:
         model_turn = (game_state.board.turn == chess.WHITE) == model_is_white
 
@@ -74,12 +69,11 @@ def play_game(model, worker, engine, model_is_white, move_time):
             history.pop()
 
         game_state.push(move_uci)
-        node = node.add_variation(chess.Move.from_uci(move_uci))
 
     worker.reset_cache()
     result_str = game_state.result
-    pgn.headers['Result'] = result_str
-    return result_str, pgn
+    white, black = ('Model', 'Stockfish') if model_is_white else ('Stockfish', 'Model')
+    return result_str, make_pgn(white, black, result_str, game_state.moves)
 
 
 # ── BayesElo ─────────────────────────────────────────────────────────────────
