@@ -17,6 +17,10 @@ import time
 import zipfile
 import json
 
+from chessai.config import (
+    AUX_W_MAT, AUX_W_PLIES, AUX_W_REPLY, DRAW_MAX_POSITIONS, KL_ANCHOR_BETA, MAX_POSITIONS_PER_GAME,
+    MAX_TRAIN_POSITIONS, TRAIN_CHUNK_POSITIONS, TRAIN_DL_PREFETCH, TRAIN_DL_WORKERS, TRAIN_MIN_ITER, VALUE_LOSS_WEIGHT,
+    VALUE_TD_DRAW, VALUE_TD_LAMBDA)
 from chessai.model.cnn import ChessCNN
 
 def _build_h_flip_perm():
@@ -64,27 +68,20 @@ _H_FLIP_PERM = _build_h_flip_perm()
 # correlated within-game positions (AlphaGo, Nature 2016). 0 = disabled.
 #   DRAW_MAX_POSITIONS     — stricter cap for DRAW games only (rebalances draw labels).
 #   MAX_POSITIONS_PER_GAME — cap for EVERY game (decorrelation); applied as min() with the draw cap.
-DRAW_MAX_POSITIONS     = int(os.environ.get("DRAW_MAX_POSITIONS", 0))
-MAX_POSITIONS_PER_GAME = int(os.environ.get("MAX_POSITIONS_PER_GAME", 0))
-# Weight on the value loss in the combined objective (AlphaZero uses a low-scale value term;
-# "Policy or Value?" CoG 2019 shows the equal p+v sum is suboptimal). 1.0 = current behavior.
-VALUE_LOSS_WEIGHT = float(os.environ.get("VALUE_LOSS_WEIGHT", 1.0))
+
+# VALUE_LOSS_WEIGHT: weight on the value loss in the combined objective (AlphaZero uses a low-scale value
+# term; "Policy or Value?" CoG 2019 shows the equal p+v sum is suboptimal).
 
 # TD (z+Q) value target (Lc0-style bootstrapping): value_target = (1-λ)·onehot(z) + λ·WDL(q),
 # where z = final game outcome (hard class) and q = backed-up MCTS root Q (lower variance).
-# λ=0 → exactly the current hard-CE (backward compatible); default 0.0 = OFF. Games without a
+# λ=0 → plain cross-entropy on the game result. Games without a
 # baked 'qvals' member (old npz) fall back to the hard z target regardless of λ (sentinel 2.0).
-VALUE_TD_LAMBDA = float(os.environ.get("VALUE_TD_LAMBDA", 0.0))
-VALUE_TD_DRAW   = float(os.environ.get("VALUE_TD_DRAW", 0.15))  # draw mass Pd in WDL(q)
 TD_ON = (VALUE_TD_LAMBDA > 0.0)
 
 # Auxiliary-head loss weights (training-only trunk regularizers; see
-# local/plans/auxiliary-targets.md). Default 0.0 = OFF (exact legacy behavior); hyperparams.env.sh
-# sets them on. Labels are read from the .npz if baked, else derived on the fly.
+# local/plans/auxiliary-targets.md): AUX_W_MAT final material margin (MSE), AUX_W_PLIES plies remaining
+# (MSE), AUX_W_REPLY opponent reply move (masked CE). All 0 = off. Labels are read from the .npz if baked, else derived on the fly.
 from chessai.training.aux_labels import derive_aux_labels
-AUX_W_MAT   = float(os.environ.get("AUX_W_MAT", 0.0))    # final material margin   (MSE)
-AUX_W_PLIES = float(os.environ.get("AUX_W_PLIES", 0.0))  # plies remaining         (MSE)
-AUX_W_REPLY = float(os.environ.get("AUX_W_REPLY", 0.0))  # opponent reply move     (masked CE)
 AUX_ON = (AUX_W_MAT > 0 or AUX_W_PLIES > 0 or AUX_W_REPLY > 0)
 
 def _npz_member_shape(zf, name):
@@ -185,9 +182,8 @@ def scan_window_files(data_dir, window_size=20):
                and d.startswith("iter_") and d.split("_", 1)[1].isdigit()]
     sorted_subdirs = sorted(subdirs, key=lambda x: int(x.split("_")[1]))
     # Drop iterations older than TRAIN_MIN_ITER (e.g. pre-1200-sim 800-sim data). 0 = keep all.
-    _min_iter = int(os.environ.get("TRAIN_MIN_ITER", 0))
-    if _min_iter > 0:
-        sorted_subdirs = [d for d in sorted_subdirs if int(d.split("_")[1]) >= _min_iter]
+    if TRAIN_MIN_ITER > 0:
+        sorted_subdirs = [d for d in sorted_subdirs if int(d.split("_")[1]) >= TRAIN_MIN_ITER]
     active_folders = sorted_subdirs[-window_size:] if sorted_subdirs else []
     if not active_folders:
         print("No iteration data folders found.")
@@ -236,7 +232,7 @@ class ChessDataset(Dataset):
 
         if file_plan is None:
             if max_positions is None:
-                max_positions = int(os.environ.get("MAX_TRAIN_POSITIONS", 4_500_000))
+                max_positions = MAX_TRAIN_POSITIONS
             scan = scan_window_files(data_dir, window_size)
             load_plan, remaining = [], max_positions
             for f, n in scan:
@@ -433,7 +429,7 @@ def train_model(data_path="data/self_play",
     # single in-RAM load (old behaviour). If it's larger, every epoch sweeps ALL chunks
     # (load → train → free), so the entire last-`window_size` iterations get trained on instead
     # of the oldest positions being silently dropped by a hard cap.
-    chunk_cap = int(os.environ.get("TRAIN_CHUNK_POSITIONS", 3_000_000))
+    chunk_cap = TRAIN_CHUNK_POSITIONS
     # Keep the persistent val set within one RAM chunk (10% of a very large window could itself
     # exceed RAM; trim by whole files if so).
     if sum(n for _, n in val_plan) > chunk_cap:
@@ -461,15 +457,12 @@ def train_model(data_path="data/self_play",
 
     # DataLoader: during training the self-play server is dead so all vCPUs are free. Workers
     # only do flip-aug + f16→f32 cast over the read-only f16 buffer (COW fork → no RAM ×).
-    # TRAIN_DL_WORKERS (default cores/2, ≤16 → 16 on the L4 box) · TRAIN_DL_PREFETCH (default 4).
-    num_dl_workers = int(os.environ.get("TRAIN_DL_WORKERS", min(16, max(2, (os.cpu_count() or 4) // 2))))
-    dl_prefetch = int(os.environ.get("TRAIN_DL_PREFETCH", 4))
 
     def _mk_loader(ds, shuffle, persistent):
-        kw = dict(num_workers=num_dl_workers, pin_memory=(num_dl_workers > 0),
-                  persistent_workers=(persistent and num_dl_workers > 0))
-        if num_dl_workers > 0:
-            kw['prefetch_factor'] = dl_prefetch
+        kw = dict(num_workers=TRAIN_DL_WORKERS, pin_memory=(TRAIN_DL_WORKERS > 0),
+                  persistent_workers=(persistent and TRAIN_DL_WORKERS > 0))
+        if TRAIN_DL_WORKERS > 0:
+            kw['prefetch_factor'] = TRAIN_DL_PREFETCH
         return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, **kw)
 
     # Val set loaded once, persists across all epochs. Single-chunk: load the train data once and
@@ -485,7 +478,6 @@ def train_model(data_path="data/self_play",
     model = ChessCNN().to(device)
     checkpoint = None
     anchor = None
-    KL_ANCHOR_BETA = float(os.environ.get("KL_ANCHOR_BETA", 0.0))
 
     if os.path.exists(input_model_path):
         print(f"Loading training base from {input_model_path}")
@@ -632,7 +624,7 @@ def train_model(data_path="data/self_play",
           f"  |  trained: {train_est}{n_train_trained:,} train / {n_val_trained:,} val (post-subsample)"
           f"  |  base={os.path.basename(input_model_path)}")
     print(f"  {batches_per_epoch} train batches/ep  |  {n_val_batches} val batches/ep"
-          f"  |  {num_dl_workers}w×{dl_prefetch}pf  |  KL-anchor β={KL_ANCHOR_BETA}"
+          f"  |  {TRAIN_DL_WORKERS}w×{TRAIN_DL_PREFETCH}pf  |  KL-anchor β={KL_ANCHOR_BETA}"
           f"  |  aux m/p/r={AUX_W_MAT}/{AUX_W_PLIES}/{AUX_W_REPLY}  |  {len(train_chunks)} chunk(s)")
     print(f"{'═'*86}")
     print(f"{'Ep':>6}  {'Tr-P':>7}  {'Tr-V':>7}  {'Va-P':>7}  {'Va-V':>7}"

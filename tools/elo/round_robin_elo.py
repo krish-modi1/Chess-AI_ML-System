@@ -8,13 +8,15 @@ colors, emits PGN, then one multi-player BayesElo pinned to A_low = 1320 (assets
 
 Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, and the anchors.
 
-Needs hyperparams.env.sh sourced for the server config.
+The server settings come from chessai/config.py.
 """
 import argparse, collections, itertools, json, os, re, subprocess, time
 import multiprocessing as mp
 import warnings; warnings.filterwarnings("ignore")
 import numpy as np, chess, chess.engine
 
+from chessai.config import (                                                   # type: ignore
+    CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE as CUDA_TIMEOUT, STOCKFISH_PATH, WORKER_BATCH_SIZE as WORKER_BATCH)
 from chessai.evaluation.pgn import make_pgn                                   # type: ignore
 from chessai.game.chess_env import ChessGame                                  # type: ignore
 from chessai.search.mcts_worker_cpp import MCTSWorker                            # type: ignore
@@ -22,10 +24,6 @@ from chessai.inference.server_process import _start_inference_server, _stop_infe
 from chessai.utils.process import setup_child_logging                          # type: ignore
 from chessai.utils.paths import ROOT
 
-# Server config from env (source hyperparams.env.sh first).
-WORKER_BATCH = int(os.environ.get("WORKER_BATCH_SIZE", 8))
-CUDA_STREAMS = int(os.environ.get("CUDA_STREAMS", 8))
-CUDA_TIMEOUT = float(os.environ.get("CUDA_TIMEOUT_INFERENCE", 0.02))
 
 
 def _mk_worker(wid, srv, sims, seed):
@@ -168,7 +166,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--players", required=True, help="comma list name:path (models)")
     ap.add_argument("--anchors-json", default="assets/anchors.json")
-    ap.add_argument("--stockfish", default=os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish"))
+    ap.add_argument("--stockfish", default=STOCKFISH_PATH)
     ap.add_argument("--bayeselo", default=os.path.join(ROOT, "third_party", "BayesElo", "bayeselo"))
     ap.add_argument("--games", type=int, default=184)
     ap.add_argument("--workers", type=int, default=92)

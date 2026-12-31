@@ -11,13 +11,14 @@ Outputs:
     eval_games.pgn          — all games in standard PGN
 """
 
-import argparse, os, warnings
+import argparse, importlib, os, warnings
 import multiprocessing as mp
 warnings.filterwarnings('ignore', category=UserWarning)
 import chess, chess.engine
 import torch
 from tqdm import tqdm
 
+from chessai import config                                    # type: ignore[import-untyped]
 from chessai.model.cnn import ChessCNN                        # type: ignore[import-untyped]
 from chessai.game.chess_env import ChessGame                 # type: ignore[import-untyped]
 from chessai.search.mcts_worker_cpp import MCTSWorker          # type: ignore[import-untyped]
@@ -134,7 +135,7 @@ def _eval_worker(worker_id, n_games, color_start, model_path, stockfish_path, sf
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--model',     required=True,            help='Path to best_model.pth')
-    p.add_argument('--stockfish', default=os.environ.get('STOCKFISH_PATH', '/usr/games/stockfish'),
+    p.add_argument('--stockfish', default=config.STOCKFISH_PATH,
                    help='Stockfish binary (default: $STOCKFISH_PATH or /usr/games/stockfish)')
     _default_be = os.path.join(THIRD_PARTY_DIR, 'BayesElo', 'bayeselo')
     p.add_argument('--bayeselo',  default=_default_be,      help='BayesElo binary')
@@ -161,10 +162,8 @@ def main():
         # per-process CUDA contexts → 25-30 workers fit in ~one model's memory. Reuses the pipeline's
         # run_stockfish_eval_gpu, so the Elo is identical-methodology to the loop's per-iter eval.
         os.environ['STOCKFISH_WORKERS'] = str(args.workers)
-        os.environ.setdefault('WORKER_BATCH_SIZE', str(args.batch))
-        os.environ.setdefault('CUDA_STREAMS', '6')
-        os.environ.setdefault('CUDA_BATCH_SIZE', str(max(64, args.workers * args.batch)))
-        os.environ.setdefault('CUDA_TIMEOUT_INFERENCE', '0.02')
+        os.environ['WORKER_BATCH_SIZE'] = str(args.batch)
+        importlib.reload(config)    # this process; the worker processes inherit the environment
         mp.set_start_method('spawn', force=True)
         from chessai.evaluation.stockfish_match import run_stockfish_eval_gpu
         print(f'  Shared-server eval: 1 GPU model + {args.workers} CPU workers (batched)')

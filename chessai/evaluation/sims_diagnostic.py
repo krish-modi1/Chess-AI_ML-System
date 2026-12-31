@@ -1,16 +1,13 @@
 """Does deeper search play stronger? A one-off match, run instead of training."""
 import math
-import os
 
-from chessai.config import MAX_MOVES_PER_GAME
+from chessai.config import DIAG_GAMES, MAX_MOVES_PER_GAME, SIMS_HIGH, SIMS_LOW
 from chessai.evaluation.arena import run_arena_eval_gpu
 from chessai.utils.paths import BEST_MODEL
 
 
 def run_sims_diagnostic():
-    hi = int(os.environ.get("SIMS_HIGH", "2000"))
-    lo = int(os.environ.get("SIMS_LOW", "800"))
-    gm = int(os.environ.get("DIAG_GAMES", "100"))
+    hi, lo, gm = SIMS_HIGH, SIMS_LOW, DIAG_GAMES
     print("=" * 72)
     print(f"SEARCH-SATURATION DIAGNOSTIC — champion @ {hi} sims  vs  same champion @ {lo} sims")
     print(f"  model = {BEST_MODEL}   games = {gm}   (the HIGH-sims side's score is reported)")

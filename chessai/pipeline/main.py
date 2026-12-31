@@ -20,7 +20,9 @@ import torch.multiprocessing
 # ends the /dev/shm exhaustion entirely (RAM, not shm, is now the only data ceiling). [[selfplay-gpu-bottleneck]]
 torch.multiprocessing.set_sharing_strategy('file_descriptor')
 
-from chessai.config import ITERATIONS, MIN_TRAIN_ITERS, NUM_WORKERS, SIMULATIONS, SKIP_EVAL, WORKER_BATCH_SIZE
+from chessai.config import (
+    ITERATION_TIMEOUT, ITERATIONS, MIN_TRAIN_ITERS, NUM_WORKERS, SIMS_DIAGNOSTIC, SIMULATIONS, SKIP_EVAL,
+    WORKER_BATCH_SIZE)
 from chessai.evaluation.phase import evaluate_candidate, record_evaluation
 from chessai.evaluation.sims_diagnostic import run_sims_diagnostic
 from chessai.model.checkpoints import _promote_best
@@ -117,15 +119,13 @@ def main():
     # function, not depth; dropping self-play sims 2000→800 costs ~nothing). HIGH ≫ 55% → depth
     # buys real strength (dropping sims sacrifices it). On the box (foreground, NOT --background):
     #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 bash scripts/run_aws.sh
-    if os.environ.get("SIMS_DIAGNOSTIC", "0") == "1":
+    if SIMS_DIAGNOSTIC:
         run_sims_diagnostic()
         return
 
-    # Per-iteration deadlock guard (SIGALRM), reset after each iteration completes. With the small
-    # WORKER_BATCH_SIZE the search now does ~100 inference round-trips/move, so draw-heavy iterations
-    # (games up to MAX_MOVES_PER_GAME) run far longer than under the old 1-round-trip config. Default
-    # 48h gives margin over a worst-case long iteration while still catching a genuine hang. Env-tunable.
-    timeout_handler = TimeoutHandler(timeout_seconds=int(os.environ.get("ITERATION_TIMEOUT", 172800)))
+    # Per-iteration deadlock guard (SIGALRM), reset after each iteration completes. The default,
+    # 48h, gives margin over a worst-case long iteration while still catching a genuine hang.
+    timeout_handler = TimeoutHandler(timeout_seconds=ITERATION_TIMEOUT)
     timeout_handler.start()
     print(f"⏱️ Deadlock timeout: {timeout_handler.timeout_seconds/3600:.0f}h per iteration")
 

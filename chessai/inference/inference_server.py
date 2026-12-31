@@ -1,11 +1,11 @@
 import torch
 import torch.multiprocessing as mp
 import time
-import os
 import threading
 import concurrent.futures
 import queue
 
+from chessai.config import SERVER_DEADLOCK_TIMEOUT
 from chessai.model.cnn import ChessCNN
 
 class InferenceServer:
@@ -113,7 +113,6 @@ class InferenceServer:
         # Self-kill if the server processes NO batch for this long (a real hang). With heavy
         # worker oversubscription the server is busier, not idle, so this won't fire in normal
         # operation; env-tunable in case startup/wind-down windows ever need more slack.
-        deadlock_timeout = int(os.environ.get("SERVER_DEADLOCK_TIMEOUT", 1800))
         pending_futures = []
         batches_since_cache_clear = 0
 
@@ -121,8 +120,8 @@ class InferenceServer:
             batch_data = []
             current_time = time.time()
 
-            if current_time - last_successful_batch_time > deadlock_timeout:
-                print(f"🚨 DEADLOCK DETECTED: No batch processed in {deadlock_timeout}s")
+            if current_time - last_successful_batch_time > SERVER_DEADLOCK_TIMEOUT:
+                print(f"🚨 DEADLOCK DETECTED: No batch processed in {SERVER_DEADLOCK_TIMEOUT}s")
                 return
 
             current_batch_count = 0

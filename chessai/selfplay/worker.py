@@ -9,8 +9,8 @@ import numpy as np
 from chessai.config import (
     DECIDED_PATIENCE, DECIDED_VALUE_THRESHOLD, FARM_BANK_ITER, FAST_SIMULATIONS, FULL_SEARCH_PROB, MAX_MOVES_PER_GAME,
     MAX_WORKER_LEAD, NOPROGRESS_MIN_MOVES, NOPROGRESS_PATIENCE, NOPROGRESS_VALUE_BAND, OPENING_BOOK_PROB,
-    REDUCED_SIMULATIONS, SELFPLAY_FARM, SELFPLAY_TEMPERATURE, SIMULATIONS, TEMP_MOVES, USE_OPENING_BOOK,
-    WORKER_BATCH_SIZE)
+    REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_FARM, SELFPLAY_TEMPERATURE, SIMULATIONS, TEMP_MOVES,
+    USE_OPENING_BOOK, WORKER_BATCH_SIZE)
 from chessai.game.chess_env import ChessGame
 from chessai.game.openings import OPENING_BOOK
 from chessai.search.mcts_worker_cpp import MCTSWorker
@@ -22,8 +22,8 @@ from chessai.utils.process import setup_child_logging
 def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration, games_counter=None,
                      shm_inp=None, shm_pol=None, shm_val=None):
     # Generate unique seed for this worker (same for python and C++ RNG).
-    # SEED_BASE (env) makes runs reproducible for A/B correctness tests; default = wall clock.
-    mcts_seed = int(os.environ.get("SEED_BASE", int(time.time()))) + worker_id
+    # SEED_BASE makes runs reproducible for A/B correctness tests; default = wall clock.
+    mcts_seed = (int(time.time()) if SEED_BASE is None else SEED_BASE) + worker_id
     np.random.seed(mcts_seed)  # Use same seed for numpy RNG
     
     if hasattr(os, 'sched_setaffinity'):
@@ -33,8 +33,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
             # workers never contend with the server (a starved server can fall behind, trip its
             # deadlock timeout, self-kill, and then every worker hangs). Workers fill cores
             # [0 .. total-reserve-1]; e.g. 32 vCPU, reserve=2 → workers on 0-29, server/OS on 30-31.
-            reserve = int(os.environ.get("RESERVED_CORES", 0))
-            worker_cores = max(1, total - reserve)
+            worker_cores = max(1, total - RESERVED_CORES)
             os.sched_setaffinity(0, {worker_id % worker_cores})
         except Exception:
             pass  # CPU affinity is optional; ignore if not supported

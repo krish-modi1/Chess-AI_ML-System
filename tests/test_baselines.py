@@ -43,7 +43,7 @@ def test_mcts_deep():
 
 def test_training_step():
     want, got = golden("training_step.json"), common.training_step()
-    assert got["weights"] == want["weights"], "loss weights in hyperparams.env.sh changed"
+    assert got["weights"] == want["weights"], "loss weights in base.env changed"
     assert got["terms"] == pytest.approx(want["terms"], rel=0, abs=1e-5)
 
 

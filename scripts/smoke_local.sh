@@ -42,7 +42,7 @@ mkdir -p "$OUT"
 RUN="$OUT"
 mkdir -p "$RUN/models" "$RUN/third_party/BayesElo"
 cp -r "$REPO/chessai" "$RUN/"
-cp -r "$REPO/assets" "$RUN/"
+cp -r "$REPO/assets" "$REPO/configs" "$RUN/"
 cp "$REPO/third_party/BayesElo/bayeselo" "$RUN/third_party/BayesElo/"
 cd "$RUN"
 "$PYTHON" - <<'PY'
@@ -53,17 +53,11 @@ torch.save({"model_state_dict": ChessCNN().state_dict()}, "models/best_model.pth
 PY
 cp models/best_model.pth "$OUT/initial.pth"
 
-# ── The shipped settings, then toy sizes ──────────────────────────────────────
-VRAM_MIB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1 | tr -d ' ')
-source "$REPO/configs/hyperparams.env.sh" > /dev/null
-export SEED_BASE=0 ITERATIONS=2 MIN_TRAIN_ITERS=1 TRAIN_MIN_ITER=0
-export NUM_WORKERS=2 GAMES_PER_WORKER=2 RESERVED_CORES=0 WORKER_BATCH_SIZE=8
-export CUDA_BATCH_SIZE=16 CUDA_STREAMS=2
-export SIMULATIONS=32 FAST_SIMULATIONS=16 REDUCED_SIMULATIONS=16 MAX_MOVES_PER_GAME=40
-export TRAIN_EPOCHS=3 TRAIN_BATCH_SIZE=8 TRAIN_DL_WORKERS=2 TRAIN_DL_PREFETCH=1 VRAM_DRAIN_TARGET_GB=2
-export EVAL_WORKERS=2 GAMES_PER_EVAL_WORKER=1 EVAL_SIMULATIONS=16 EVAL_MAX_MOVES_PER_GAME=200
-export STOCKFISH_WORKERS=2 STOCKFISH_GAMES=4 STOCKFISH_ELO=1320 STOCKFISH_EVERY_ITER=1
-export ITERATION_TIMEOUT=900 SERVER_DEADLOCK_TIMEOUT=300
+# ── The recipe, then toy sizes ────────────────────────────────────────────────
+set -a
+source "$REPO/configs/base.env"
+source "$REPO/configs/smoke.env"
+set +a
 
 echo "Running 2 toy iterations in $OUT (log: logs/training_log.txt)"
 STATUS=0

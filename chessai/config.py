@@ -1,142 +1,155 @@
-"""Settings of the training pipeline. Every value can be overridden by an environment variable."""
+"""Settings of the training pipeline: the only place that reads them.
+
+configs/base.env holds the recipe and is loaded here, so a run without any launcher uses it too. An environment
+variable of the same name wins. The launchers export configs/vast.env or configs/smoke.env that way. Settings
+that are not in base.env have their default below.
+"""
 import os
+import subprocess
 
-STOCKFISH_PATH = os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish")
-
-# Self-play "bank" farm: with SELFPLAY_FARM=1 every self-play game is written into one fixed dir
-# iter_<FARM_BANK_ITER> (default 900) instead of the loop's iter_<iteration>. Lets a throwaway/AWS box
-# mass-generate champion games straight into the bank dir the Vast trainer auto-consumes — no
-# consolidate/relabel and no collision with the live run's iteration numbers. Push iter_900 as-is.
-SELFPLAY_FARM = os.environ.get("SELFPLAY_FARM", "0") == "1"
-FARM_BANK_ITER = int(os.environ.get("FARM_BANK_ITER", "900"))
+from chessai.utils.paths import ROOT
 
 
-# --- CUDA ---
-CUDA_TIMEOUT_INFERENCE = float(os.environ.get("CUDA_TIMEOUT_INFERENCE", 0.02))
-CUDA_STREAMS = int(os.environ.get("CUDA_STREAMS", 8))
-CUDA_BATCH_SIZE = int(os.environ.get("CUDA_BATCH_SIZE", 4096))
+def _load_base_env():
+    """Put base.env in the environment, where the C++ engine and the worker processes find it too."""
+    with open(os.path.join(ROOT, "configs", "base.env"), encoding="utf-8") as f:
+        for line in f:
+            key, sep, value = line.split("#", 1)[0].strip().partition("=")
+            if sep:
+                os.environ.setdefault(key, value)
 
-# --- EXECUTION ---
-ITERATIONS = int(os.environ.get("ITERATIONS", 1000))
-NUM_WORKERS = int(os.environ.get("NUM_WORKERS", 150))
-WORKER_BATCH_SIZE = int(os.environ.get("WORKER_BATCH_SIZE", 320))
-GAMES_PER_WORKER = int(os.environ.get("GAMES_PER_WORKER", 2))
 
-# --- QUALITY ---
-SIMULATIONS = int(os.environ.get("SIMULATIONS", 1600))
-EVAL_SIMULATIONS = int(os.environ.get("EVAL_SIMULATIONS", 1600))
+def _set_gpu_defaults():
+    """CUDA streams and pooled batch, from the GPU's memory. In the environment, so child processes skip this."""
+    if "CUDA_STREAMS" in os.environ and "CUDA_BATCH_SIZE" in os.environ:
+        return
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, check=True).stdout
+        vram_mib = int(out.split()[0])
+    except (OSError, subprocess.CalledProcessError, ValueError, IndexError):
+        vram_mib = 0    # no GPU: the smallest tier
+    if   vram_mib >= 35000: streams, cap = 8, 24000
+    elif vram_mib >= 20000: streams, cap = 6, 16000
+    elif vram_mib >= 8000:  streams, cap = 4, 6000
+    else:                   streams, cap = 2, 1536
+    # One round of leaves from every worker, as far as the memory allows.
+    pooled = int(os.environ["NUM_WORKERS"]) * int(os.environ["WORKER_BATCH_SIZE"])
+    os.environ.setdefault("CUDA_STREAMS", str(streams))
+    os.environ.setdefault("CUDA_BATCH_SIZE", str(min(pooled, cap)))
 
-# --- KataGo-style decided-game playout (self-play only) ---
-# When the root value has been lopsided (|P(win)-P(loss)| >= DECIDED_VALUE_THRESHOLD) for
-# DECIDED_PATIENCE consecutive moves, cap simulations at REDUCED_SIMULATIONS for the rest of
-# the game. The game is PLAYED TO COMPLETION (no resignation) so value labels stay honest —
-# KataGo found resignation records positions incorrectly; reducing visits just finishes decided
-# games cheaply. Set DECIDED_PATIENCE huge to disable.
-DECIDED_VALUE_THRESHOLD = float(os.environ.get("DECIDED_VALUE_THRESHOLD", 0.9))
-DECIDED_PATIENCE = int(os.environ.get("DECIDED_PATIENCE", 5))
-REDUCED_SIMULATIONS = int(os.environ.get("REDUCED_SIMULATIONS", 100))
 
-# --- Playout-cap randomization (KataGo §3.1; self-play only) ---
-# When FULL_SEARCH_PROB > 0: each move does a FULL search (normal sims, Dirichlet on) with this
-# probability and is RECORDED; otherwise a FAST search (FAST_SIMULATIONS, Dirichlet off) that is
-# PLAYED but NOT recorded. Decouples value-data volume from policy-target quality. 0 = off (record
-# every move = current behavior). See local/plans/upgrades-1-6.md.
-FULL_SEARCH_PROB = float(os.environ.get("FULL_SEARCH_PROB", 0.0))
-FAST_SIMULATIONS = int(os.environ.get("FAST_SIMULATIONS", 200))
-# Opening exploration: sample the played move ∝ visits^(1/T) for the first TEMP_MOVES plies, then
-# greedy. SELFPLAY_TEMPERATURE T<1 SHARPENS the sampling toward high-visit (good) moves — T=0.5 →
-# visits^2, which cuts the τ=1 junk (tempo-wasting knight shuffles etc.) while keeping top-move
-# diversity. TEMP_MOVES widens the window (AZ used ~30). Self-play only; arena/eval play greedy (T=0).
-TEMP_MOVES = int(os.environ.get("TEMP_MOVES", 16))
-SELFPLAY_TEMPERATURE = float(os.environ.get("SELFPLAY_TEMPERATURE", "1.0"))
+_load_base_env()
+_set_gpu_defaults()
+env = os.environ    # env["X"]: the default is in base.env. env.get("X", d): the default is d.
 
-# Forced opening book (self-play): games start from one of the sound, structurally-distinct openings
-# in assets/openings_suite.txt, picked by global game id. Breaks
-# the ~98%-g1f3 self-play collapse — temperature can't diversify a peaked policy, so we seed the
-# opening externally and let the model play NATURALLY from each diverse start. Book plies are
-# searched and recorded like any other position. All lines validated legal. USE_OPENING_BOOK=0 → off.
-USE_OPENING_BOOK = os.environ.get("USE_OPENING_BOOK", "1") == "1"
-# Fraction of games seeded from the forced book; the rest start from the standard position and play
-# on-distribution (the net's own opening via τ=1 for TEMP_MOVES plies + root Dirichlet). 1.0 = the
-# original always-book behavior. Lower it to mix in on-distribution games so the middle/endgame data
-# matches what the net actually reaches in play — WATCH check_diversity.py for opening collapse.
-OPENING_BOOK_PROB = float(os.environ.get("OPENING_BOOK_PROB", "1.0"))
 
-# --- No-progress (dead-draw) cut (self-play only) ---
-# The decided-game cut above only fires on WON positions (|value| high). Long DRAWN games have
-# value ≈ 0 — no threshold catches them, so they grind full sims to MAX_MOVES. This cuts them:
-# once a game passes NOPROGRESS_MIN_MOVES AND its root value has stayed within ±NOPROGRESS_VALUE_BAND
-# for NOPROGRESS_PATIENCE consecutive moves (a shuffling stalemate), cap sims at REDUCED_SIMULATIONS
-# for the rest. Game is still played to completion; MAX_MOVES_PER_GAME is unchanged.
-NOPROGRESS_MIN_MOVES  = int(os.environ.get("NOPROGRESS_MIN_MOVES", 250))
-NOPROGRESS_VALUE_BAND = float(os.environ.get("NOPROGRESS_VALUE_BAND", 0.2))
-NOPROGRESS_PATIENCE   = int(os.environ.get("NOPROGRESS_PATIENCE", 30))
+def _optional(name, kind):
+    return kind(env[name]) if name in env else None
 
-# --- EVALUATION CONFIG ---
-EVAL_WORKERS = int(os.environ.get("EVAL_WORKERS", 10))
-GAMES_PER_EVAL_WORKER = int(os.environ.get("GAMES_PER_EVAL_WORKER", 4))
-STOCKFISH_GAMES = int(os.environ.get("STOCKFISH_GAMES", 20))
-# Stockfish workers run a full Stockfish engine each (CPU-heavy), so decouple from arena's
-# EVAL_WORKERS. Falls back to EVAL_WORKERS if unset.
-STOCKFISH_WORKERS = int(os.environ.get("STOCKFISH_WORKERS", EVAL_WORKERS))
-STOCKFISH_ELO = int(os.environ.get("STOCKFISH_ELO", 1320))
-# Wall-clock budget PER GAME a worker has to play; the collection deadline is this × the busiest
-# worker's game count. Replaces a flat 1800 s that was BOTH unscaled and too tight: at the live
-# 150 workers × 2 games it truncated 300-game matches to ~263-272 and fed the partial PGN to
-# BayesElo. 1200 s/game keeps the same shape but with headroom for the slow tail.
-SF_EVAL_DEADLINE_PER_GAME = int(os.environ.get("SF_EVAL_DEADLINE_PER_GAME", 1200))
-# Stockfish move budget: fixed NODES (reproducible across machines/versions) when >0, else the
-# legacy wall-time (0.1s, CPU-dependent). Set to the A_low anchor (assets/anchors.json: 100000) so the
-# loop's per-iter Elo lands on the SAME scale as the round-robin ladder. UCI_Elo limiting still
-# applies on top (skill cap), so this just fixes the search budget reproducibly.
-STOCKFISH_NODES = int(os.environ.get("STOCKFISH_NODES", "0"))
-# Measure the CANDIDATE's Elo vs Stockfish EVERY iteration (not just on promotion) — an absolute-
-# strength trend independent of the promotion gate, so we can see if the loop is climbing even when
-# nothing promotes. Default on.
-STOCKFISH_EVERY_ITER = os.environ.get("STOCKFISH_EVERY_ITER", "1") == "1"
-# Skip Phase 3 (arena + Stockfish eval) entirely — for local self-play/train validation.
-SKIP_EVAL = os.environ.get("SKIP_EVAL", "0") == "1"
-# Run eval but NEVER overwrite best_model.pth (dry-run promotion) — for testing the eval phase
-# without mutating the champion.
-NO_PROMOTE = os.environ.get("NO_PROMOTE", "0") == "1"
-# Arena promotion gate + early-stop. Once the full-arena outcome is mathematically decided —
-# candidate can't reach the gate even winning every remaining game (reject), or has already
-# clinched it even losing every remaining game (promote) — signal workers to stop so the saved L4
-# time goes to self-play. Zero risk: both are hard bounds on the final win-rate. See
-# local/plans/arena-early-stop.md.
-PROMOTION_WIN_RATE = float(os.environ.get("PROMOTION_WIN_RATE", 0.55))
-ARENA_EARLY_STOP = os.environ.get("ARENA_EARLY_STOP", "1") == "1"
-# STOCKFISH-ANCHORED GATE: promote the candidate iff it scores >= the champion vs a NEUTRAL Stockfish
-# opponent (paired A/B, same level/games), instead of the self-referential arena head-to-head. The
-# SF-16 A/B (iter-91) proved the arena rejects candidates that are actually STRONGER vs Stockfish
-# (cand 52% / champ 42% @ SF-2300) — the arena measures a style matchup, not strength, and had frozen
-# the champion ~80 Elo too low for 30+ iters. With this ON, the arena still runs as a logged diagnostic
-# but does NOT gate. Costs 2 Stockfish matches/iter (champ + cand). See tools/elo/sf_ab.sh.
-STOCKFISH_GATE = os.environ.get("STOCKFISH_GATE", "0") == "1"
-# Run the offline probes (probe_all + search_probe) automatically each iteration before the arena,
-# logging the headline markers to metrics.json for a per-iteration trend. See
-# local/plans/baked-in-probes.md.
-PROBE_ON_ITER = os.environ.get("PROBE_ON_ITER", "1") == "1"
 
-# --- RULES ---
-MAX_MOVES_PER_GAME = int(os.environ.get("MAX_MOVES_PER_GAME", 800))
-EVAL_MAX_MOVES_PER_GAME = int(os.environ.get("EVAL_MAX_MOVES_PER_GAME", 800))
+# --- Processes and GPU ---
+ITERATIONS             = int(env["ITERATIONS"])
+NUM_WORKERS            = int(env["NUM_WORKERS"])
+GAMES_PER_WORKER       = int(env["GAMES_PER_WORKER"])
+RESERVED_CORES         = int(env["RESERVED_CORES"])
+WORKER_BATCH_SIZE      = int(env["WORKER_BATCH_SIZE"])
+CUDA_STREAMS           = int(env["CUDA_STREAMS"])
+CUDA_BATCH_SIZE        = int(env["CUDA_BATCH_SIZE"])
+CUDA_TIMEOUT_INFERENCE = float(env["CUDA_TIMEOUT_INFERENCE"])
+# A worker won't start game N+1 until the slowest worker has completed at least game (N+1 - MAX_WORKER_LEAD).
+MAX_WORKER_LEAD        = int(env.get("MAX_WORKER_LEAD", 5))
+# Fixed random seed for self-play. Unset: the clock.
+SEED_BASE              = _optional("SEED_BASE", int)
 
-# --- WORKER PACING ---
-# Slow workers hold back fast ones: a worker won't start game N+1 until the
-# slowest worker has completed at least game (N+1 - MAX_WORKER_LEAD).
-MAX_WORKER_LEAD = int(os.environ.get("MAX_WORKER_LEAD", 5))
+# SELFPLAY_FARM=1 writes every self-play game to iter_<FARM_BANK_ITER> instead of the current iteration's folder.
+SELFPLAY_FARM          = env.get("SELFPLAY_FARM", "0") == "1"
+FARM_BANK_ITER         = int(env.get("FARM_BANK_ITER", 900))
 
-# Training
-TRAIN_EPOCHS = int(os.environ.get("TRAIN_EPOCHS", 4))
-TRAIN_WINDOW = int(os.environ.get("TRAIN_WINDOW", 50))   # train on the last 50 iterations' self-play data
-# Train-from-lineage (AlphaZero continual): each iter builds on the latest candidate, not the frozen
-# champion, so gains accumulate in the weights. Anchor stays pinned to a frozen pretrained snapshot.
-TRAIN_FROM_LINEAGE = os.environ.get("TRAIN_FROM_LINEAGE", "0") == "1"
-# TRAIN_BATCH_SIZE is sized for the 22 GB L4 (uses ~20 GB). Override low (e.g. 128) for
-# small local GPUs — backprop activation memory across 20 blocks scales with batch size.
-TRAIN_BATCH_SIZE = int(os.environ.get("TRAIN_BATCH_SIZE", 2048))
-TRAIN_LR = float(os.environ.get("TRAIN_LR", 3e-4))   # gentler AdamW fine-tune from pretrained; fewer fp16 overflows
-# Warmup: generate self-play only until this many iterations of data exist, then start training.
-# Avoids overwriting the pretrained net on a tiny first-iteration window. 1 = train every iter.
-MIN_TRAIN_ITERS = int(os.environ.get("MIN_TRAIN_ITERS", 1))
+# --- Watchdogs ---
+ITERATION_TIMEOUT       = int(env["ITERATION_TIMEOUT"])
+INFERENCE_TIMEOUT_MS    = int(env["INFERENCE_TIMEOUT_MS"])
+SERVER_DEADLOCK_TIMEOUT = int(env["SERVER_DEADLOCK_TIMEOUT"])
+# If the inference server dies during self-play with at least this share of the games done, train on those games.
+SELFPLAY_DEADLOCK_GRACE = float(env.get("SELFPLAY_DEADLOCK_GRACE", 0.5))
+
+# --- Self-play search ---
+SIMULATIONS             = int(env["SIMULATIONS"])
+FAST_SIMULATIONS        = int(env["FAST_SIMULATIONS"])
+FULL_SEARCH_PROB        = float(env["FULL_SEARCH_PROB"])
+REDUCED_SIMULATIONS     = int(env["REDUCED_SIMULATIONS"])
+DECIDED_VALUE_THRESHOLD = float(env["DECIDED_VALUE_THRESHOLD"])
+DECIDED_PATIENCE        = int(env["DECIDED_PATIENCE"])
+MAX_MOVES_PER_GAME      = int(env["MAX_MOVES_PER_GAME"])
+# Dead draws: once a game passes NOPROGRESS_MIN_MOVES and its root value has stayed within
+# ±NOPROGRESS_VALUE_BAND for NOPROGRESS_PATIENCE moves in a row, search with REDUCED_SIMULATIONS for the rest.
+NOPROGRESS_MIN_MOVES    = int(env.get("NOPROGRESS_MIN_MOVES", 250))
+NOPROGRESS_VALUE_BAND   = float(env.get("NOPROGRESS_VALUE_BAND", 0.2))
+NOPROGRESS_PATIENCE     = int(env.get("NOPROGRESS_PATIENCE", 30))
+
+# --- Self-play openings ---
+# The first TEMP_MOVES plies are sampled in proportion to visits^(1/SELFPLAY_TEMPERATURE), later ones are greedy.
+TEMP_MOVES          = int(env["TEMP_MOVES"])
+SELFPLAY_TEMPERATURE = float(env.get("SELFPLAY_TEMPERATURE", 1.0))
+# This share of the games starts from a line in assets/openings_suite.txt, picked by game number. Book plies are
+# searched and recorded like any other. Without the book, about 98% of the games opened with Nf3.
+USE_OPENING_BOOK    = env.get("USE_OPENING_BOOK", "1") == "1"
+OPENING_BOOK_PROB   = float(env.get("OPENING_BOOK_PROB", 1.0))
+
+# --- Training ---
+MIN_TRAIN_ITERS        = int(env["MIN_TRAIN_ITERS"])
+TRAIN_MIN_ITER         = int(env["TRAIN_MIN_ITER"])
+TRAIN_WINDOW           = int(env.get("TRAIN_WINDOW", 50))    # train on the last N iterations of self-play
+TRAIN_FROM_LINEAGE     = env["TRAIN_FROM_LINEAGE"] == "1"
+TRAIN_EPOCHS           = int(env["TRAIN_EPOCHS"])
+TRAIN_LR               = float(env["TRAIN_LR"])
+TRAIN_BATCH_SIZE       = int(env.get("TRAIN_BATCH_SIZE", 2048))    # sized for 22 GB; 128 or less on a small GPU
+TRAIN_DL_WORKERS       = int(env["TRAIN_DL_WORKERS"])
+TRAIN_DL_PREFETCH      = int(env["TRAIN_DL_PREFETCH"])
+TRAIN_CHUNK_POSITIONS  = int(env.get("TRAIN_CHUNK_POSITIONS", 3_000_000))    # most positions in RAM at once
+MAX_TRAIN_POSITIONS    = int(env.get("MAX_TRAIN_POSITIONS", 4_500_000))
+DRAW_MAX_POSITIONS     = int(env["DRAW_MAX_POSITIONS"])
+MAX_POSITIONS_PER_GAME = int(env["MAX_POSITIONS_PER_GAME"])
+# Free GPU memory to wait for before training. Unset: 8 GB, or 70% of a smaller GPU.
+VRAM_DRAIN_TARGET_GB   = _optional("VRAM_DRAIN_TARGET_GB", float)
+
+# --- Loss ---
+VALUE_LOSS_WEIGHT     = float(env["VALUE_LOSS_WEIGHT"])
+VALUE_TD_LAMBDA       = float(env["VALUE_TD_LAMBDA"])
+VALUE_TD_DRAW         = float(env["VALUE_TD_DRAW"])
+AUX_W_MAT             = float(env["AUX_W_MAT"])
+AUX_W_PLIES           = float(env["AUX_W_PLIES"])
+AUX_W_REPLY           = float(env["AUX_W_REPLY"])
+KL_ANCHOR_BETA        = float(env["KL_ANCHOR_BETA"])
+KL_ANCHOR_TO_CHAMPION = env["KL_ANCHOR_TO_CHAMPION"] == "1"
+SWA_ENABLE            = env["SWA_ENABLE"] == "1"
+SWA_DECAY             = float(env["SWA_DECAY"])
+
+# --- Evaluation ---
+SKIP_EVAL               = env.get("SKIP_EVAL", "0") == "1"     # self-play and training only
+NO_PROMOTE              = env.get("NO_PROMOTE", "0") == "1"    # evaluate, but never replace the champion
+PROBE_ON_ITER           = env["PROBE_ON_ITER"] == "1"
+EVAL_SIMULATIONS        = int(env["EVAL_SIMULATIONS"])
+EVAL_MAX_MOVES_PER_GAME = int(env["EVAL_MAX_MOVES_PER_GAME"])
+EVAL_WORKERS            = int(env["EVAL_WORKERS"])
+GAMES_PER_EVAL_WORKER   = int(env["GAMES_PER_EVAL_WORKER"])
+ARENA_EARLY_STOP        = env["ARENA_EARLY_STOP"] == "1"
+PROMOTION_WIN_RATE      = float(env["PROMOTION_WIN_RATE"])
+# 1: promote the candidate if its Elo against Stockfish is at least the champion's. The arena is then only logged.
+# 0: promote on the arena win rate.
+STOCKFISH_GATE          = env.get("STOCKFISH_GATE", "0") == "1"
+STOCKFISH_PATH          = env.get("STOCKFISH_PATH", "/usr/games/stockfish")
+STOCKFISH_ELO           = int(env["STOCKFISH_ELO"])
+STOCKFISH_GAMES         = int(env["STOCKFISH_GAMES"])
+STOCKFISH_WORKERS       = int(env["STOCKFISH_WORKERS"])
+STOCKFISH_EVERY_ITER    = env["STOCKFISH_EVERY_ITER"] == "1"
+# Stockfish thinks for this many nodes per move, which is reproducible. 0: 0.1 seconds.
+STOCKFISH_NODES         = int(env.get("STOCKFISH_NODES", 0))
+# Time limit for collecting results: this many seconds times the games of the busiest worker.
+SF_EVAL_DEADLINE_PER_GAME = int(env.get("SF_EVAL_DEADLINE_PER_GAME", 1200))
+
+# --- SIMS_DIAGNOSTIC=1: play the champion against itself at two search depths, then exit ---
+SIMS_DIAGNOSTIC = env.get("SIMS_DIAGNOSTIC", "0") == "1"
+SIMS_HIGH       = int(env.get("SIMS_HIGH", 2000))
+SIMS_LOW        = int(env.get("SIMS_LOW", 800))
+DIAG_GAMES      = int(env.get("DIAG_GAMES", 100))

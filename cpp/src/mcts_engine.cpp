@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstdlib>
 
-// Search-upgrade knobs, read ONCE from the environment. Defaults reproduce the current/AlphaZero
-// behavior, so a rebuilt .so is a no-op until these are set in hyperparams.env.sh.
+// Search-upgrade knobs, read ONCE from the environment. The defaults here are
+// plain AlphaZero; configs/base.env sets the shipped values.
 // See local/plans/upgrades-1-6.md.
 static float env_float(const char* name, float def) {
     const char* v = std::getenv(name);

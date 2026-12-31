@@ -19,19 +19,19 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).parent / "golden"
 CHAMPION = ROOT / "models/best_model.pth"
-HYPERPARAMS = ROOT / "configs/hyperparams.env.sh"
+BASE_ENV = ROOT / "configs/base.env"
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
 
 def _load_hyperparams():
-    """Export hyperparams.env.sh into this process, starting from a clean shell."""
-    out = subprocess.run(["env", "-i", f"PATH={os.environ['PATH']}", "VRAM_MIB=24000", "bash", "-c",
-                          f"source '{HYPERPARAMS}' >/dev/null && env -0"],
+    """Export base.env into this process, over whatever the shell has set."""
+    out = subprocess.run(["env", "-i", f"PATH={os.environ['PATH']}", "bash", "-c",
+                          f"set -a && source '{BASE_ENV}' && env -0"],
                          check=True, capture_output=True, text=True).stdout
     for item in filter(None, out.split("\0")):
         key, value = item.split("=", 1)
-        if key not in ("PATH", "PWD", "OLDPWD", "SHLVL", "_", "VRAM_MIB"):
+        if key not in ("PATH", "PWD", "OLDPWD", "SHLVL", "_"):
             os.environ[key] = value
 
 
@@ -222,7 +222,7 @@ def training_step():
         torch.save({"model_state_dict": seeded_network(0).state_dict()}, tmp / "base.pth")
         torch.save({"model_state_dict": seeded_network(1).state_dict()}, tmp / "anchor.pth")
         scaler = torch.amp.GradScaler
-        with mock.patch.dict(os.environ, TRAIN_MIN_ITER="0"), \
+        with mock.patch.object(trainer, "TRAIN_MIN_ITER", 0), \
                 mock.patch.object(trainer.F, "mse_loss", record("mse", trainer.F.mse_loss)), \
                 mock.patch.object(scaler, "scale", record("total", scaler.scale, lambda a, o: a[1])), \
                 mock.patch.object(torch.nn.utils, "clip_grad_norm_", record("norm", torch.nn.utils.clip_grad_norm_)), \

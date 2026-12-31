@@ -1,11 +1,11 @@
 """The self-play stage: one inference server and many workers, all playing the current champion."""
 import multiprocessing as mp
-import os
 import threading
 import time
 
 from chessai.config import (
-    CUDA_BATCH_SIZE, CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE, GAMES_PER_WORKER, NUM_WORKERS, WORKER_BATCH_SIZE)
+    CUDA_BATCH_SIZE, CUDA_STREAMS, CUDA_TIMEOUT_INFERENCE, GAMES_PER_WORKER, NUM_WORKERS, SELFPLAY_DEADLOCK_GRACE,
+    WORKER_BATCH_SIZE)
 from chessai.inference.server_process import _start_inference_server, _stop_inference_server
 from chessai.selfplay.worker import run_worker_batch
 from chessai.utils.paths import BEST_MODEL
@@ -71,10 +71,9 @@ def run_self_play_phase(iteration):
                 # few games completed that this was a genuine early failure (then re-raise).
                 done_games = sum(games_counter[:])
                 expected = NUM_WORKERS * GAMES_PER_WORKER
-                grace = float(os.environ.get("SELFPLAY_DEADLOCK_GRACE", 0.5))
-                if done_games >= grace * expected:
+                if done_games >= SELFPLAY_DEADLOCK_GRACE * expected:
                     print(f"⚠️ Inference server stopped (deadlock at winddown) with "
-                          f"{done_games}/{expected} games done (≥{grace:.0%}). "
+                          f"{done_games}/{expected} games done (≥{SELFPLAY_DEADLOCK_GRACE:.0%}). "
                           f"Salvaging completed games and advancing to training.")
                     break
                 print(f"🚨 CRITICAL: Inference Server died with only {done_games}/{expected} "

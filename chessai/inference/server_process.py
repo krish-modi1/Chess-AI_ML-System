@@ -6,6 +6,7 @@ import time
 
 import torch
 
+from chessai.config import RESERVED_CORES
 from chessai.inference.inference_server import InferenceServer
 from chessai.utils.process import cleanup_memory, queue_monitor_thread, setup_child_logging
 
@@ -49,8 +50,7 @@ def run_server_wrapper(server):
             # Pin the server to the RESERVED top cores — dedicated, since workers are confined to
             # [0 .. total-reserve-1] (see run_worker_batch). This keeps the GPU-feeding server off
             # the contended worker cores. Fall back to the last 4 when no cores are reserved.
-            reserve = int(os.environ.get("RESERVED_CORES", 0))
-            n = reserve if reserve > 0 else min(4, len(available))
+            n = RESERVED_CORES if RESERVED_CORES > 0 else min(4, len(available))
             server_cpus = set(available[-n:]) if available else set()
             if server_cpus:
                 os.sched_setaffinity(0, server_cpus)

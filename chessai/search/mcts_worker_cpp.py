@@ -6,13 +6,12 @@ InferenceServer (search) or directly on a model (search_direct).
 
 import numpy as np
 import torch
-import os
 import queue
 
 # Max wait for ONE inference round-trip (not per-move). Individual calls stay fast even with
 # heavy worker oversubscription — the server clears all pending workers in ~1 batch — so 300s
 # only ever fires on a genuinely dead/hung server. Env-tunable for safety under unusual load.
-_INFERENCE_TIMEOUT_MS = int(os.environ.get("INFERENCE_TIMEOUT_MS", 300000))
+from chessai.config import INFERENCE_TIMEOUT_MS
 
 from chessai import mcts_engine_cpp
 from chessai.model.cnn import wdl_to_scalar
@@ -100,7 +99,7 @@ class MCTSWorker:
     # NON-BLOCKING QUEUE POLLING
     # ═══════════════════════════════════════════════════════════════════════════
 
-    def _get_inference_result(self, timeout_ms=_INFERENCE_TIMEOUT_MS):
+    def _get_inference_result(self, timeout_ms=INFERENCE_TIMEOUT_MS):
         """Block for this worker's inference reply, or raise TimeoutError.
 
         (Was a 1 ms spin-loop wrapped in a bare `except:` — which also swallowed KeyboardInterrupt

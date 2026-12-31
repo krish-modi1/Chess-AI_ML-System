@@ -8,7 +8,7 @@ KataGo / RLHF literature:
     stars, carried-forward champion Elo shown distinctly, and the Stockfish anchor
     annotated) — the only metric that is comparable across iterations.
   * Train-vs-val curves are overlaid so the generalization gap is visible.
-  * KL-to-reference (the β=1.0 anchor) gets its own panel — in RLHF this is THE
+  * KL-to-reference (the KL_ANCHOR_BETA anchor) gets its own panel — in RLHF this is THE
     constraint plot; here it shows the policy staying pinned to the pretrained prior.
   * The MCTS-vs-net search metrics (top1-agree / override / KL / Δentropy) form the
     AlphaZero "policy improvement from search" panel.

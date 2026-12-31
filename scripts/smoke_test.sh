@@ -578,6 +578,7 @@ def check(name, fn):
     except Exception as e:
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
+os.environ["TRAIN_MIN_ITER"] = "0"    # the recipe skips iterations before 8; the fake data is iter_1
 from chessai.training.trainer import train_model, ChessDataset, _H_FLIP_PERM
 import torch
 from torch.optim.lr_scheduler import CosineAnnealingLR
@@ -859,10 +860,10 @@ parse "$out"
 header "13. Source Code Integrity" 20
 
 # Env var overrides
-src_check "config.py: NUM_WORKERS uses os.environ.get"      "chessai/config.py" 'os.environ.get.*NUM_WORKERS'
-src_check "config.py: STOCKFISH_PATH uses os.environ.get"   "chessai/config.py" 'os.environ.get.*STOCKFISH_PATH'
-src_check "config.py: CUDA_BATCH_SIZE uses os.environ.get"  "chessai/config.py" 'os.environ.get.*CUDA_BATCH_SIZE'
-src_check "config.py: ITERATIONS uses os.environ.get"       "chessai/config.py" 'os.environ.get.*ITERATIONS'
+src_check "config.py: NUM_WORKERS comes from the environment"      "chessai/config.py" '^NUM_WORKERS *=.*env'
+src_check "config.py: STOCKFISH_PATH comes from the environment"   "chessai/config.py" '^STOCKFISH_PATH *=.*env'
+src_check "config.py: CUDA_BATCH_SIZE comes from the environment"  "chessai/config.py" '^CUDA_BATCH_SIZE *=.*env'
+src_check "config.py: ITERATIONS comes from the environment"       "chessai/config.py" '^ITERATIONS *=.*env'
 
 # Dynamic CPU affinity (not hardcoded 44)
 src_check  "selfplay/worker.py: uses sched_getaffinity for dynamic CPU count" "chessai/selfplay/worker.py" 'sched_getaffinity'
@@ -916,12 +917,12 @@ gcp_check "run_gcp.sh: builds stockfish"          'stockfish'
 gcp_check "run_gcp.sh: cmake build step"          'cmake'
 gcp_check "run_gcp.sh: make -j build"             'make -j'
 gcp_check "run_gcp.sh: copies .so to chessai" 'cp mcts_engine_cpp'
-src_check "hyperparams: auto-tunes CUDA_BATCH_SIZE" "configs/hyperparams.env.sh" 'CUDA_BATCH_SIZE=' 
+src_check "config.py: auto-tunes CUDA_BATCH_SIZE" "chessai/config.py" 'setdefault("CUDA_BATCH_SIZE"' 
 gcp_check "run_gcp.sh: NUM_WORKERS from nproc"   'NUM_WORKERS'
 gcp_check "run_gcp.sh: runs chessai.pipeline.main" 'chessai.pipeline.main'
 gcp_check "run_gcp.sh: background mode flag"      '\-\-background'
 gcp_check "run_gcp.sh: tees the training log"     'training_log.txt' 
-src_check "hyperparams: exports EVAL_SIMULATIONS" "configs/hyperparams.env.sh" 'EVAL_SIMULATIONS' 
+src_check "base.env: sets EVAL_SIMULATIONS" "configs/base.env" '^EVAL_SIMULATIONS=' 
 
 # =============================================================================
 # SUMMARY

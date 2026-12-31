@@ -6,7 +6,8 @@ import time
 import torch
 
 from chessai.config import (
-    ITERATIONS, TRAIN_BATCH_SIZE, TRAIN_EPOCHS, TRAIN_FROM_LINEAGE, TRAIN_LR, TRAIN_WINDOW)
+    ITERATIONS, KL_ANCHOR_TO_CHAMPION, SWA_DECAY, SWA_ENABLE, TRAIN_BATCH_SIZE, TRAIN_EPOCHS, TRAIN_FROM_LINEAGE,
+    TRAIN_LR, TRAIN_WINDOW, VRAM_DRAIN_TARGET_GB)
 from chessai.model.checkpoints import _params_finite
 from chessai.training.trainer import train_model
 from chessai.utils.paths import BEST_MODEL, CANDIDATE_MODEL, DATA_DIR, MODEL_DIR
@@ -15,12 +16,11 @@ from chessai.utils.process import cleanup_memory
 
 def _update_swa():
     """SWA (KataGo): maintain swa_model.pth = decay·swa + (1−decay)·candidate across iterations.
-    Offline only (Option A) — NOT used by the pipeline; probe it vs candidate. Off by default
-    (SWA_ENABLE=1 to turn on). Note: benefit is uncertain in our discrete-iteration loop (each
+    Offline only (Option A) — NOT used by the pipeline; probe it vs candidate
+    (SWA_ENABLE=0 to turn off). Note: benefit is uncertain in our discrete-iteration loop (each
     candidate is an independent fine-tune of best_model, not a continuous trajectory)."""
-    if os.environ.get("SWA_ENABLE", "0") != "1" or not os.path.exists(CANDIDATE_MODEL):
+    if not SWA_ENABLE or not os.path.exists(CANDIDATE_MODEL):
         return
-    decay = float(os.environ.get("SWA_DECAY", 0.75))
     swa_path = f"{MODEL_DIR}/swa_model.pth"
     cand = torch.load(CANDIDATE_MODEL, map_location="cpu", weights_only=False)
     cand_sd = cand["model_state_dict"] if isinstance(cand, dict) and "model_state_dict" in cand else cand
@@ -31,9 +31,9 @@ def _update_swa():
     swa_sd = swa["model_state_dict"] if isinstance(swa, dict) and "model_state_dict" in swa else swa
     for k in swa_sd:
         if k in cand_sd and torch.is_floating_point(swa_sd[k]):
-            swa_sd[k].mul_(decay).add_(cand_sd[k].float(), alpha=1.0 - decay)
+            swa_sd[k].mul_(SWA_DECAY).add_(cand_sd[k].float(), alpha=1.0 - SWA_DECAY)
     torch.save({"model_state_dict": swa_sd}, swa_path)
-    print(f"  [SWA] updated swa_model.pth (decay={decay})")
+    print(f"  [SWA] updated swa_model.pth (decay={SWA_DECAY})")
 
 
 def run_training_phase(iteration):
@@ -59,7 +59,7 @@ def run_training_phase(iteration):
               f"{'LEAK IN THIS PROCESS' if _alloc > 5 else 'held by ANOTHER process (leftover subproc)'}")
         # Target enough free VRAM for training. 8 GB suits the 22 GB L4; on a small GPU
         # (e.g. 6 GB laptop) 8 GB is unreachable, so scale to 70% of total. Env-overridable.
-        target_gb = float(os.environ.get("VRAM_DRAIN_TARGET_GB", min(8.0, total_gb * 0.7)))
+        target_gb = min(8.0, total_gb * 0.7) if VRAM_DRAIN_TARGET_GB is None else VRAM_DRAIN_TARGET_GB
         if free_gb < target_gb:
             print(f"  GPU: {free_gb:.1f}/{total_gb:.1f} GB free — waiting for VRAM to drain (target {target_gb:.1f})...")
             deadline = time.time() + 120
@@ -74,8 +74,8 @@ def run_training_phase(iteration):
             if free_gb < target_gb:
                 print(f"  ⚠️ VRAM did not drain after 120s — proceeding ({free_gb:.1f} GB free)")
     
-    # KL-anchor reference. DEFAULT = a one-time frozen pretrained snapshot (anti-forgetting toward the
-    # Lichess-1800 prior). best_model is pretrained until the first promotion, so capture it now.
+    # KL-anchor reference with KL_ANCHOR_TO_CHAMPION=0: a one-time frozen pretrained snapshot
+    # (anti-forgetting toward the Lichess-1800 prior). best_model is pretrained until the first promotion, so capture it now.
     pretrained_anchor = f"{MODEL_DIR}/pretrained_anchor.pth"
     if not os.path.exists(pretrained_anchor):
         shutil.copy(BEST_MODEL, pretrained_anchor)
@@ -85,8 +85,7 @@ def run_training_phase(iteration):
     # re-point the anchor at the LIVE champion (best_model) instead of the stale 1800 prior, so the KL
     # penalty regularizes toward CURRENT strong play and the candidate can specialize past 1800 to beat
     # the champion. The champion updates on each promotion, so the reference resets with progress.
-    anchor_to_champion = os.environ.get("KL_ANCHOR_TO_CHAMPION", "0") == "1"
-    anchor_path = BEST_MODEL if anchor_to_champion else pretrained_anchor
+    anchor_path = BEST_MODEL if KL_ANCHOR_TO_CHAMPION else pretrained_anchor
 
     # Train-from-lineage: build on the latest candidate (continual), not the frozen champion, so
     # gains compound.
@@ -94,7 +93,7 @@ def run_training_phase(iteration):
     if TRAIN_FROM_LINEAGE and os.path.exists(CANDIDATE_MODEL):
         if _params_finite(CANDIDATE_MODEL):
             train_base = CANDIDATE_MODEL
-            _anc = "CHAMPION (best_model) [reference-reset]" if anchor_to_champion else "pretrained-1800"
+            _anc = "CHAMPION (best_model) [reference-reset]" if KL_ANCHOR_TO_CHAMPION else "pretrained-1800"
             print(f"  Train-from-lineage: base = candidate.pth  |  KL anchor = {_anc}")
         else:
             print("  ⚠️ candidate.pth has non-finite params (NaN/Inf) — training from the CHAMPION "

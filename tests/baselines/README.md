@@ -14,7 +14,7 @@ in a commit of its own that says why.
 | `network.npz` | All five heads of `ChessCNN`, seed 0, on six positions | 1e-6 |
 | `mcts.json` | Visits, played move and root value: seeded network, 64 simulations, no noise | exact |
 | `mcts_deep.json` | The same with a fixed hash in place of the network: 1,200 simulations, four moves with tree reuse | exact |
-| `training_step.json` | Loss terms and gradient norm of one real `train_model()` step, with the weights in `hyperparams.env.sh` | 1e-5 |
+| `training_step.json` | Loss terms and gradient norm of one real `train_model()` step, with the weights in `base.env` | 1e-5 |
 | `checkpoint.json` | Key, shape, type and hash of every tensor in the champion after a strict load | exact |
 | `environment.json` | Commit, library versions and CPU each file was recorded with | not compared |
 

@@ -101,7 +101,7 @@ def run_arena_server_worker(worker_id, n_games, cand_in_q, cand_out_q, champ_in_
                 elif cat == 2: l += 1
                 else:          d += 1
             # Running GLOBAL tally across all arena workers (shared mp.Array) + WR using the same
-            # formula as the promotion gate: (W + 0.5D + 0.5FD) / total, ≥0.55 promotes.
+            # formula as the promotion gate: (W + 0.5D + 0.5FD) / total, ≥PROMOTION_WIN_RATE promotes.
             line = f"Arena Game {game_id}: {disp} ({cand_label} vs {champ_label}) | Moves: {len(game.moves)}{tag}"
             if tally is not None:
                 with tally.get_lock():

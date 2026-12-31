@@ -234,14 +234,16 @@ echo ""
 echo "[8/9] Setting hyperparameters based on GPU VRAM (${VRAM_GB} GB)..."
 
 NCPU=$(nproc)
-source "$ROOT/configs/hyperparams.env.sh"
+set -a
+source "$ROOT/configs/base.env"
 
-# Optional per-platform override file, sourced AFTER hyperparams so its values WIN over the defaults.
-# run_aws.sh sets EXTRA_ENV to inject AWS/L4 config (eval workers, batch, anchor). No-op on GCP/local.
+# Optional per-platform override file, sourced AFTER base.env so its values WIN over the defaults.
+# run_aws.sh sets EXTRA_ENV to configs/vast.env. No-op on GCP/local.
 if [[ -n "${EXTRA_ENV:-}" && -f "${EXTRA_ENV}" ]]; then
   echo "  [env] sourcing overrides ← $EXTRA_ENV"
   source "$EXTRA_ENV"
 fi
+set +a
 
 # GPU tier label (display only).
 if   (( VRAM_MIB >= 35000 )); then GPU_TIER="A100"
@@ -256,8 +258,6 @@ echo ""
 echo "[9/9] Final configuration:"
 echo "  GPU tier         : $GPU_TIER ($GPU_NAME, ${VRAM_GB} GB VRAM)"
 echo "  CPU cores        : $NCPU  →  NUM_WORKERS=$NUM_WORKERS"
-echo "  CUDA_BATCH_SIZE  : $CUDA_BATCH_SIZE"
-echo "  CUDA_STREAMS     : $CUDA_STREAMS"
 echo "  WORKER_BATCH_SIZE: $WORKER_BATCH_SIZE"
 echo "  SIMULATIONS      : $SIMULATIONS"
 echo "  GAMES_PER_WORKER : $GAMES_PER_WORKER"
