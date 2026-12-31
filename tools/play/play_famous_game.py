@@ -4,7 +4,7 @@ Plays through the Immortal Game (Anderssen vs Kieseritzky, London 1851) move by 
 At each position, the AI picks its preferred move, which is compared to the historical one.
 The game always follows the historical moves so we stay in the original game's positions.
 
-Usage:  cd chess_ai && python play_famous_game.py [--sims N]
+Usage:  python tools/play/play_famous_game.py [--sims N]
 """
 import sys, os, queue, time, argparse
 

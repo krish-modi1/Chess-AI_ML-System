@@ -3,7 +3,7 @@
 Self-play: our AI plays both sides using the W2 C++ chess board.
 Two independent MCTS workers (one per side) each build their own tree.
 
-Usage:  cd chess_ai && python play_self.py [options]
+Usage:  python tools/play/play_self.py [options]
 
 Options:
   --sims N     MCTS simulations per move (default 200)

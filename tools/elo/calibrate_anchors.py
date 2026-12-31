@@ -7,7 +7,7 @@ The node-limited SF (`go nodes N`) is reproducible across machines/versions — 
 meaningful point where we measured the model), then anchors are node-defined and frozen forever.
 
 Usage (from repo root):
-    python3 chess_ai/calibrate_anchors.py \
+    python3 tools/elo/calibrate_anchors.py \
         --stockfish /usr/games/stockfish --games 30 \
         --nodes 2,8,24,64,128,256,512,1024 --targets 1200,1450,1750
 """

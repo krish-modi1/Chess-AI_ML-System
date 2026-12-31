@@ -13,7 +13,7 @@ include = ["chessai*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests/baselines"]
+pythonpath = ["tests/baselines", "tools/data_checks"]
 addopts = "--strict-markers"
 tmp_path_retention_policy = "failed"   # the smoke loop writes about 2 GB
 markers = [

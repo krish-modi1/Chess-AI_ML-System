@@ -9,11 +9,11 @@ for every position; a draw stores 1 for every position (main.py:405). So a game 
 Pure numpy/hashlib — no torch/chess deps.
 
 Usage (from repo root):
-    python3 chess_ai/check_draws.py             # latest numeric iter
-    python3 chess_ai/check_draws.py 27           # iter_27
-    python3 chess_ai/check_draws.py 20-27        # pool iters 20..27 (more games/opening → less noise)
-    python3 chess_ai/check_draws.py iter_900     # a named bank dir
-    python3 chess_ai/check_draws.py 27 12        # min games per opening to list (default 5)
+    python3 tools/data_checks/check_draws.py             # latest numeric iter
+    python3 tools/data_checks/check_draws.py 27           # iter_27
+    python3 tools/data_checks/check_draws.py 20-27        # pool iters 20..27 (more games/opening → less noise)
+    python3 tools/data_checks/check_draws.py iter_900     # a named bank dir
+    python3 tools/data_checks/check_draws.py 27 12        # min games per opening to list (default 5)
 """
 import sys, glob, os, hashlib, re
 from collections import defaultdict

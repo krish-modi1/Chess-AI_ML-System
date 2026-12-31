@@ -5,12 +5,12 @@ machine (where it works) and the box (where it 'Failed to parse') and diff the o
 the real issue (empty stdout / nonzero rc = binary incompatible & needs rebuild; table present but
 parser None = output-format mismatch).
 
-Usage:  python3 local/test_bayeselo.py [path/to.pgn] [stockfish_elo]
+Usage:  python3 tools/elo/check_bayeselo.py [path/to.pgn] [stockfish_elo]
 Exit:   0 = BayesElo parsed an Elo,  1 = failed (see dumped raw output).
 """
 import os, sys, glob, subprocess
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # repo root
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # repo root
 BIN  = os.path.join(ROOT, "third_party", "BayesElo", "bayeselo")
 SF_ELO = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
 

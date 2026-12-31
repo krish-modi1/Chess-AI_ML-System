@@ -1,12 +1,12 @@
 """Verification gates for the opening-suite change. All offline (python-chess only, no GPU/models).
 Asserts the suite is clean AND that the arena color-pairing is fair AND that main.py still compiles and
 the loader/fallback behave — so NOTHING in other phases can be made unreliable by this change.
-Run from repo root:  python3 tools/test_opening_suite.py
+Run from repo root:  python3 tools/openings/test_opening_suite.py
 """
-import re, sys, subprocess, collections
+import os, re, sys, subprocess, collections
 import chess
 
-ROOT  = "/home/krish/Chess-AI_ML-System"
+ROOT  = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SUITE = f"{ROOT}/assets/openings_suite.txt"
 MAIN  = f"{ROOT}/chessai/pipeline/main.py"
 

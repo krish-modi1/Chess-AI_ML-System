@@ -10,9 +10,9 @@ A persistent strong skew (e.g. White winning the large majority of decisive game
 colour-imbalanced opening book or the net playing one colour materially better. Pure numpy.
 
 Usage (from repo root):
-    python3 chess_ai/check_colors.py           # every numeric iter, one row each + total
-    python3 chess_ai/check_colors.py 20-27      # only iters 20..27
-    python3 chess_ai/check_colors.py 27          # single iter
+    python3 tools/data_checks/check_colors.py           # every numeric iter, one row each + total
+    python3 tools/data_checks/check_colors.py 20-27      # only iters 20..27
+    python3 tools/data_checks/check_colors.py 27          # single iter
 """
 import sys, glob, os, re
 import numpy as np

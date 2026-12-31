@@ -1,4 +1,4 @@
-"""tools/autopsy.py must pass a clean game and notice each kind of damage."""
+"""tools/data_checks/autopsy.py must pass a clean game and notice each kind of damage."""
 import collections
 import sys
 
@@ -10,8 +10,7 @@ from chessai.training import trainer
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
 
-sys.path.append(str(common.ROOT / "tools"))
-import autopsy  # noqa: E402
+import autopsy
 
 
 @pytest.fixture

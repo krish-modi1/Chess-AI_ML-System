@@ -5,10 +5,10 @@
 # candidate genuinely plays weaker (distributional overfit; the training levers are the right track).
 #
 # Run from repo root, AFTER stopping the training run (frees the GPU + freezes the current candidate.pth):
-#     bash tools/sf_ab.sh
+#     bash tools/elo/sf_ab.sh
 # Tunables (env): ELO GAMES SIMS WORKERS MOVE_TIME. --server = 1 shared GPU model + N CPU workers.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 ELO="${ELO:-2300}"          # SF UCI_Elo. Want champ in the 30-70% band: drop to 2100 if champ<30%, raise to 2500 if >80%.
 GAMES="${GAMES:-100}"       # per model; 100 → 95% CI ±5%, enough to resolve a ~7-10% champ↔cand gap.
@@ -35,7 +35,7 @@ run() {  # label  ckpt-path
   local label="$1" model="$2"
   [ -f "$model" ] || { echo "  SKIP $label: $model not found"; return; }
   echo; echo "########## $label  vs  SF-$ELO ##########"
-  python3 chess_ai/eval_elo.py --model "$model" $CFG --out "$OUT/${label}_vs_sf.pgn" 2>&1 \
+  python3 tools/elo/eval_elo.py --model "$model" $CFG --out "$OUT/${label}_vs_sf.pgn" 2>&1 \
     | tee "$OUT/${label}.log" | grep -iE "W-D-L|win rate|score|elo|result:" || true
 }
 

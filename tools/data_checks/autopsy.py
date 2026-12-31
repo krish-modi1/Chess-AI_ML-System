@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check everything one training iteration produced, and report what is wrong with it. Reads only.
 
-    python3 tools/autopsy.py chess_ai/data/self_play/iter_118 --max-moves 250
-    python3 tools/autopsy.py RUN/data/self_play/iter_2 --max-moves 40 --ckpt candidate.pth --prev-ckpt initial.pth
+    python3 tools/data_checks/autopsy.py chess_ai/data/self_play/iter_118 --max-moves 250
+    python3 tools/data_checks/autopsy.py RUN/data/self_play/iter_2 --max-moves 40 --ckpt candidate.pth --prev-ckpt initial.pth
 
 Metrics and PGNs are found from the iteration directory (ROOT/data/self_play/iter_N) unless given.
 Exit code: 0 without new failures, 1 with, 2 if there is nothing to check.

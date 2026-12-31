@@ -14,7 +14,7 @@ Also splits the window into OLD vs NEW iters: if the candidate is calibrated on 
 miscalibrated on older data, that is the off-distribution-brittleness signal.
 
 Run from repo root:
-    python3 tools/diagnostic_calibration.py \
+    python3 tools/diagnostics/diagnostic_calibration.py \
         champ=models/best_model.pth \
         cand=models/candidate.pth \
         swa=models/swa_model.pth \

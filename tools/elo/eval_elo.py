@@ -2,7 +2,7 @@
 eval_elo.py — Play ChessCNN vs Stockfish, collect PGN, run BayesElo.
 
 Usage:
-    python chess_ai/eval_elo.py \
+    python tools/elo/eval_elo.py \
         --model  models/best_model.pth \
         --stockfish /usr/games/stockfish \
         --games 50 --elo 1320 --sims 400

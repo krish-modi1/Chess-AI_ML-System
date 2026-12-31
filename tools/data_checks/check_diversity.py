@@ -5,9 +5,9 @@ opening diversity + overall position repetition, so you can tell if self-play is
 Pure numpy/hashlib — no torch/chess deps, runs anywhere fast.
 
 Usage (from repo root):
-    python3 chess_ai/check_diversity.py            # latest numeric iter
-    python3 chess_ai/check_diversity.py 24          # iter_24
-    python3 chess_ai/check_diversity.py iter_aws    # a named bank dir
+    python3 tools/data_checks/check_diversity.py            # latest numeric iter
+    python3 tools/data_checks/check_diversity.py 24          # iter_24
+    python3 tools/data_checks/check_diversity.py iter_aws    # a named bank dir
 """
 import sys, glob, os, hashlib, math
 from collections import Counter

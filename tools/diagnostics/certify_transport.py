@@ -8,9 +8,9 @@ model() reference AND vs its own previous call (reference-free self-consistency)
 regression test for the 2026-06-19 CUDA-stream-sync corruption bug (process_batch copied results
 before the side stream finished → ~5%+ wrong leaf evals). Fix = stream.synchronize() before .cpu().
 
-Run from the repo root OR chess_ai/ (paths are derived from __file__, cwd-independent):
-    CERT_N=1  CERT_STREAMS=8 python chess_ai/game_engine/certify_transport.py   # validity gate (must PASS)
-    CERT_N=12 CERT_STREAMS=8 python chess_ai/game_engine/certify_transport.py   # production concurrency
+Run from any directory:
+    CERT_N=1  CERT_STREAMS=8 python tools/diagnostics/certify_transport.py   # validity gate (must PASS)
+    CERT_N=12 CERT_STREAMS=8 python tools/diagnostics/certify_transport.py   # production concurrency
 
 PASS  → max_err ~1e-3, vs-ref=0, self-inconsistent=0  → transport faithful → data is clean.
 FAIL  → self-inconsistent>0 (reference-free) → transport corrupts leaf evals. Needs a GPU.

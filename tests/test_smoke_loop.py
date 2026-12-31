@@ -15,6 +15,6 @@ def test_smoke_loop(tmp_path):
     out = tmp_path / "run"
     loop = subprocess.run([common.ROOT / "scripts/smoke_local.sh", out], env=env, capture_output=True, text=True)
     assert loop.returncode == 0, loop.stdout + loop.stderr
-    report = subprocess.run([sys.executable, common.ROOT / "tools/autopsy.py", out / "chess_ai/data/self_play/iter_2",
+    report = subprocess.run([sys.executable, common.ROOT / "tools/data_checks/autopsy.py", out / "chess_ai/data/self_play/iter_2",
                              "--max-moves", "40"], env=env, capture_output=True, text=True)
     assert report.returncode == 0, report.stdout + report.stderr

@@ -18,8 +18,8 @@ main.py STOCKFISH_GATE), so arena win-rate / reward-KL panels were removed: Elo 
 is the sole progress metric, alongside the training and offline-probe panels.
 
 Outputs a master dashboard.png plus standalone high-DPI transparent panels.
-Run from chess_ai/ (paths resolve relative to this file regardless of cwd):
-    python plot_metrics.py
+Run from any directory (paths resolve relative to this file):
+    python tools/diagnostics/plot_metrics.py
 """
 
 import json
@@ -36,7 +36,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.ticker import MultipleLocator
 
 # Paths anchored to this file so it works from any directory.
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 METRICS_FILE = os.path.join(ROOT, "results", "metrics.json")
 OUTPUT_DIR = os.path.join(ROOT, "results", "plots")
 # Promotion gate is ERA-AWARE: metrics.json has no per-iter "promoted" field, so the plot infers a

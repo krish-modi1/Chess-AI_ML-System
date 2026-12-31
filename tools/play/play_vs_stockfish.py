@@ -3,7 +3,7 @@
 Plays our AI (using the W2 C++ chess board) against Stockfish.
 
 Usage:
-  cd chess_ai && python play_vs_stockfish.py [options]
+  python tools/play/play_vs_stockfish.py [options]
 
 Options:
   --sims N        MCTS simulations per AI move (default 200)

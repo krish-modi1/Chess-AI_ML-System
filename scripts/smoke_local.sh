@@ -12,7 +12,7 @@
 # Usage:  scripts/smoke_local.sh [output_dir]     (default: a new directory in /tmp)
 #         STOCKFISH_GATE=1 scripts/smoke_local.sh   use the live run's promotion gate
 #         PYTHON=/path/to/python scripts/smoke_local.sh
-# The output is kept for tools/autopsy.py, about 2 GB. Delete it when done.
+# The output is kept for tools/data_checks/autopsy.py, about 2 GB. Delete it when done.
 # =============================================================================
 set -euo pipefail
 

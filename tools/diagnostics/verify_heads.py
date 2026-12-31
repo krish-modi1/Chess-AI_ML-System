@@ -10,7 +10,7 @@ Runs three checks against crafted positions (no Stockfish, no training needed):
                    prints the value trajectory.
 
 Usage:
-    python chess_ai/verify_heads.py --model models/best_model.pth --sims 200 --moves 20
+    python tools/diagnostics/verify_heads.py --model models/best_model.pth --sims 200 --moves 20
 """
 
 import argparse
