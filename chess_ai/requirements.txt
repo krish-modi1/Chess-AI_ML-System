@@ -9,9 +9,8 @@ python-chess>=1.9.9
 # Numeric
 numpy>=1.24.0
 
-# Progress / system
+# Progress
 tqdm>=4.65.0
-psutil>=5.9.0
 
 # C++ bindings (pybind11 cmake helpers required at build time)
 pybind11>=2.11.0
