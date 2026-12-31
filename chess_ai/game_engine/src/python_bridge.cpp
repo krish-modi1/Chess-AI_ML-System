@@ -18,13 +18,6 @@ PYBIND11_MODULE(mcts_engine_cpp, m)
              "Apply a move in UCI notation. Returns True if the move was legal.")
         .def("legal_moves", &ChessBoard::legal_moves,
              "Return list of legal move UCI strings")
-        .def("is_over", &ChessBoard::is_over,
-             "Return True if the game is over")
-        .def("turn_player", &ChessBoard::turn_player,
-             "Return 1.0 for White to move, 0.0 for Black to move")
-        .def("get_reward_for_turn", &ChessBoard::get_reward_for_turn,
-             py::arg("turn_player_val"),
-             "Return +1/-1/0 from the perspective of turn_player_val (1.0=White)")
         .def("to_tensor", &ChessBoard::to_tensor,
              py::arg("history") = py::none(),
              "Return (120,8,8) float32 array. history: optional list of ChessBoard (most recent first)")
