@@ -17,13 +17,13 @@ WORKERS="${WORKERS:-25}"    # --server: CPU workers routed to one shared GPU mod
 MOVE_TIME="${MOVE_TIME:-0.1}"
 OUT="local/sf_ab"; mkdir -p "$OUT"
 
-# CRITICAL: use the SAME from-source SF-16 the pipeline built ($HOME/.local/bin/stockfish, run_gcp.sh),
+# CRITICAL: use the SAME from-source SF-16 the pipeline built ($HOME/.local/bin/stockfish, train_vast.sh),
 # NOT apt's /usr/games/stockfish. The apt binary's UCI_Elo is miscalibrated (crushes the champ to ~5%
 # at "2300"); the built SF-16 is the one the 80%@2100 anchor was tuned on. See elo-measurement-findings.
 SF_BIN="${STOCKFISH_PATH:-$HOME/.local/bin/stockfish}"
 if [ ! -x "$SF_BIN" ]; then
   echo "⚠️  SF-16 not found at $SF_BIN — falling back to /usr/games/stockfish (apt, MISCALIBRATED — "
-  echo "    champ will floor ~5% and the A/B won't resolve). Build SF-16 first (run_gcp.sh step 3)."
+  echo "    champ will floor ~5% and the A/B won't resolve). Build SF-16 first (scripts/train_vast.sh does)."
   SF_BIN="/usr/games/stockfish"
 fi
 echo "SF binary: $SF_BIN  ($("$SF_BIN" --version 2>/dev/null | head -1))"

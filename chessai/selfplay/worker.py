@@ -7,9 +7,9 @@ import time
 import numpy as np
 
 from chessai.config import (
-    DECIDED_PATIENCE, DECIDED_VALUE_THRESHOLD, FARM_BANK_ITER, FAST_SIMULATIONS, FULL_SEARCH_PROB, MAX_MOVES_PER_GAME,
+    DECIDED_PATIENCE, DECIDED_VALUE_THRESHOLD, FAST_SIMULATIONS, FULL_SEARCH_PROB, MAX_MOVES_PER_GAME,
     MAX_WORKER_LEAD, NOPROGRESS_MIN_MOVES, NOPROGRESS_PATIENCE, NOPROGRESS_VALUE_BAND, OPENING_BOOK_PROB,
-    REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_FARM, SELFPLAY_TEMPERATURE, SIMULATIONS, TEMP_MOVES,
+    REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_TEMPERATURE, SIMULATIONS, TEMP_MOVES,
     USE_OPENING_BOOK, WORKER_BATCH_SIZE)
 from chessai.game.chess_env import ChessGame
 from chessai.game.openings import OPENING_BOOK
@@ -40,9 +40,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
 
     setup_child_logging()
     
-    # Farm mode routes all games into the single bank dir; otherwise the loop's own iteration.
-    sp_iter = FARM_BANK_ITER if SELFPLAY_FARM else iteration
-    iter_dir = os.path.join(DATA_DIR, f"iter_{sp_iter}")
+    iter_dir = os.path.join(DATA_DIR, f"iter_{iteration}")
     os.makedirs(iter_dir, exist_ok=True)
     
     # PASS SEED TO MCTSWorker for C++ RNG seeding

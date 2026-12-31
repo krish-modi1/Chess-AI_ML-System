@@ -288,8 +288,10 @@ build/
 build_local/
 Presentation/
 chessai/mcts_engine_cpp*.so
-# Built from source by run_gcp.sh on every launch
+
+# Built from source by train_vast.sh on every launch
 third_party/BayesElo/bayeselo
+
 # Default output of eval_elo.py
 /eval_games.pgn
 local/
@@ -312,9 +314,3 @@ data/self_play/run_state.json
 # does NOT preserve across checkout — a committed cache would mismatch every pulled file and just
 # add churn. Each box rebuilds its own on first scan. Keep it local-only.
 data/self_play/*/_scan_cache.json
-
-# GENERATED launcher config — run_aws.sh rewrites this from its heredoc on
-# EVERY launch, so tracking it guaranteed a dirty work tree on the box and a conflict on the next
-# `git pull` (the tracked copy had drifted to OPENING_BOOK_PROB=0.3 while the heredoc wrote 0.5).
-# The heredoc in the launcher is the single source of truth; this is just its output.
-scripts/.aws_overrides.env.sh

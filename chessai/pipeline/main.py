@@ -16,7 +16,7 @@ import torch.multiprocessing
 # The previous 'file_system' override forced the WHOLE in-RAM training dataset into /dev/shm at
 # DataLoader-worker spawn → it overran /dev/shm (iter-43 "No space left on device" crash) and leaks on
 # worker churn. file_system was a redundant hedge for the iter-21 "too many open files" crash, which is
-# already covered by the `ulimit -n 1048576` raise in run_aws.sh — so file_descriptor is safe here and
+# already covered by the `ulimit -n 1048576` raise in train_vast.sh — so file_descriptor is safe here and
 # ends the /dev/shm exhaustion entirely (RAM, not shm, is now the only data ceiling). [[selfplay-gpu-bottleneck]]
 torch.multiprocessing.set_sharing_strategy('file_descriptor')
 
@@ -118,7 +118,7 @@ def main():
     # and never enters the training loop. HIGH ≈ 50% → search SATURATED (the ceiling is the value
     # function, not depth; dropping self-play sims 2000→800 costs ~nothing). HIGH ≫ 55% → depth
     # buys real strength (dropping sims sacrifices it). On the box (foreground, NOT --background):
-    #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 bash scripts/run_aws.sh
+    #   SIMS_DIAGNOSTIC=1 SIMS_HIGH=2000 SIMS_LOW=800 DIAG_GAMES=100 scripts/train_vast.sh
     if SIMS_DIAGNOSTIC:
         run_sims_diagnostic()
         return

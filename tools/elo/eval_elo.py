@@ -231,7 +231,7 @@ def main():
         run_bayeselo(args.bayeselo, pgn_path, args.elo)
     else:
         print(f'\nBayesElo binary not found: {args.bayeselo}')
-        print('Expected at third_party/BayesElo/bayeselo (built by run_gcp.sh).')
+        print('Expected at third_party/BayesElo/bayeselo (built by scripts/train_vast.sh).')
 
 
 if __name__ == '__main__':

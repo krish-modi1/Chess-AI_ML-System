@@ -161,7 +161,7 @@ file_check "cpp/src/mcts_engine.h"
 file_check "cpp/src/python_bridge.cpp"
 file_check "models/best_model.pth"
 file_check "results/metrics.json"
-file_check "scripts/run_gcp.sh"
+file_check "scripts/train_vast.sh"
 
 # C++ extension (.so for running Python version)
 PY_TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
@@ -898,31 +898,33 @@ src_check "chess_env.py: 120 planes defined"              "chessai/game/chess_en
 src_check "cnn.py: input_channels = 120" "chessai/model/cnn.py" 'input_channels = 120'
 
 # =============================================================================
-# 14. GCP LAUNCH SCRIPT
+# 14. LAUNCHERS AND SETTINGS FILES
 # =============================================================================
-header "14. GCP Launch Script" 11
+header "14. Launchers and Settings Files" 11
 
-gcp_check() {
-    local description="$1"
-    local pattern="$2"
-    if grep -qe "$pattern" "$ROOT_DIR/scripts/run_gcp.sh"; then
-        ok "$description"
-    else
-        fail "$description" "pattern '$pattern' not found in run_gcp.sh"
-    fi
-}
+for f in train_vast.sh smoke_local.sh; do
+    if msg=$(bash -n "$ROOT_DIR/scripts/$f" 2>&1); then ok "$f: valid bash"; else fail "$f: valid bash" "$msg"; fi
+done
+src_check "train_vast.sh: installs the package"          "scripts/train_vast.sh" 'pip install .*-e \.'
+src_check "train_vast.sh: builds the C++ engine"         "scripts/train_vast.sh" 'cmake --build cpp/build'
+src_check "train_vast.sh: builds Stockfish 16"           "scripts/train_vast.sh" 'branch sf_16 '
+src_check "train_vast.sh: builds BayesElo"               "scripts/train_vast.sh" 'g++ -o bayeselo'
+src_check "train_vast.sh: downloads the models"          "scripts/train_vast.sh" 'download_models.py'
+src_check "train_vast.sh: runs chessai.pipeline.main"    "scripts/train_vast.sh" 'chessai.pipeline.main'
+src_check "config.py: auto-tunes CUDA_BATCH_SIZE"        "chessai/config.py"     'setdefault("CUDA_BATCH_SIZE"'
 
-gcp_check "run_gcp.sh: GPU VRAM detection"       'VRAM_GB'
-gcp_check "run_gcp.sh: builds stockfish"          'stockfish'
-gcp_check "run_gcp.sh: cmake build step"          'cmake'
-gcp_check "run_gcp.sh: make -j build"             'make -j'
-gcp_check "run_gcp.sh: copies .so to chessai" 'cp mcts_engine_cpp'
-src_check "config.py: auto-tunes CUDA_BATCH_SIZE" "chessai/config.py" 'setdefault("CUDA_BATCH_SIZE"' 
-gcp_check "run_gcp.sh: NUM_WORKERS from nproc"   'NUM_WORKERS'
-gcp_check "run_gcp.sh: runs chessai.pipeline.main" 'chessai.pipeline.main'
-gcp_check "run_gcp.sh: background mode flag"      '\-\-background'
-gcp_check "run_gcp.sh: tees the training log"     'training_log.txt' 
-src_check "base.env: sets EVAL_SIMULATIONS" "configs/base.env" '^EVAL_SIMULATIONS=' 
+# Every name in the env files must be a setting of config.py, or one of the few that other programs read.
+unknown=""
+for name in $(grep -hoE '^[A-Z_]+' "$ROOT_DIR"/configs/{base,vast,smoke}.env | sort -u); do
+    grep -qE "^${name} *=" "$ROOT_DIR/chessai/config.py" && continue
+    [[ "$name" =~ ^(FPU_REDUCTION|CPUCT_FACTOR|PYTORCH_CUDA_ALLOC_CONF|[A-Z]+_NUM_THREADS|OMP_WAIT_POLICY)$ ]] || unknown+=" $name"
+done
+if [[ -z "$unknown" ]]; then ok "configs/*.env: every setting is known"; else fail "configs/*.env: every setting is known" "unknown:$unknown"; fi
+if grep -rqiE '\bconda\b|break-system-packages' "$ROOT_DIR"/scripts/{train_vast,smoke_local}.sh "$ROOT_DIR/README.md"; then
+    fail "no conda, no --break-system-packages"
+else
+    ok "no conda, no --break-system-packages"
+fi
 
 # =============================================================================
 # SUMMARY

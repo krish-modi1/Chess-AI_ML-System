@@ -62,10 +62,6 @@ MAX_WORKER_LEAD        = int(env.get("MAX_WORKER_LEAD", 5))
 # Fixed random seed for self-play. Unset: the clock.
 SEED_BASE              = _optional("SEED_BASE", int)
 
-# SELFPLAY_FARM=1 writes every self-play game to iter_<FARM_BANK_ITER> instead of the current iteration's folder.
-SELFPLAY_FARM          = env.get("SELFPLAY_FARM", "0") == "1"
-FARM_BANK_ITER         = int(env.get("FARM_BANK_ITER", 900))
-
 # --- Watchdogs ---
 ITERATION_TIMEOUT       = int(env["ITERATION_TIMEOUT"])
 INFERENCE_TIMEOUT_MS    = int(env["INFERENCE_TIMEOUT_MS"])

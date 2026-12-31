@@ -212,7 +212,7 @@ def run_stockfish_eval_gpu(model_path, num_games, stockfish_path, sims, sf_elo, 
         print(f"  [Elo] not measurable — {note}")
         elo = elo_lo = elo_hi = None
     else:
-        # Third-party BayesElo is the sole Elo source. Needs a NATIVE binary (run_gcp.sh builds it).
+        # Third-party BayesElo is the sole Elo source. Needs a NATIVE binary (train_vast.sh builds it).
         r = BayesEloRunner(stockfish_elo=sf_elo).run(pgn_path)
         if r and r.get('model_elo') is not None:
             elo = r['model_elo']; elo_lo = r.get('model_ci_lower'); elo_hi = r.get('model_ci_upper')
@@ -220,7 +220,7 @@ def run_stockfish_eval_gpu(model_path, num_games, stockfish_path, sims, sf_elo, 
             print(f"  [Elo] {elo:.0f}  vs SF {sf_elo}  ({note})")
         else:
             elo = elo_lo = elo_hi = None
-            note = "BayesElo failed (is the native binary built on this box? run_gcp.sh step 3b)"
+            note = "BayesElo failed (is the native binary built on this box? train_vast.sh builds it)"
             print(f"  [Elo] BayesElo failed — {note}")
     return {
         'model_elo': elo, 'elo_lower': elo_lo, 'elo_upper': elo_hi, 'elo_note': note,

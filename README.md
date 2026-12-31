@@ -1,8 +1,8 @@
 # Chess AI — PocketZero
 
-AlphaZero-style chess engine trained entirely from self-play. PyTorch ResNet + C++ MCTS.
+AlphaZero-style chess engine: pretrained on human games from Lichess, then trained by self-play. PyTorch ResNet + C++ MCTS.
 
-**Current ELO**: ~1200 (50 self-play iterations). Active training in progress. Target: 1800.
+**Current Elo**: about 2590 after 118 self-play iterations, measured with BayesElo against Stockfish 16 limited to 2500.
 
 ---
 
@@ -19,41 +19,68 @@ Then, from the repo root:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"     # the package, its dependencies and pytest
+pip install --index-url https://download.pytorch.org/whl/cu126 torch
+pip install -e ".[dev]"     # the package, its other dependencies and pytest
 
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python3)"
 cmake --build cpp/build -j  # the C++ engine; the build copies it into chessai/
 ```
 
 The install is editable, so changed Python files take effect at once. After changing anything in `cpp/src`, run the
-last command again. If your NVIDIA driver is too old for the newest PyTorch, add
-`--extra-index-url https://download.pytorch.org/whl/cu126 "torch==2.9.0+cu126"` to the `pip` command.
+last command again. PyTorch is installed first because PyPI's own version may need a newer NVIDIA driver than you have.
+An RTX 50 card needs `cu128` or later in that address.
 
 ---
 
-## Model Download
+## Models
 
 ```bash
-# From the repo root
-gdown 1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs -O models/best_model.pth
+python3 scripts/download_models.py    # the files that are missing in models/, about 2 GB in total
 ```
 
-Or manually: https://drive.google.com/file/d/1FHQQI9hNmIxAZd6zmX6QO8oow5ekjgGs/view?usp=drive_link
-
-> 120-channel AlphaZero-style ResNet (256ch, 20 blocks). 416 MB.
+They come from one Google Drive folder. The script stops with an error, and leaves `models/` as it was, unless every
+file arrives. If `configs/model_checksums.txt` exists (the output of `sha256sum`), the files must match it.
 
 ---
 
-## Training on GCP
+## Training
+
+On a Vast.ai machine with an NVIDIA GPU:
 
 ```bash
 git clone <repo>
 cd <repo>
-bash scripts/run_gcp.sh   # foreground, logs to stdout
-bash scripts/run_gcp.sh --background  # nohup, logs to logs/training_log.txt
+scripts/train_vast.sh                 # in the foreground
+scripts/train_vast.sh --background    # detached, logs to logs/training_log.txt
+kill -TERM $(cat logs/training.pid)   # stop after the current phase
 ```
 
-`run_gcp.sh` handles everything: GPU detection, system deps, Python env, C++ MCTS build, model download, hyperparameter tuning by VRAM tier, and launch.
+`train_vast.sh` installs everything, builds the engine, Stockfish 16 and BayesElo, downloads the models on a new
+machine, and starts training. Run it again to resume.
+
+One iteration is: self-play with the champion, train a candidate on the last iterations of self-play, measure both
+against Stockfish, and promote the candidate if it is at least as strong. The loop is `chessai/pipeline/main.py`.
+
+### Settings
+
+`configs/base.env` is the recipe. `configs/vast.env` and `configs/smoke.env` change it for the training machine and for
+the smoke test. `chessai/config.py` reads them all, and lists the settings that have only a default. Without a
+launcher, the pipeline uses `base.env`, and an environment variable wins over it.
+
+The output folders are settings too: `DATA_DIR`, `MODEL_DIR`, `LOG_DIR`, `METRICS_FILE`, `PGN_DIR` and `PLOT_DIR`
+(`chessai/utils/paths.py`).
+
+---
+
+## Tests
+
+```bash
+pytest -m "not slow"        # fast tests, about a minute
+bash scripts/smoke_test.sh  # checks every layer, including the files and models on this machine
+scripts/smoke_local.sh      # two tiny iterations of the real pipeline; needs a GPU, Stockfish and BayesElo
+```
+
+BayesElo is built with `g++ -o bayeselo -O3 -w bayeselo.cpp` in `third_party/BayesElo`.
 
 ---
 
@@ -62,11 +89,12 @@ bash scripts/run_gcp.sh --background  # nohup, logs to logs/training_log.txt
 | Component | Detail |
 |-----------|--------|
 | Input | 120 × 8 × 8 float32 (8 history frames × 14 planes + 8 aux) |
-| Network | 256-channel ResNet, 20 blocks, SE from block 10, Mish activation |
-| Policy head | 8192 logits (→ 4672 AlphaZero encoding, upcoming) |
-| Value head | Scalar tanh (→ WDL softmax, upcoming) |
-| MCTS | C++ pybind11 extension, 800 sims/move, tree reuse |
-| Training | Adam + CosineAnnealingLR + AMP + horizontal-flip augmentation |
+| Network | ResNet with 320 channels and 20 blocks, squeeze-and-excitation in every block, Mish activation |
+| Policy head | 4672 logits (AlphaZero move encoding) |
+| Value head | Win, draw and loss logits, from global average and max pooling |
+| Training-only heads | Final material, plies left, the opponent's reply |
+| MCTS | C++ pybind11 extension, tree reuse, 1200 simulations per recorded move |
+| Training | AdamW + CosineAnnealingLR + AMP + horizontal-flip augmentation |
 
 ---
 
@@ -89,10 +117,10 @@ chessai/            Python package (pip install -e .)
 ├── training/       # Trainer, auxiliary labels, training stage
 ├── evaluation/     # Stockfish and arena matches, probes, promotion gate
 ├── pipeline/       # main.py: the training loop; resume state; metrics
-├── config.py       # Settings read from the environment
+├── config.py       # Settings: configs/base.env and the environment
 └── utils/          # Paths, process helpers
-configs/            Hyperparameters
-scripts/            Launchers (run_gcp.sh, run_aws.sh) and smoke tests
+configs/            Settings: base.env, vast.env, smoke.env
+scripts/            Training launcher, model download, smoke tests
 tools/              Elo, data checks, diagnostics, openings, play scripts
 tests/              pytest suite and recorded baselines
 notebooks/          Pretraining notebook (historical)
