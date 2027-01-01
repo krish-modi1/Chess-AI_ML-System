@@ -1,6 +1,7 @@
 """How the C++ search explores the tree."""
 import common  # noqa: F401  sets the search settings before the engine loads
 import numpy as np
+import pytest
 from chessai import mcts_engine_cpp
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
@@ -50,3 +51,19 @@ def test_policy_is_the_visit_distribution_at_any_temperature():
     visits = policies[1.0] * 100
     assert np.allclose(visits, visits.round(), atol=1e-4) and (visits > 0.5).sum() > 1
     assert np.array_equal(policies[0.0], policies[1.0]) and np.array_equal(policies[0.5], policies[1.0])
+
+
+@pytest.mark.parametrize("broken", [np.nan, np.inf, -np.inf])
+def test_broken_network_outputs_count_as_an_unlikely_move(broken):
+    """A network that overflows gives NaN or Inf. The engine replaces them by -10, unless the compiler was told that
+    they never occur: -ffast-math alone removes the check."""
+    def search(value):
+        policy = np.linspace(0, 3, 4672, dtype=np.float32)
+        policy[[move_to_index("e2e4"), move_to_index("a2a3")]] = value
+        engine = mcts_engine_cpp.MCTSEngine(200, 1)
+        move, visits = engine.search(mcts_engine_cpp.ChessBoard(), policy, 0.0, 0,
+                                     lambda leaves: (np.stack([policy] * len(leaves)), np.zeros(len(leaves), np.float32)),
+                                     False)
+        return move, visits.tolist()
+
+    assert search(broken) == search(-10)
