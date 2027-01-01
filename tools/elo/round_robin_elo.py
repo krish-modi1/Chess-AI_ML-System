@@ -4,6 +4,9 @@
 Plays every network against every other and against A_low (Stockfish, assets/anchors.json), then rates all games
 together with BayesElo, with A_low fixed at its Elo. The games are played by chessai/evaluation/match.py.
 
+NEEDS RECALIBRATION: A_low was measured with Stockfish 16.1, not with the Stockfish 16 AVX2 build used here. Compare the
+networks with each other, not with Elos from other tools. For the Elo of one network use calibrated_elo.py.
+
     python3 tools/elo/round_robin_elo.py --players champ:models/best_model.pth,cand:models/candidate.pth
 """
 import argparse

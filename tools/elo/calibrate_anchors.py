@@ -6,6 +6,9 @@ The node-limited SF (`go nodes N`) is reproducible across machines/versions — 
 (CCRL-scaled, 120s+1s, floored at 1320). We tie the scale ONCE to UCI-1320 (the one human-
 meaningful point where we measured the model), then anchors are node-defined and frozen forever.
 
+NEEDS RECALIBRATION: assets/anchors.json is from Stockfish 16.1. Run this again with the Stockfish 16 AVX2 build
+(scripts/build_stockfish.sh) before relying on it.
+
 Usage (from repo root):
     python3 tools/elo/calibrate_anchors.py \
         --games 30 \

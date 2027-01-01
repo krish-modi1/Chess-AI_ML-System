@@ -75,6 +75,9 @@ against Stockfish, and promote the candidate if it is clearly stronger. The loop
 the smoke test. `chessai/config.py` reads them all, and lists the settings that have only a default. Without a
 launcher, the pipeline uses `base.env`, and an environment variable wins over it.
 
+Keep `KL_ANCHOR_TO_CHAMPION=1`. With 0, training stops with an error: it would use the old pretrained network as its
+reference, and that file does not fit today's network.
+
 The output folders are settings too: `DATA_DIR`, `MODEL_DIR`, `LOG_DIR`, `METRICS_FILE`, `PGN_DIR` and `PLOT_DIR`
 (`chessai/utils/paths.py`).
 
