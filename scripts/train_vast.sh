@@ -98,6 +98,10 @@ set +a
 # Over 100 worker processes run out of file descriptors at the usual limit of 1024.
 ulimit -n 1048576 2>/dev/null || ulimit -n "$(ulimit -Hn)"
 
+# ── The machine. Stops here if Stockfish is the wrong version or a slow build. ─
+step "Machine report"
+python3 scripts/machine_report.py
+
 step "Training: $NUM_WORKERS workers, $SIMULATIONS simulations, up to iteration $ITERATIONS"
 mkdir -p logs
 if $BACKGROUND; then
