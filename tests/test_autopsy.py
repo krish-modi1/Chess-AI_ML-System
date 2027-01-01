@@ -1,7 +1,7 @@
 """tools/data_checks/autopsy.py must pass a clean game and notice each kind of damage."""
 import sys
 
-import common
+import common  # noqa: F401  first: hides the GPU and loads the recipe
 import numpy as np
 import pytest
 from chessai.training.aux_labels import labels_from_game, labels_from_rows

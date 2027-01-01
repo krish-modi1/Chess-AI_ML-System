@@ -23,7 +23,7 @@ Then, from the repo root:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --index-url https://download.pytorch.org/whl/cu126 torch
-pip install -e ".[dev]"     # the package, its other dependencies and pytest
+pip install -e ".[dev]"     # the package, its other dependencies, pytest and ruff
 
 cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(which python3)"
 cmake --build cpp/build -j  # the C++ engine; the build copies it into chessai/
