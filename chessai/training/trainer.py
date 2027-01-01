@@ -81,7 +81,7 @@ TD_ON = (VALUE_TD_LAMBDA > 0.0)
 # Auxiliary-head loss weights (training-only trunk regularizers; see
 # local/plans/auxiliary-targets.md): AUX_W_MAT final material margin (MSE), AUX_W_PLIES plies remaining
 # (MSE), AUX_W_REPLY opponent reply move (masked CE). All 0 = off. Labels are read from the .npz if baked, else derived on the fly.
-from chessai.training.aux_labels import derive_aux_labels
+from chessai.training.aux_labels import labels_from_rows
 AUX_ON = (AUX_W_MAT > 0 or AUX_W_PLIES > 0 or AUX_W_REPLY > 0)
 
 def _npz_member_shape(zf, name):
@@ -275,9 +275,11 @@ class ChessDataset(Dataset):
                     s = d['states'][:take]
                     p = d['policies'][:take]
                     v = d['values'][:take]
-                    has_aux = AUX_ON and all(k in d for k in ('material', 'plies_left', 'reply'))
-                    if has_aux:                       # baked labels, aligned to s/p/v
-                        a_mat = d['material'][:take]; a_pl = d['plies_left'][:take]; a_rp = d['reply'][:take]
+                    if AUX_ON:
+                        # Files without `played` were labelled as if their rows were consecutive plies.
+                        aux = ([d[k] for k in ('material', 'plies_left', 'reply')] if 'played' in d
+                               else labels_from_rows(d['states'], d['policies']))
+                        a_mat, a_pl, a_rp = (label[:take] for label in aux)
                     has_q = TD_ON and 'qvals' in d    # backed-up MCTS Q, aligned to s/p/v
                     a_q = d['qvals'][:take] if has_q else None
                 # Loud guard: a temperature=0 overflow once silently filled policy
@@ -286,8 +288,6 @@ class ChessDataset(Dataset):
                 if not (np.isfinite(s).all() and np.isfinite(p).all()):
                     skipped += 1
                     continue
-                if AUX_ON and not has_aux:             # un-migrated file → derive on the fly
-                    a_mat, a_pl, a_rp = derive_aux_labels(s, p)
                 # Decorrelate value targets at load time: cap positions/game so a long game's
                 # many correlated positions don't over-weight one outcome (AlphaGo, Nature 2016).
                 # The full .npz on disk is untouched.

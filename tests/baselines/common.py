@@ -44,7 +44,7 @@ import torch  # noqa: E402
 
 from chessai import mcts_engine_cpp  # noqa: E402
 from chessai.training import trainer  # noqa: E402
-from chessai.training.aux_labels import derive_aux_labels  # noqa: E402
+from chessai.training.aux_labels import labels_from_game  # noqa: E402
 from chessai.game.chess_env import ChessGame  # noqa: E402
 from chessai.model.cnn import ChessCNN  # noqa: E402
 from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board  # noqa: E402
@@ -181,7 +181,8 @@ def _synthetic_game():
     """Four positions of a fixed line, in exactly the format self-play saves."""
     rng = np.random.default_rng(0)
     game, states, policies = ChessGame(), [], []
-    for uci in "e2e4 c7c5 g1f3 d7d6".split():
+    moves = "e2e4 c7c5 g1f3 d7d6".split()
+    for uci in moves:
         states.append(cpp_board(game.board).to_tensor())
         policy = np.zeros(4672, np.float32)
         legal = [move_to_index(m) for m in sorted(game.legal_moves())]
@@ -190,10 +191,11 @@ def _synthetic_game():
         game.push(uci)
     states, policies = np.array(states), np.array(policies)
     values = np.array([0, 2, 0, 2], np.int8)
-    material, plies_left, reply = derive_aux_labels(states, policies)
+    played = np.array([move_to_index(uci) for uci in moves])
+    material, plies_left, reply = labels_from_game(game.board, played, np.arange(4), [False, True, False, True])
     # 2.0 is the "no q" sentinel: that row must fall back to the plain outcome target.
     return dict(states=states, policies=policies, values=values, qvals=np.array([.3, -.2, 2., .6], np.float32),
-                material=material, plies_left=plies_left, reply=reply)
+                played=played, material=material, plies_left=plies_left, reply=reply)
 
 
 def training_step():

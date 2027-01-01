@@ -1,49 +1,44 @@
-#!/usr/bin/env python3
 """
-Derive auxiliary training targets for the value-trunk regularizer heads (see
-local/plans/auxiliary-targets.md). One definition, used by the self-play save path (selfplay/worker.py) and
-the trainer's load (on-the-fly fallback for files without baked labels).
-
-All targets are FORWARD-LOOKING (not already in the input planes), side-to-move POV:
-  material : FINAL material margin at game end, clipped to [-1, 1]   (graded "who ends up ahead")
-  plies    : plies remaining until game end, /100 clipped to [0, 1]  ("how close to decided")
-  reply    : opponent's reply = argmax(policy of the NEXT position); last position = -1 (masked)
-
-Plane layout (chess_board.cpp::fill_planes): current position uses planes 0-13 —
-  0-5  = white pieces by type (PAWN,KNIGHT,BISHOP,ROOK,QUEEN,KING)
-  6-11 = black pieces by type
-  plane 117 (whole board = 1) = black to move.
+Targets of the auxiliary heads (see local/plans/auxiliary-targets.md), one row per stored position, seen from the
+side to move:
+  material : final material margin / 10, clipped to [-1, 1]   (who ends up ahead)
+  plies    : plies played after this position's own move / 100, clipped to [0, 1]   (how close the end is)
+  reply    : policy index of the opponent's answer to the move played here, -1 if there was none (masked in the loss)
 """
+import chess
 import numpy as np
 
-PIECE_VALUES = np.array([1.0, 3.0, 3.0, 5.0, 9.0, 0.0], dtype=np.float32)  # P N B R Q K
-MATERIAL_SCALE = 10.0   # clip(margin / scale, -1, 1) — ~a queen+pawn saturates the signal
+PIECE_VALUES = {chess.PAWN: 1.0, chess.KNIGHT: 3.0, chess.BISHOP: 3.0, chess.ROOK: 5.0, chess.QUEEN: 9.0}
+MATERIAL_SCALE = 10.0   # about a queen and a pawn saturates the signal
 PLIES_SCALE = 100.0
 
 
-def derive_aux_labels(states, policies):
-    """states (n,120,8,8) f32, policies (n,4672) f32 → (material f32[n], plies f32[n], reply i64[n])."""
-    states = np.asarray(states)
-    n = states.shape[0]
+def _labels(final_margin_white, black, plies_after):
+    material = np.where(black, -final_margin_white, final_margin_white) / MATERIAL_SCALE
+    return (np.clip(material, -1.0, 1.0).astype(np.float32),
+            np.clip(plies_after / PLIES_SCALE, 0.0, 1.0).astype(np.float32))
 
-    # current material per position (white POV) from piece planes 0-11
-    white_counts = states[:, 0:6].sum(axis=(2, 3))     # (n, 6)
-    black_counts = states[:, 6:12].sum(axis=(2, 3))    # (n, 6)
-    white_mat = white_counts @ PIECE_VALUES            # (n,)
-    black_mat = black_counts @ PIECE_VALUES            # (n,)
 
-    # FINAL margin (white POV) = material at the last stored (≈terminal) position
-    final_margin_white = float(white_mat[-1] - black_mat[-1])
+def labels_from_game(final_board, move_indices, ply, black):
+    """For self-play, which knows the whole game. Under playout cap only some positions are stored, so `ply` and
+    `black` describe those, while move_indices holds the policy index of every move played.
+    Returns (material, plies, reply)."""
+    ply, moves = np.asarray(ply), np.append(move_indices, -1).astype(np.int64)
+    margin = sum(value * (len(final_board.pieces(piece, chess.WHITE)) - len(final_board.pieces(piece, chess.BLACK)))
+                 for piece, value in PIECE_VALUES.items())
+    material, plies = _labels(margin, np.asarray(black), len(move_indices) - 1 - ply)
+    return material, plies, moves[ply + 1]
 
-    stm_black = states[:, 117].reshape(n, -1).mean(axis=1) > 0.5    # (n,) bool
-    material = np.where(stm_black, -final_margin_white, final_margin_white)
-    material = np.clip(material / MATERIAL_SCALE, -1.0, 1.0).astype(np.float32)
 
-    plies = np.arange(n - 1, -1, -1, dtype=np.float32)             # n-1-i remaining
-    plies = np.clip(plies / PLIES_SCALE, 0.0, 1.0).astype(np.float32)
-
-    moves = np.nan_to_num(np.asarray(policies), nan=0.0).argmax(axis=1).astype(np.int64)  # (n,)
-    reply = np.empty(n, dtype=np.int64)
-    reply[:-1] = moves[1:]      # opponent's actual reply = move chosen at the next position
-    reply[-1] = -1              # last position has no reply → masked in the loss
+def labels_from_rows(states, policies):
+    """For games saved before self-play stored `played`. Their file does not say which moves were played between two
+    rows, so: the end of the game is the last row, and there is a reply only where the next row is the next ply (then
+    it is that row's most visited move). Returns (material, plies, reply)."""
+    black = states[:, 117, 0, 0] == 1
+    ply = 2 * np.rint(states[:, 119, 0, 0] * 400).astype(np.int64) + black
+    counts = states[-1, :12].sum(axis=(1, 2))
+    margin = sum(value * (counts[piece - 1] - counts[piece + 5]) for piece, value in PIECE_VALUES.items())
+    material, plies = _labels(margin, black, ply[-1] - ply)
+    reply = np.full(len(states), -1, dtype=np.int64)
+    reply[:-1] = np.where(np.diff(ply) == 1, policies[1:].argmax(axis=1), -1)
     return material, plies, reply

@@ -10,10 +10,11 @@ from chessai.config import (
     MAX_WORKER_LEAD, OPENING_BOOK_PROB, REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_TEMPERATURE,
     SIMULATIONS, TEMP_MOVES, USE_OPENING_BOOK, WORKER_BATCH_SIZE)
 from chessai.game.chess_env import ChessGame
+from chessai.game.move_encoding import move_to_index
 from chessai.game.openings import OPENING_BOOK
 from chessai.inference.inference_server import InferenceServerError
 from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board
-from chessai.training.aux_labels import derive_aux_labels
+from chessai.training.aux_labels import labels_from_game
 from chessai.utils.paths import DATA_DIR
 from chessai.utils.process import setup_child_logging
 
@@ -106,6 +107,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                         "state": state_tensor,
                         "policy": mcts_policy,
                         "turn": current_turn,
+                        "ply": len(game.moves) - 1,
                         "q": worker.last_search_value,   # STM-relative backed-up MCTS Q, for TD target
                     })
 
@@ -178,6 +180,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                         "state": state_tensor,
                         "policy": mcts_policy,
                         "turn": current_turn,
+                        "ply": move_count,
                         "q": worker.last_search_value,   # STM-relative backed-up MCTS Q, for TD target
                     })
 
@@ -230,13 +233,15 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
         values_arr   = np.array(values, dtype=np.int8)
         # Backed-up MCTS Q per position (STM-relative, [-1,1]) — the TD (z+Q) value target.
         qvals_arr    = np.array([g.get("q", 0.0) for g in game_data], dtype=np.float32)
-        # Bake auxiliary trunk-regularizer labels so the trainer reads them directly. See local/plans/auxiliary-targets.md.
-        material, plies_left, reply = derive_aux_labels(states_arr, policies_arr)
+        ply = np.array([g["ply"] for g in game_data])
+        moves = np.array([move_to_index(uci) for uci in game.moves])    # all of them, also those not stored
+        material, plies_left, reply = labels_from_game(game.board, moves, ply, [g["turn"] == 0.0 for g in game_data])
         np.savez_compressed(filename,
                           states=states_arr,
                           policies=policies_arr,
                           values=values_arr,
                           qvals=qvals_arr,
+                          played=moves[ply],
                           material=material,
                           plies_left=plies_left,
                           reply=reply)

@@ -12,3 +12,6 @@ Every regeneration, newest last: which file, which change in behaviour, and why 
   (`<case>` instead of `py/<case>` and `cpp/<case>`). The remaining planes are the old `cpp/` ones, bit for bit. The
   Python ones differed in rounding, and in games with repetitions: they never marked them in the history frames.
   `test_planes_match_python_chess` checks the planes of every case against python-chess.
+- **`training_step.json`: labels from the real game.** The four synthetic rows are now labelled by `labels_from_game`,
+  so `reply` is the move the opponent played instead of the most visited one. That changes `reply`, `total` and
+  `grad_norm`; the other terms are the same. `test_labels_follow_the_moves_of_the_game` checks the labels.

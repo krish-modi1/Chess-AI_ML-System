@@ -4,7 +4,7 @@ import sys
 import common
 import numpy as np
 import pytest
-from chessai.training.aux_labels import derive_aux_labels
+from chessai.training.aux_labels import labels_from_game, labels_from_rows
 from chessai.training import trainer
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
@@ -22,9 +22,10 @@ def game():
         policies.append(np.eye(1, 4672, move_to_index(uci), dtype=np.float32)[0])
         assert board.push(uci)
     states, policies, values = np.array(states), np.array(policies), np.array([2, 0, 2, 0], np.int8)
-    material, plies_left, reply = derive_aux_labels(states, policies)
+    played = policies.argmax(axis=1)
+    material, plies_left, reply = labels_from_game(board.board, played, np.arange(4), [False, True, False, True])
     return dict(states=states, policies=policies, values=values, qvals=np.zeros(4, np.float32),
-                material=material, plies_left=plies_left, reply=reply)
+                played=played, material=material, plies_left=plies_left, reply=reply)
 
 
 def failures(tmp_path, game):
@@ -57,7 +58,11 @@ DAMAGE = {
     "history frames match": lambda g: g["states"].__setitem__((3, slice(28, 42)), g["states"][0, :14]),
     "history has a frame": lambda g: g["states"].__setitem__((3, slice(14, 28)), 0),
     "history repetition planes": lambda g: g["states"].__setitem__((3, 26), 1),
-    "aux labels": lambda g: g["reply"].__setitem__(0, 5),
+    "reply is the move of the next row": lambda g: g["reply"].__setitem__(0, 5),
+    "reply is legal": lambda g: g["reply"].__setitem__(0, 5),
+    "plies_left counts plies": lambda g: g["plies_left"].__setitem__(0, 0.5),
+    "material is that of the final position": lambda g: g["material"].__setitem__(0, 0.5),
+    "played move is legal": lambda g: g["played"].__setitem__(1, 5),
     "missing values": lambda g: g.pop("values"),
 }
 
@@ -66,6 +71,15 @@ DAMAGE = {
 def test_damage_is_reported(tmp_path, game, expected):
     DAMAGE[expected](game)
     assert expected in failures(tmp_path, game)
+
+
+def test_labels_of_older_files(game):
+    """Rows 0, 1 and 3: the reply is known only where the next row is the next ply."""
+    rows = [0, 1, 3]
+    material, plies_left, reply = labels_from_rows(game["states"][rows], game["policies"][rows])
+    assert reply.tolist() == [game["played"][1], -1, -1]
+    np.testing.assert_allclose(plies_left, [0.03, 0.02, 0])
+    np.testing.assert_allclose(material, 0)
 
 
 def test_flip(tmp_path, game, monkeypatch):

@@ -20,9 +20,13 @@ game; a row is one FULL-search ply. Fast plies (playout cap) are played but not 
     policies    float32 (N, 4672)       search target: source square * 73 + move plane
     values      int8    (N,)            final result for the side to move: 0 win, 1 draw, 2 loss
     qvals       float32 (N,)            search root value for the side to move, [-1, 1]
+    played      int64   (N,)            policy index of the move played
     material    float32 (N,)            aux: final material margin / 10, side to move, [-1, 1]
-    plies_left  float32 (N,)            aux: ROWS to the end / 100, [0, 1]
-    reply       int64   (N,)            aux: argmax policy of the next ROW, -1 on the last
+    plies_left  float32 (N,)            aux: plies played after this one / 100, [0, 1]
+    reply       int64   (N,)            aux: policy index of the opponent's next move, -1 on the last ply
+
+Older files have no `played`. Their plies_left counts rows and their reply comes from the next row, whichever ply that
+is, so the trainer ignores both and computes labels from the rows (labels_from_rows).
 
 History is appended after each push (audit 4.2), so at ply t frame 1 repeats frame 0, frame k is ply t-k+1,
 and the starting position (ply 0) is never a history frame.
@@ -47,6 +51,7 @@ import numpy as np  # noqa: E402
 FORMAT = {   # name: (dtype, shape after N)
     "states": ("float32", (120, 8, 8)), "policies": ("float32", (4672,)), "values": ("int8", ()),
     "qvals": ("float32", ()), "material": ("float32", ()), "plies_left": ("float32", ()), "reply": ("int64", ()),
+    "played": ("int64", ()),
 }
 CASTLING = [   # plane, king square, rook square, right
     (112, chess.E1, chess.H1, chess.BB_H1), (113, chess.E1, chess.A1, chess.BB_A1),
@@ -71,7 +76,7 @@ def decode_board(state):
 def check_game(path):
     """All checks on one file. Returns failures and known issues as {check: count}, plus game statistics."""
     from chessai.game.move_encoding import move_to_index
-    from chessai.training.aux_labels import derive_aux_labels
+    from chessai.training.aux_labels import PLIES_SCALE, labels_from_game
     fails, known, stats = collections.Counter(), collections.Counter(), {}
 
     def check(name, ok):
@@ -151,10 +156,13 @@ def check_game(path):
     check("values are 0, 1 or 2", np.isin(v, (0, 1, 2)))
     white = np.where(v == 1, 0, np.where((v == 0) != black, 1, -1))    # white's result per row
     check("values agree on one game result", len(set(white.tolist())) == 1)
-    last = boards[-1].copy()
-    best = next((m for m in last.legal_moves if move_to_index(m.uci()) == int(p[-1].argmax())), None)
+    # The final position, if the last row is the last ply. Older files do not say so, nor which move was played: there
+    # a last move that got all the visits is taken as played, and only a mate or a dead draw proves it was the last.
+    last, new = boards[-1].copy(), "played" in d
+    move = d["played"][-1] if new else p[-1].argmax()
+    best = next((m for m in last.legal_moves if move_to_index(m.uci()) == int(move)), None)
     stats["mates"] = 0
-    if best is not None and p[-1].max() > 0.999:       # greedy row: the stored move is the one played
+    if best is not None and (d["plies_left"][-1] == 0 if new else p[-1].max() > 0.999):
         last.push(best)
         if last.is_checkmate():
             stats["mates"] = 1
@@ -184,19 +192,37 @@ def check_game(path):
                                for k in range(1, 8) if filled[i, k]) for i in range(n)])
         if marks[:, 1:].any():
             check("history repetition planes match the position's own", ~differ)
+        elif "played" in d:
+            check("history repetition planes are filled", ~differ)
         else:
             known["4.1"] = int(differ.sum())    # games saved before the C++ encoder never have the marks
 
     # ── Aux labels ──
-    if all(k in d for k in ("material", "plies_left", "reply")):
-        material, plies_left, reply = derive_aux_labels(s, p)
-        check("aux labels match derive_aux_labels()", np.allclose(material, d["material"])
-              and np.allclose(plies_left, d["plies_left"]) and np.array_equal(reply, d["reply"]))
-        known["8.1 #10"] = int((np.diff(ply) != 1).sum())   # the "reply" is not the next ply
+    last_ply = int(ply[-1])
+    if new:
+        played, reply = d["played"], d["reply"]
+        left = np.rint(d["plies_left"] * PLIES_SCALE).astype(int)
+        last_ply += left[-1]
+        check("aux plies_left counts plies", left == np.clip(last_ply - ply, 0, PLIES_SCALE))
+        check("aux reply is -1 on the last ply, and only there", (reply == -1) == (ply == last_ply))
+        check("aux reply is the move of the next row, if that is the next ply",
+              (reply[:-1] == played[1:]) | (np.diff(ply) != 1))
+        for i, board in enumerate(boards):
+            move = next((m for m in board.legal_moves if move_to_index(m.uci()) == played[i]), None)
+            check("the played move is legal", move is not None)
+            if move and reply[i] >= 0:
+                board = board.copy()
+                board.push(move)
+                check("aux reply is legal", reply[i] in {move_to_index(m.uci()) for m in board.legal_moves})
+        if best is not None and left[-1] == 0:
+            material, _, _ = labels_from_game(last, played, np.zeros(n, int), black)
+            check("aux material is that of the final position", np.isclose(material, d["material"]))
+    else:
+        known["8.1 #10"] = int((np.diff(ply) != 1).sum())
 
     with np.errstate(divide="ignore", invalid="ignore"):
         entropy = -np.where(p > 0, p * np.log(p), 0).sum(axis=1)
-    stats.update(rows=n, ply=ply, entropy=entropy, result=int(white[0]), last_ply=int(ply[-1]),
+    stats.update(rows=n, ply=ply, entropy=entropy, result=int(white[0]), last_ply=last_ply,
                  keys=[(b.board_fen(), b.turn, b.castling_rights, b.ep_square) for b in boards])
     return result()
 
@@ -285,7 +311,7 @@ def report_data(r, files, args):
     last = np.array([g["last_ply"] + 1 for g in games])
     print(f"  Stored positions   {rows} ({rows / len(games):.1f} per game)")
     print(f"  Length in plies    median {np.median(last):.0f}, mean {last.mean():.0f}, max {last.max()} "
-          "(up to the last stored row; the file does not hold the exact length)")
+          "(older files, without `played`: up to the last stored row)")
     results = collections.Counter(g["result"] for g in games)
     print("  Results            " + ", ".join(f"{name} {results[k]} ({results[k] / len(games):.0%})" for k, name in
                                               ((1, "white wins"), (0, "draws"), (-1, "black wins"))))
@@ -310,7 +336,7 @@ def report_data(r, files, args):
     r.line("KNOWN", f"audit 4.1: {known['4.1']} positions ({known['4.1'] / rows:.1%}) have a repeated position in "
                     "their history, which search marks and the stored planes do not")
     r.line("KNOWN", f"audit 8.1 #10: {known['8.1 #10']} rows ({known['8.1 #10'] / rows:.1%}) have a 'reply' label "
-                    "that is not the next ply")
+                    "that is not the next ply; the trainer leaves those out")
 
 
 def report_training(r, metrics, iteration, args):
