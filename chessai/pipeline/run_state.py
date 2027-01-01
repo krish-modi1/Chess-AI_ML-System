@@ -6,7 +6,7 @@ is not in git, so a copy left over from an older run would otherwise repeat iter
 import json
 import os
 
-from chessai.utils.paths import DATA_DIR, RUN_STATE_FILE
+from chessai.utils.paths import DATA_DIR, RUN_STATE_FILE, iteration_folders
 
 PHASES = ("self_play", "training", "eval")
 
@@ -26,9 +26,7 @@ def save_phase(iteration, phase, extra=None):
 
 def newest_iteration(data_dir):
     """The highest N with a folder iter_N, or 0."""
-    names = os.listdir(data_dir) if os.path.isdir(data_dir) else []
-    return max((int(n[5:]) for n in names
-                if n.startswith("iter_") and n[5:].isdecimal() and os.path.isdir(os.path.join(data_dir, n))), default=0)
+    return max(iteration_folders(data_dir), default=0)
 
 
 def resume_point(data_dir, state_file, start_iteration=None):

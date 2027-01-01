@@ -7,17 +7,17 @@ Winner color is recovered from the stored targets (no PGN needed):
     winner_is_white = (values[0]==0) == white_to_move.
 
 A persistent strong skew (e.g. White winning the large majority of decisive games) flags either a
-colour-imbalanced opening book or the net playing one colour materially better. Pure numpy.
+colour-imbalanced opening book or the net playing one colour materially better.
 
 Usage (from repo root):
     python3 tools/data_checks/check_colors.py           # every numeric iter, one row each + total
     python3 tools/data_checks/check_colors.py 20-27      # only iters 20..27
     python3 tools/data_checks/check_colors.py 27          # single iter
 """
-import sys, glob, os, re
+import sys, glob, re
 import numpy as np
 
-DATA = "data/self_play"
+from chessai.utils.paths import iteration_folders
 
 
 def iter_dirs(arg):
@@ -28,13 +28,7 @@ def iter_dirs(arg):
         rng = [int(arg)]
     else:
         rng = None
-    found = [(int(os.path.basename(p).split("_")[-1]), p)
-             for p in glob.glob(f"{DATA}/iter_*")
-             if os.path.isdir(p) and os.path.basename(p).split("_")[-1].isdigit()]
-    found.sort()
-    if rng is not None:
-        found = [(i, p) for i, p in found if i in rng]
-    return found
+    return [(i, p) for i, p in iteration_folders().items() if rng is None or i in rng]
 
 
 def tally(d):

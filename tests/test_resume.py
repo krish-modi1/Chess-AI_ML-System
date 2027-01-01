@@ -1,12 +1,17 @@
 """Where a run starts: chessai/pipeline/run_state.py, and its use in main()."""
 import json
+import os
+import re
 from unittest import mock
 
 import common  # noqa: F401  First: hides the GPU and loads the recipe
+import numpy as np
 import pytest
 
 from chessai.model import checkpoints
 from chessai.pipeline import main, run_state
+from chessai.training import trainer
+from chessai.utils.paths import iteration_folders
 
 
 @pytest.fixture
@@ -127,3 +132,20 @@ def test_a_new_run_may_start_from_a_random_network(run):
     run.champion.unlink()
     assert run.main() == (1, 1)
     assert run.champion.exists()
+
+
+def test_one_definition_of_an_iteration_folder(tmp_path):
+    """A stray folder used to be skipped by some readers and to break others."""
+    for name in ("iter_2", "iter_10", "iter_42.bak", "iter_x", "iter_", "old_iter_50", "iter_-3"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "iter_99").write_text("a file")
+    assert {n: os.path.basename(p) for n, p in iteration_folders(str(tmp_path)).items()} == {2: "iter_2", 10: "iter_10"}
+    assert run_state.newest_iteration(str(tmp_path)) == 10
+    np.savez(tmp_path / "iter_10/game.npz", states=np.zeros((1, 120, 8, 8)), policies=np.zeros((1, 4672)))
+    assert len(trainer.scan_window_files(str(tmp_path))) == 1
+
+
+def test_nothing_else_parses_iteration_folders():
+    sources = [p for folder in ("chessai", "tools", "scripts") for p in (common.ROOT / folder).rglob("*.py")]
+    parsers = [p.name for p in sources if re.search(r"""["']iter_\*["']|/iter_\*["']|startswith\(["']iter_""", p.read_text())]
+    assert parsers == ["paths.py"]

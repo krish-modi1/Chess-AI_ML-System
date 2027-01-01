@@ -82,6 +82,7 @@ TD_ON = (VALUE_TD_LAMBDA > 0.0)
 # local/plans/auxiliary-targets.md): AUX_W_MAT final material margin (MSE), AUX_W_PLIES plies remaining
 # (MSE), AUX_W_REPLY opponent reply move (masked CE). All 0 = off. Labels are read from the .npz if baked, else derived on the fly.
 from chessai.training.aux_labels import labels_from_rows
+from chessai.utils.paths import iteration_folders
 AUX_ON = (AUX_W_MAT > 0 or AUX_W_PLIES > 0 or AUX_W_REPLY > 0)
 
 def _npz_member_shape(zf, name):
@@ -173,22 +174,14 @@ def scan_window_files(data_dir, window_size=20):
     if not os.path.exists(data_dir):
         print(f"Warning: No data found in {data_dir}")
         return []
-    # Filter to strictly numeric iter_N names, don't try/except the sort: a single stray dir
-    # (iter_42.bak, iter_backup) used to raise ValueError inside the sort key and the blanket
-    # `except` then emptied the ENTIRE window → "No iteration data folders found" → training
-    # silently skipped while the loop kept running.
-    subdirs = [d for d in os.listdir(data_dir)
-               if os.path.isdir(os.path.join(data_dir, d))
-               and d.startswith("iter_") and d.split("_", 1)[1].isdigit()]
-    sorted_subdirs = sorted(subdirs, key=lambda x: int(x.split("_")[1]))
     # Drop iterations older than TRAIN_MIN_ITER (e.g. pre-1200-sim 800-sim data). 0 = keep all.
-    if TRAIN_MIN_ITER > 0:
-        sorted_subdirs = [d for d in sorted_subdirs if int(d.split("_")[1]) >= TRAIN_MIN_ITER]
-    active_folders = sorted_subdirs[-window_size:] if sorted_subdirs else []
+    folders = [path for n, path in iteration_folders(data_dir).items() if n >= TRAIN_MIN_ITER]
+    active_folders = folders[-window_size:]
     if not active_folders:
         print("No iteration data folders found.")
         return []
-    print(f"Data Window: last {len(active_folders)} iterations: {active_folders[0]} to {active_folders[-1]}")
+    print(f"Data Window: last {len(active_folders)} iterations: {os.path.basename(active_folders[0])} to "
+          f"{os.path.basename(active_folders[-1])}")
     # Per-folder cached, header-only, SERIAL scan. Serial: header parsing is pure-Python on
     # ~128 cached bytes, so a thread pool measured 2.4–5x SLOWER (2026-07-03 review). Cached:
     # old iter folders are immutable, so their counts come from _scan_cache.json with zero zip
@@ -196,7 +189,7 @@ def scan_window_files(data_dir, window_size=20):
     # newest-iteration-first for the downstream cap/chunk.
     plan, n_files_seen = [], 0
     for folder in reversed(active_folders):            # newest iteration first
-        entries, n_seen = _scan_folder(os.path.join(data_dir, folder))
+        entries, n_seen = _scan_folder(folder)
         plan.extend(entries)
         n_files_seen += n_seen
     # Loud-failure guard: fire ONLY when files exist but NONE are valid — the systemic

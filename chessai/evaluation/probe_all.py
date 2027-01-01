@@ -21,6 +21,7 @@ import numpy as np
 import torch
 
 from chessai.model.checkpoints import load_checkpoint
+from chessai.utils.paths import iteration_folders
 
 CLASS = {0: "win", 1: "draw", 2: "loss"}
 
@@ -42,15 +43,13 @@ def infer(model, x, bs=1024):
 
 
 def sample_all(data_dir, games_per_iter, per_game):
-    iters = sorted(int(os.path.basename(d).split("_")[1])
-                   for d in glob.glob(os.path.join(data_dir, "iter_*")) if d.split("_")[-1].isdigit())
     S, P, V = [], [], []
-    for it in iters:
-        for f in sorted(glob.glob(os.path.join(data_dir, f"iter_{it}", "*.npz")))[:games_per_iter]:
+    for it, folder in iteration_folders(data_dir).items():
+        for f in sorted(glob.glob(f"{folder}/*.npz"))[:games_per_iter]:
             d = np.load(f); n = d["states"].shape[0]
             idx = np.linspace(0, n - 1, min(n, per_game)).astype(int)
             S.append(d["states"][idx]); P.append(d["policies"][idx]); V.append(d["values"][idx])
-    return (np.concatenate(S), np.concatenate(P), np.concatenate(V).astype(int), iters)
+    return (np.concatenate(S), np.concatenate(P), np.concatenate(V).astype(int), list(iteration_folders(data_dir)))
 
 
 def main():

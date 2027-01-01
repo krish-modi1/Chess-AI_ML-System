@@ -2,8 +2,6 @@
 opening diversity + overall position repetition, so you can tell if self-play is collapsing
 (low diversity → over-fit/saturated targets) or staying varied.
 
-Pure numpy/hashlib — no torch/chess deps, runs anywhere fast.
-
 Usage (from repo root):
     python3 tools/data_checks/check_diversity.py            # latest numeric iter
     python3 tools/data_checks/check_diversity.py 24          # iter_24
@@ -13,19 +11,18 @@ import sys, glob, os, hashlib, math
 from collections import Counter
 import numpy as np
 
-DATA = "data/self_play"
+from chessai.utils.paths import DATA_DIR, iteration_folders
 
 
 def pick_dir(arg):
     if arg and arg.isdigit():
-        return f"{DATA}/iter_{arg}"
+        return f"{DATA_DIR}/iter_{arg}"
     if arg:
-        return arg if os.path.isdir(arg) else f"{DATA}/{arg}"
-    dirs = [p for p in glob.glob(f"{DATA}/iter_*")
-            if os.path.isdir(p) and os.path.basename(p).split("_")[-1].isdigit()]
-    if not dirs:
-        sys.exit(f"no numeric iter dirs under {DATA}")
-    return max(dirs, key=lambda p: int(os.path.basename(p).split("_")[-1]))
+        return arg if os.path.isdir(arg) else f"{DATA_DIR}/{arg}"
+    folders = iteration_folders()
+    if not folders:
+        sys.exit(f"no iter_N folder in {DATA_DIR}")
+    return folders[max(folders)]
 
 
 def H(a):

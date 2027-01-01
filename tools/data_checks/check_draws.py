@@ -6,8 +6,6 @@ Draw detection is exact from the stored targets: a decisive game stores value 0/
 for every position; a draw stores 1 for every position (chessai/selfplay/worker.py). So a game is a draw iff its
 `values` array is all 1s.
 
-Pure numpy/hashlib — no torch/chess deps.
-
 Usage (from repo root):
     python3 tools/data_checks/check_draws.py             # latest numeric iter
     python3 tools/data_checks/check_draws.py 27           # iter_27
@@ -19,22 +17,21 @@ import sys, glob, os, hashlib, re
 from collections import defaultdict
 import numpy as np
 
-DATA = "data/self_play"
+from chessai.utils.paths import DATA_DIR, iteration_folders
 
 
 def pick_dirs(arg):
+    folders = iteration_folders()
     if arg and re.fullmatch(r"\d+-\d+", arg):                 # range: pool several iters
         lo, hi = (int(x) for x in arg.split("-"))
-        return [f"{DATA}/iter_{i}" for i in range(lo, hi + 1) if os.path.isdir(f"{DATA}/iter_{i}")]
+        return [path for i, path in folders.items() if lo <= i <= hi]
     if arg and arg.isdigit():
-        return [f"{DATA}/iter_{arg}"]
+        return [f"{DATA_DIR}/iter_{arg}"]
     if arg:
-        return [arg if os.path.isdir(arg) else f"{DATA}/{arg}"]
-    dirs = [p for p in glob.glob(f"{DATA}/iter_*")
-            if os.path.isdir(p) and os.path.basename(p).split("_")[-1].isdigit()]
-    if not dirs:
-        sys.exit(f"no numeric iter dirs under {DATA}")
-    return [max(dirs, key=lambda p: int(os.path.basename(p).split("_")[-1]))]
+        return [arg if os.path.isdir(arg) else f"{DATA_DIR}/{arg}"]
+    if not folders:
+        sys.exit(f"no iter_N folder in {DATA_DIR}")
+    return [folders[max(folders)]]
 
 
 def H(a):

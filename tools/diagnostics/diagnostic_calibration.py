@@ -23,6 +23,7 @@ Run from repo root:
 import os, glob, argparse, numpy as np, torch
 
 from chessai.model.checkpoints import load_checkpoint
+from chessai.utils.paths import iteration_folders
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 CLASS = {0: "win", 1: "draw", 2: "loss"}
@@ -39,11 +40,9 @@ def infer(model, x, bs=512):
 
 
 def sample(data_dir, files_per_iter, per_game):
-    iters = sorted(int(os.path.basename(d).split("_")[1])
-                   for d in glob.glob(os.path.join(data_dir, "iter_*")) if d.split("_")[-1].isdigit())
     S, P, V, IT = [], [], [], []
-    for it in iters:
-        for f in sorted(glob.glob(os.path.join(data_dir, f"iter_{it}", "*.npz")))[:files_per_iter]:
+    for it, folder in iteration_folders(data_dir).items():
+        for f in sorted(glob.glob(f"{folder}/*.npz"))[:files_per_iter]:
             try:
                 d = np.load(f)
             except Exception:
@@ -55,7 +54,7 @@ def sample(data_dir, files_per_iter, per_game):
             S.append(d["states"][idx]); P.append(d["policies"][idx])
             V.append(d["values"][idx]); IT.append(np.full(len(idx), it))
     return (np.concatenate(S), np.concatenate(P),
-            np.concatenate(V).astype(int), np.concatenate(IT), iters)
+            np.concatenate(V).astype(int), np.concatenate(IT), list(iteration_folders(data_dir)))
 
 
 def brier_multiclass(wdl, V):

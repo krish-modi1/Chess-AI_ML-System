@@ -25,16 +25,11 @@ import numpy as np
 import torch
 
 from chessai.model.checkpoints import load_checkpoint
+from chessai.utils.paths import iteration_folders
 
 
 # Probes run BEFORE the arena (GPU free) → use it when present, else CPU. Dynamic check.
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-def latest_iter(data_dir):
-    its = [int(os.path.basename(d).split("_")[1])
-           for d in glob.glob(os.path.join(data_dir, "iter_*")) if d.split("_")[-1].isdigit()]
-    return max(its)
 
 
 def main():
@@ -47,7 +42,7 @@ def main():
     a = ap.parse_args()
     torch.set_num_threads(8)
 
-    it = a.iter if a.iter is not None else latest_iter(a.data)
+    it = a.iter if a.iter is not None else max(iteration_folders(a.data))
     S, P = [], []
     for f in sorted(glob.glob(os.path.join(a.data, f"iter_{it}", "*.npz")))[:a.games]:
         d = np.load(f); n = d["states"].shape[0]

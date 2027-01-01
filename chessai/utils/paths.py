@@ -27,3 +27,10 @@ RUN_STATE_FILE = os.path.join(DATA_DIR, "run_state.json")
 LOG_FILE = os.path.join(LOG_DIR, "training_log.txt")
 THIRD_PARTY_DIR = os.path.join(ROOT, "third_party")            # holds BayesElo/
 OPENING_SUITE = os.path.join(ROOT, "assets", "openings_suite.txt")
+
+
+def iteration_folders(data_dir=DATA_DIR):
+    """{N: path of the folder iter_N}, lowest N first. Other names, such as iter_42.bak, do not count."""
+    names = os.listdir(data_dir) if os.path.isdir(data_dir) else []
+    found = {int(n[5:]): os.path.join(data_dir, n) for n in names if n.startswith("iter_") and n[5:].isdecimal()}
+    return {n: path for n, path in sorted(found.items()) if os.path.isdir(path)}
