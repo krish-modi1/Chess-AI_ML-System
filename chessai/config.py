@@ -82,11 +82,6 @@ REDUCED_SIMULATIONS     = int(env["REDUCED_SIMULATIONS"])
 DECIDED_VALUE_THRESHOLD = float(env["DECIDED_VALUE_THRESHOLD"])
 DECIDED_PATIENCE        = int(env["DECIDED_PATIENCE"])
 MAX_MOVES_PER_GAME      = int(env["MAX_MOVES_PER_GAME"])
-# Dead draws: once a game passes NOPROGRESS_MIN_MOVES and its root value has stayed within
-# ±NOPROGRESS_VALUE_BAND for NOPROGRESS_PATIENCE moves in a row, search with REDUCED_SIMULATIONS for the rest.
-NOPROGRESS_MIN_MOVES    = int(env.get("NOPROGRESS_MIN_MOVES", 250))
-NOPROGRESS_VALUE_BAND   = float(env.get("NOPROGRESS_VALUE_BAND", 0.2))
-NOPROGRESS_PATIENCE     = int(env.get("NOPROGRESS_PATIENCE", 30))
 
 # --- Self-play openings ---
 # The first TEMP_MOVES plies are sampled in proportion to visits^(1/SELFPLAY_TEMPERATURE), later ones are greedy.

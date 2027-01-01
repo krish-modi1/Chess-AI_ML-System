@@ -8,9 +8,8 @@ import numpy as np
 
 from chessai.config import (
     DECIDED_PATIENCE, DECIDED_VALUE_THRESHOLD, FAST_SIMULATIONS, FULL_SEARCH_PROB, MAX_MOVES_PER_GAME,
-    MAX_WORKER_LEAD, NOPROGRESS_MIN_MOVES, NOPROGRESS_PATIENCE, NOPROGRESS_VALUE_BAND, OPENING_BOOK_PROB,
-    REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_TEMPERATURE, SIMULATIONS, TEMP_MOVES,
-    USE_OPENING_BOOK, WORKER_BATCH_SIZE)
+    MAX_WORKER_LEAD, OPENING_BOOK_PROB, REDUCED_SIMULATIONS, RESERVED_CORES, SEED_BASE, SELFPLAY_TEMPERATURE,
+    SIMULATIONS, TEMP_MOVES, USE_OPENING_BOOK, WORKER_BATCH_SIZE)
 from chessai.game.chess_env import ChessGame
 from chessai.game.openings import OPENING_BOOK
 from chessai.inference.inference_server import InferenceServerError
@@ -83,7 +82,6 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
         # Restore full simulations (a previous game may have reduced them once decided).
         worker.mcts_engine.simulations = SIMULATIONS
         decided_streak = 0
-        noprogress_streak = 0
         reduced_mode = False
         game_aborted = False
 
@@ -135,7 +133,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                 if FULL_SEARCH_PROB > 0.0:
                     is_full = (np.random.random() < FULL_SEARCH_PROB)
                     base_sims = REDUCED_SIMULATIONS if reduced_mode else SIMULATIONS
-                    # Once the decided/no-progress cut fires, base_sims drops to REDUCED_SIMULATIONS.
+                    # Once the decided cut fires, base_sims drops to REDUCED_SIMULATIONS.
                     # Clamp the fast count to it too — otherwise the 75% fast moves keep running at
                     # FAST_SIMULATIONS (200 > 100), defeating the cut (and costing more than the
                     # recorded full moves). min() leaves normal mode unchanged (fast stays 200).
@@ -164,25 +162,6 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                         reduced_mode = True
                         print(f" [Worker {worker_id}] Game {i+1} move {move_count}: decided "
                               f"(|v|={abs(worker.last_root_value):.2f}) — sims "
-                              f"{SIMULATIONS}→{REDUCED_SIMULATIONS} to completion")
-
-                    # No-progress (dead-draw) cut: the decided cut above only catches WON games
-                    # (|v|>=threshold). A long game whose value sits NEAR ZERO is a shuffling draw
-                    # heading to MAX_MOVES that no value threshold can catch — once it's gone
-                    # NOPROGRESS_MIN_MOVES and stayed within ±NOPROGRESS_VALUE_BAND for
-                    # NOPROGRESS_PATIENCE consecutive moves, cap sims for the rest. Still played to
-                    # completion (honest labels), MAX_MOVES unchanged. (Mutually exclusive with the
-                    # decided cut: |v| can't be both >=0.9 and <0.2 in the same move.)
-                    if abs(worker.last_root_value) < NOPROGRESS_VALUE_BAND:
-                        noprogress_streak += 1
-                    else:
-                        noprogress_streak = 0
-                    if (not reduced_mode and move_count >= NOPROGRESS_MIN_MOVES
-                            and noprogress_streak >= NOPROGRESS_PATIENCE):
-                        worker.mcts_engine.simulations = REDUCED_SIMULATIONS
-                        reduced_mode = True
-                        print(f" [Worker {worker_id}] Game {i+1} move {move_count}: no-progress draw "
-                              f"(|v|<{NOPROGRESS_VALUE_BAND} for {NOPROGRESS_PATIENCE} moves) — sims "
                               f"{SIMULATIONS}→{REDUCED_SIMULATIONS} to completion")
 
                 # Capture state and turn BEFORE push — MCTS searched this position.
