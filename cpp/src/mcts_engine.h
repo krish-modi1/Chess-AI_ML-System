@@ -152,8 +152,7 @@ private:
                       float value, float leaf_turn_player);
 
     py::array_t<float> get_policy_vector(
-        const std::shared_ptr<MCTSNode>& root,
-        float temperature = 1.0f);
+        const std::shared_ptr<MCTSNode>& root);
 
     void add_dirichlet_noise(std::shared_ptr<MCTSNode>& root);
     void clear_tree(std::shared_ptr<MCTSNode>& root);

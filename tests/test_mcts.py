@@ -33,3 +33,20 @@ def test_noise_only_at_the_root():
     engine.search(mcts_engine_cpp.ChessBoard(), one_move_policy(root), 0.0, 0, evaluate, True)
     strays = {fen for fen in reached if fen not in expected}
     assert not strays, f"{len(strays)} of {len(reached)} positions came from random moves below the root"
+
+
+def test_policy_is_the_visit_distribution_at_any_temperature():
+    """The network trains on this policy. It used to be one-hot at temperature 0, so on most of each game."""
+    def evaluate(leaves):
+        return np.zeros((len(leaves), 4672), np.float32), np.zeros(len(leaves), np.float32)
+
+    policies = {}
+    for temperature in (0.0, 0.5, 1.0):
+        engine = mcts_engine_cpp.MCTSEngine(100, 1)
+        move, policies[temperature] = engine.search(
+            mcts_engine_cpp.ChessBoard(), np.linspace(0, 3, 4672, dtype=np.float32), temperature, 0, evaluate, False)
+        if temperature == 0:
+            assert policies[0.0][move_to_index(move)] == policies[0.0].max()
+    visits = policies[1.0] * 100
+    assert np.allclose(visits, visits.round(), atol=1e-4) and (visits > 0.5).sum() > 1
+    assert np.array_equal(policies[0.0], policies[1.0]) and np.array_equal(policies[0.5], policies[1.0])

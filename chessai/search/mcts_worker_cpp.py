@@ -156,7 +156,8 @@ class MCTSWorker:
             temperature: Temperature for move selection
             use_dirichlet: root exploration noise — True for self-play, False for eval (greedy).
         Returns:
-            Tuple of (best_move: str, policy_vector: np.ndarray)
+            Tuple of (best_move: str, policy_vector: np.ndarray). The policy is each move's share of the
+            visits, whatever the temperature: it is what the network trains on.
         """
         cpp_root = cpp_board(root_state.board)
 

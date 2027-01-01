@@ -152,50 +152,17 @@ void MCTSEngine::add_dirichlet_noise(std::shared_ptr<MCTSNode>& root) {
     }
 }
 
-// === get_policy_vector() ===
-py::array_t<float> MCTSEngine::get_policy_vector(const std::shared_ptr<MCTSNode>& root, float temperature) {
+// === get_policy_vector() — each move's share of the visits: the policy target ===
+py::array_t<float> MCTSEngine::get_policy_vector(const std::shared_ptr<MCTSNode>& root) {
     std::vector<float> policy(4672, 0.0f);
-
-    std::vector<int> indices;
-    std::vector<float> counts;
-    for (const auto& [action_uci, child] : root->children) {
-        int idx = move_to_index(action_uci);
-        if (idx < 4672) {
-            indices.push_back(idx);
-            counts.push_back((float)child->visit_count);
-        }
-    }
-
-    if (indices.empty()) return py::array_t<float>(4672, policy.data());
-
-    // Greedy (temperature → 0): one-hot on the most-visited move(s), split among ties.
-    // NOTE: the previous code used pow(count, 1e6) here, which overflows to inf for any
-    // visit count >= 2, making total=inf and count/total = inf/inf = NaN. That corrupted
-    // every policy target after the temperature schedule drops to 0.
-    if (temperature < 1e-6f) {
-        float max_c = *std::max_element(counts.begin(), counts.end());
-        int n_max = 0;
-        for (float c : counts) if (c == max_c) n_max++;
-        for (size_t i = 0; i < indices.size(); i++) {
-            policy[indices[i]] = (counts[i] == max_c) ? 1.0f / n_max : 0.0f;
-        }
-        return py::array_t<float>(4672, policy.data());
-    }
-
-    // Temperature scaling: count^(1/T), normalized.
-    float exponent = 1.0f / temperature;
     float total = 0.0f;
-    for (auto& c : counts) {
-        c = std::pow(c, exponent);
-        total += c;
-    }
-
+    for (const auto& [action_uci, child] : root->children) total += child->visit_count;
     if (total > 0) {
-        for (size_t i = 0; i < indices.size(); i++) {
-            policy[indices[i]] = counts[i] / total;
+        for (const auto& [action_uci, child] : root->children) {
+            int idx = move_to_index(action_uci);
+            if (idx < 4672) policy[idx] = child->visit_count / total;
         }
     }
-
     return py::array_t<float>(4672, policy.data());
 }
 
@@ -390,9 +357,8 @@ std::pair<std::string, py::array_t<float>> MCTSEngine::search(
 
     // Move selection. temperature≈0 → greedy (most-visited), matching eval/arena (use_dirichlet=false,
     // temperature=0). temperature>0 (self-play's first TEMP_MOVES plies) → SAMPLE the played move from
-    // the visit distribution ∝ visit_count^(1/T), the AlphaZero opening-diversity mechanism. Previously
-    // the played move was ALWAYS argmax, so the temperature schedule only shaped the stored target and
-    // never diversified actual play (a primary cause of the opening collapse to a single move).
+    // the visit distribution ∝ visit_count^(1/T), the AlphaZero opening-diversity mechanism. The
+    // temperature only chooses the move: the returned policy is the visit distribution at any temperature.
     std::string best_move;
     if (temperature < 1e-6f) {
         best_move = root->best_action();
@@ -413,7 +379,7 @@ std::pair<std::string, py::array_t<float>> MCTSEngine::search(
             best_move = actions[dist(rng)];
         }
     }
-    auto policy = get_policy_vector(root, temperature);
+    auto policy = get_policy_vector(root);
     cached_root = root;
     last_search_value = root->value();   // backed-up MCTS Q (STM), for the TD value target
 
