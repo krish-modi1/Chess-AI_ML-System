@@ -1,0 +1,39 @@
+{
+  "model": "/home/krish/Chess-AI_ML-System/models/best_model.pth",
+  "settings": {
+    "model_sha256": "8193f5e6bc6cf93454ddf28a8c79db9a5de9973477d85ed789aecb6a4e960f39",
+    "levels": "auto",
+    "games": 200,
+    "sims": 800,
+    "clock": [
+      60.0,
+      0.6
+    ],
+    "hash_mb": 64,
+    "max_moves": 800,
+    "quick": false
+  },
+  "levels": [
+    2500,
+    2700,
+    2900
+  ],
+  "pilot": [
+    2250,
+    2550,
+    2700,
+    2700
+  ],
+  "sessions": [
+    {
+      "start": "20261231T223812_Krish",
+      "start_speed": 1734852,
+      "host": "Krish",
+      "commit": "b37223a2359995a933f75287609b2c44077d91e4",
+      "concurrency": 6,
+      "end": "20270101T091956_Krish",
+      "end_speed": 1651977
+    }
+  ],
+  "notes": []
+}

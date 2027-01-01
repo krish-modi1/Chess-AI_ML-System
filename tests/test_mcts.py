@@ -67,3 +67,27 @@ def test_broken_network_outputs_count_as_an_unlikely_move(broken):
         return move, visits.tolist()
 
     assert search(broken) == search(-10)
+
+
+@pytest.mark.parametrize("fen, stalemates", [
+    ("1Rr5/8/4p1k1/2b1p3/4Pp2/5Pp1/6P1/7K b - - 1 55", "c8b8"),     # calibration of iteration 118, game 8
+    ("7k/6p1/5pP1/4pP2/2B1P3/4P1K1/8/1rR5 w - - 1 55", "c1b1"),     # the same with the colours swapped
+])
+def test_stalemate_counts_as_a_draw(fen, stalemates):
+    """A stalemate is worth 0 to both sides: less than a won position and more than a lost one."""
+    mover = fen.split()[1]
+
+    def search(value_for_mover):
+        """The stalemating move's share of the visits and the value of the position, if every other one has this value."""
+        def evaluate(leaves):
+            values = [value_for_mover if leaf.fen().split()[1] == mover else -value_for_mover for leaf in leaves]
+            return np.zeros((len(leaves), 4672), np.float32), np.array(values, np.float32)
+
+        engine = mcts_engine_cpp.MCTSEngine(800, 8)
+        move, policy = engine.search(mcts_engine_cpp.ChessBoard(fen), np.zeros(4672, np.float32), 0.0, 0, evaluate, False)
+        return move, policy[move_to_index(stalemates)], engine.last_search_value
+
+    move, share, value = search(0.9)
+    assert move != stalemates and share < 0.05 and value > 0.8
+    move, share, value = search(-0.9)
+    assert move == stalemates and share > 0.8 and -0.2 < value <= 0

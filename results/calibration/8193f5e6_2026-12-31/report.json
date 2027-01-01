@@ -1,0 +1,91 @@
+{
+  "label": "calibrated",
+  "calibrated": true,
+  "complete": true,
+  "model": "/home/krish/Chess-AI_ML-System/models/best_model.pth",
+  "model_sha256": "8193f5e6bc6cf93454ddf28a8c79db9a5de9973477d85ed789aecb6a4e960f39",
+  "elo": 2730.8396578332,
+  "elo_low": 2706.94987781196,
+  "elo_high": 2754.8186681052,
+  "games": 600,
+  "levels": [
+    {
+      "level": 2500,
+      "games": 200,
+      "wins": 119,
+      "draws": 53,
+      "losses": 28,
+      "score": 0.7275,
+      "logistic_elo": 2670.5865964181135,
+      "logistic_low": 2628.671952539275,
+      "logistic_high": 2717.7019462788403,
+      "move_cap_draws": 0,
+      "time_losses": 0,
+      "model_seconds_per_move": 4.3178493753931875,
+      "stockfish_seconds_per_move": 1.6142922951856202,
+      "stockfish_cpu_share": 1.0115388295434768
+    },
+    {
+      "level": 2700,
+      "games": 200,
+      "wins": 55,
+      "draws": 98,
+      "losses": 47,
+      "score": 0.52,
+      "logistic_elo": 2713.904842503685,
+      "logistic_low": 2679.5403012558245,
+      "logistic_high": 2748.5443791414073,
+      "move_cap_draws": 0,
+      "time_losses": 0,
+      "model_seconds_per_move": 4.3789806747980355,
+      "stockfish_seconds_per_move": 1.4942176601141408,
+      "stockfish_cpu_share": 0.9991549542333186
+    },
+    {
+      "level": 2900,
+      "games": 200,
+      "wins": 13,
+      "draws": 107,
+      "losses": 80,
+      "score": 0.3325,
+      "logistic_elo": 2778.936151841004,
+      "logistic_low": 2745.5861054707493,
+      "logistic_high": 2810.265502112396,
+      "move_cap_draws": 0,
+      "time_losses": 0,
+      "model_seconds_per_move": 4.549542478028606,
+      "stockfish_seconds_per_move": 1.584938441670254,
+      "stockfish_cpu_share": 0.9761476142725374
+    }
+  ],
+  "settings": {
+    "model_sha256": "8193f5e6bc6cf93454ddf28a8c79db9a5de9973477d85ed789aecb6a4e960f39",
+    "levels": "auto",
+    "games": 200,
+    "sims": 800,
+    "clock": [
+      60.0,
+      0.6
+    ],
+    "hash_mb": 64,
+    "max_moves": 800,
+    "quick": false
+  },
+  "pilot": [
+    2250,
+    2550,
+    2700,
+    2700
+  ],
+  "time_losses": 0,
+  "move_cap_draws": 0,
+  "machine_reports": [
+    [
+      "20261231T223812_Krish",
+      "20270101T091956_Krish"
+    ]
+  ],
+  "git_commit": "b37223a2359995a933f75287609b2c44077d91e4",
+  "warnings": [],
+  "app_rule": null
+}

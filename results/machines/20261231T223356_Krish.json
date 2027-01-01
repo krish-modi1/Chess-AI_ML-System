@@ -1,0 +1,46 @@
+{
+  "id": "20261231T223356_Krish",
+  "timestamp": "2026-12-31T22:33:56-08:00",
+  "hostname": "Krish",
+  "wsl": true,
+  "cpu": "AMD Ryzen 9 6900HS with Radeon Graphics",
+  "threads": 16,
+  "ram_total_gb": 14.9,
+  "ram_available_gb": 12.2,
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "vram_gb": 6.0,
+      "driver": "621.47"
+    }
+  ],
+  "torch": {
+    "version": "2.9.0+cu126",
+    "cuda": "12.6"
+  },
+  "git": {
+    "commit": "b37223a2359995a933f75287609b2c44077d91e4",
+    "uncommitted_changes": false
+  },
+  "stockfish": {
+    "path": "/home/krish/.local/bin/stockfish",
+    "version": "Stockfish 16",
+    "build": "64bit AVX2 SSE41 SSSE3 SSE2 POPCNT",
+    "nodes_per_second": 1812442,
+    "bench_runs": [
+      1422712,
+      1796125,
+      1812442
+    ]
+  },
+  "model": {
+    "path": "models/best_model.pth",
+    "sha256": "8193f5e6bc6cf93454ddf28a8c79db9a5de9973477d85ed789aecb6a4e960f39",
+    "search": {
+      "nodes_per_second": 450,
+      "simulations": 400
+    }
+  },
+  "num_workers": null,
+  "warnings": []
+}
