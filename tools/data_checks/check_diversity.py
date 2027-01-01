@@ -12,6 +12,7 @@ from collections import Counter
 import numpy as np
 
 from chessai.utils.paths import DATA_DIR, iteration_folders
+from opening import OPENING_PLY, opening_signature
 
 
 def pick_dir(arg):
@@ -39,7 +40,8 @@ for f in files:
     s = np.load(f)["states"]
     if len(s) == 0:
         continue
-    openings[H(s[0])] += 1          # first RECORDED (full-search) position ≈ opening/early signature
+    if (signature := opening_signature(s)) is not None:
+        openings[signature] += 1
     for st in s:
         all_pos.add(H(st))
         total += 1
@@ -50,9 +52,10 @@ ent = -sum((c / ng) * math.log2(c / ng) for c in openings.values())
 max_ent = math.log2(ng) if ng > 1 else 1.0
 
 print(f"=== self-play diversity: {os.path.basename(d)} ===")
-print(f"games {ng} | recorded positions {total} | unique positions {len(all_pos)} "
+print(f"games {len(lens)} | recorded positions {total} | unique positions {len(all_pos)} "
       f"({100 * len(all_pos) / total:.1f}%  — low % = repetitive lines)")
-print(f"distinct opening signatures: {len(openings)} of {ng} games")
+print(f"distinct openings (position after {OPENING_PLY} plies): {len(openings)} of {ng} games"
+      + (f"; {len(lens) - ng} games too short" if len(lens) > ng else ""))
 print(f"opening entropy: {ent:.2f} / {max_ent:.2f} bits  ({100 * ent / max_ent:.0f}% of max; "
       f"100% = every game a distinct opening)")
 print("top opening clusters (share of games):")

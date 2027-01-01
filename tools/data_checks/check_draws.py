@@ -1,5 +1,5 @@
 """Per-opening draw-rate check — buckets an iteration's self-play games by their opening
-signature (the first RECORDED position, i.e. the post-book line, since book plies aren't recorded)
+(the position after 8 plies, the length of a book line)
 and reports the draw rate of each, so you can spot openings that constantly draw.
 
 Draw detection is exact from the stored targets: a decisive game stores value 0/2 (win/loss, STM POV)
@@ -13,11 +13,12 @@ Usage (from repo root):
     python3 tools/data_checks/check_draws.py iter_900     # a named bank dir
     python3 tools/data_checks/check_draws.py 27 12        # min games per opening to list (default 5)
 """
-import sys, glob, os, hashlib, re
+import sys, glob, os, re
 from collections import defaultdict
 import numpy as np
 
 from chessai.utils.paths import DATA_DIR, iteration_folders
+from opening import opening_signature
 
 
 def pick_dirs(arg):
@@ -32,10 +33,6 @@ def pick_dirs(arg):
     if not folders:
         sys.exit(f"no iter_N folder in {DATA_DIR}")
     return [folders[max(folders)]]
-
-
-def H(a):
-    return hashlib.md5(np.ascontiguousarray(a).tobytes()).digest()[:10]
 
 
 arg = sys.argv[1] if len(sys.argv) > 1 else None
@@ -55,7 +52,9 @@ for f in files:
     if len(s) == 0:
         continue
     is_draw = bool((v == 1).all())
-    sig = H(s[0])
+    sig = opening_signature(s)
+    if sig is None:    # over before the opening was
+        continue
     op[sig][0] += 1
     op[sig][1] += int(is_draw)
     op[sig][2] += len(s)
