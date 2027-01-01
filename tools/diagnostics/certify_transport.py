@@ -25,7 +25,8 @@ import torch
 import torch.multiprocessing as mp
 
 from chessai.inference.inference_server import InferenceServer
-from chessai.model.cnn import ChessCNN, wdl_to_scalar
+from chessai.model.checkpoints import load_checkpoint
+from chessai.model.cnn import wdl_to_scalar
 from chessai.utils.paths import MODEL_DIR
 
 MODEL  = os.path.join(MODEL_DIR, "best_model.pth")
@@ -34,12 +35,6 @@ WB     = 8
 CB     = N * WB
 ROUNDS = int(os.environ.get("CERT_ROUNDS", "150"))
 TOL    = 0.5
-
-
-def load_state():
-    ck = torch.load(MODEL, map_location="cpu", weights_only=False)  # trusted self-ckpt; carries numpy metadata
-    sd = ck.get("model_state_dict", ck.get("state_dict", ck))
-    return {k.removeprefix("_orig_mod."): v for k, v in sd.items()}
 
 
 def random_board(rng):
@@ -62,8 +57,7 @@ def worker_proc(wid, in_q, out_q, shm_inp, shm_pol, shm_val, seed, result_q):
 
     leaves = [cpp_board(random_board(rng)) for _ in range(WB)]
     tens = np.array([lf.to_tensor() for lf in leaves])
-    model = ChessCNN().eval()
-    model.load_state_dict(load_state(), strict=False)
+    model = load_checkpoint(MODEL)[0]
     with torch.no_grad():
         rp, rv = model(torch.from_numpy(tens).float())
     ref_pol = rp.numpy()

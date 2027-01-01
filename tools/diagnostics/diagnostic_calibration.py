@@ -22,25 +22,10 @@ Run from repo root:
 """
 import os, glob, argparse, numpy as np, torch
 
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 CLASS = {0: "win", 1: "draw", 2: "loss"}
-
-
-def load(path):
-    raw = torch.load(path, map_location="cpu", weights_only=False)
-    sd = raw["model_state_dict"] if isinstance(raw, dict) and "model_state_dict" in raw else (
-         raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw)
-    sd = {k.removeprefix("_orig_mod."): v for k, v in sd.items()}
-    m = ChessCNN().eval()
-    missing, unexpected = m.load_state_dict(sd, strict=False)
-    # Guard: if the value head didn't load (arch mismatch), its metrics would be random garbage.
-    vh_missing = [k for k in missing if k.startswith("value_head")]
-    if vh_missing:
-        print(f"  ⚠️  {os.path.basename(path)}: value head NOT loaded ({len(vh_missing)} missing keys) "
-              f"— arch mismatch, value metrics are RANDOM, skip this checkpoint for value.")
-    return m.to(DEVICE)
 
 
 def infer(model, x, bs=512):
@@ -142,7 +127,7 @@ def main():
 
     print("=== VALUE  (calibration vs game outcomes — Guo et al. 2017) ===")
     for label, path in models:
-        pol, wdl = infer(load(path), x)
+        pol, wdl = infer(load_checkpoint(path, DEVICE)[0], x)
         value_row(label, wdl, V)
         if old_m.any() and new_m.any():
             bo, eo = brier_multiclass(wdl[old_m], V[old_m]), 100*ece_toplabel(wdl[old_m], V[old_m])
@@ -152,7 +137,7 @@ def main():
 
     print("\n=== POLICY  (raw net vs MCTS-improved teacher — Maia move-match) ===")
     for label, path in models:
-        pol, _ = infer(load(path), x)
+        pol, _ = infer(load_checkpoint(path, DEVICE)[0], x)
         policy_match(label, pol, P)
 
 

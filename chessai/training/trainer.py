@@ -21,7 +21,7 @@ from chessai.config import (
     AUX_W_MAT, AUX_W_PLIES, AUX_W_REPLY, DRAW_MAX_POSITIONS, KL_ANCHOR_BETA, MAX_POSITIONS_PER_GAME,
     MAX_TRAIN_POSITIONS, TRAIN_CHUNK_POSITIONS, TRAIN_DL_PREFETCH, TRAIN_DL_WORKERS, TRAIN_MIN_ITER, VALUE_LOSS_WEIGHT,
     VALUE_TD_DRAW, VALUE_TD_LAMBDA)
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 
 def _build_h_flip_perm():
     """
@@ -475,56 +475,15 @@ def train_model(data_path="data/self_play",
         train_dataloader = _mk_loader(train_dataset, shuffle=True, persistent=True)
 
     # 2. Load Model
-    model = ChessCNN().to(device)
-    checkpoint = None
+    print(f"Loading training base from {input_model_path}")
+    model, checkpoint = load_checkpoint(input_model_path, device)
+    # KL-anchor: a FROZEN reference the candidate is penalized for drifting from (anti-forgetting). Without an
+    # anchor_model_path it is the training base itself.
     anchor = None
-
-    if os.path.exists(input_model_path):
-        print(f"Loading training base from {input_model_path}")
-        try:
-            raw = torch.load(input_model_path, map_location=device, weights_only=False)  # trusted self-ckpt; torch 2.6 default True crashes on numpy metadata
-            if 'model_state_dict' in raw:
-                sd = raw['model_state_dict']
-                checkpoint = raw
-            elif 'state_dict' in raw:
-                sd = raw['state_dict']
-                checkpoint = raw
-            else:
-                sd = raw  # legacy bare state dict — no optimizer/scheduler to restore
-            # Strip torch.compile prefix (_orig_mod.) if present
-            if any(k.startswith('_orig_mod.') for k in sd):
-                sd = {k.removeprefix('_orig_mod.'): v for k, v in sd.items()}
-            # strict=False: a pre-aux checkpoint is missing the aux-head keys (kept at random
-            # init); inference never reads them.
-            _ld = model.load_state_dict(sd, strict=False)
-            _AUX = ("material_head", "plies_head", "reply_head")
-            _nonaux_missing = [k for k in _ld.missing_keys if not k.startswith(_AUX)]
-            if _nonaux_missing or _ld.unexpected_keys:
-                print(f"  ⚠️ load_state_dict mismatch — non-aux MISSING={_nonaux_missing} "
-                      f"UNEXPECTED={list(_ld.unexpected_keys)} (a near-random trunk would train silently)")
-            # KL-anchor: a FROZEN pretrained prior the candidate is penalized for drifting from
-            # (anti-forgetting). Loaded from anchor_model_path so it stays pretrained even when the
-            # training base (input_model_path) is the evolving candidate lineage.
-            if KL_ANCHOR_BETA > 0:
-                anchor = ChessCNN().to(device)
-                a_path = anchor_model_path if (anchor_model_path and os.path.exists(anchor_model_path)) else None
-                if a_path:
-                    a_raw = torch.load(a_path, map_location=device, weights_only=False)  # trusted self-ckpt (see base load above)
-                    a_sd = (a_raw.get('model_state_dict') or a_raw.get('state_dict') or a_raw) \
-                        if isinstance(a_raw, dict) else a_raw
-                    a_sd = {k.removeprefix('_orig_mod.'): v for k, v in a_sd.items()}
-                    anchor.load_state_dict(a_sd, strict=False)
-                else:
-                    anchor.load_state_dict(sd, strict=False)
-                anchor.eval()
-                for p in anchor.parameters():
-                    p.requires_grad_(False)
-                print(f"KL-anchor ON: beta={KL_ANCHOR_BETA} (frozen prior from "
-                      f"{os.path.basename(a_path) if a_path else os.path.basename(input_model_path)})")
-        except Exception as e:
-            print(f"Error loading model, starting fresh: {e}")
-    else:
-        print(f"No existing model at {input_model_path}, starting from random weights.")
+    if KL_ANCHOR_BETA > 0:
+        a_path = anchor_model_path or input_model_path
+        anchor = load_checkpoint(a_path, device)[0].requires_grad_(False)
+        print(f"KL-anchor ON: beta={KL_ANCHOR_BETA} (frozen prior from {os.path.basename(a_path)})")
 
     model.train()
     optimizer = optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
@@ -547,7 +506,7 @@ def train_model(data_path="data/self_play",
     total_steps = total_iterations * epochs * max(batches_per_epoch, 1)
     scheduler = CosineAnnealingLR(optimizer, T_max=max(total_steps, 1), eta_min=1e-6)
 
-    if checkpoint is not None:
+    if 'optimizer_state_dict' in checkpoint or 'scheduler_state_dict' in checkpoint:
         # An arch change (new aux heads) makes the saved optimizer state's param groups mismatch
         # the new optimizer → load_state_dict throws. A fresh optimizer is correct across the
         # arch boundary, so guard and continue rather than crash.
@@ -571,8 +530,8 @@ def train_model(data_path="data/self_play",
                 if scheduler.last_epoch >= scheduler.T_max:
                     scheduler.last_epoch = 0
                 # float() is REQUIRED: np.cos returns np.float64, and a numpy scalar written into the
-                # optimizer/scheduler state gets pickled into the checkpoint → torch.load(
-                # weights_only=True) then rejects it ("Unsupported global numpy...scalar"). Keep it a
+                # optimizer/scheduler state gets pickled into the checkpoint → loading with
+                # weights_only=True then rejects it ("Unsupported global numpy...scalar"). Keep it a
                 # plain Python float so checkpoints stay weights_only-loadable.
                 cur = float(scheduler.eta_min + (lr - scheduler.eta_min) *
                             (1 + np.cos(np.pi * scheduler.last_epoch / scheduler.T_max)) / 2)

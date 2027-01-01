@@ -8,7 +8,7 @@ import torch
 from chessai.config import (
     ITERATIONS, KL_ANCHOR_TO_CHAMPION, SWA_DECAY, SWA_ENABLE, TRAIN_BATCH_SIZE, TRAIN_EPOCHS, TRAIN_FROM_LINEAGE,
     TRAIN_LR, TRAIN_WINDOW, VRAM_DRAIN_TARGET_GB)
-from chessai.model.checkpoints import _params_finite
+from chessai.model.checkpoints import _params_finite, read_checkpoint
 from chessai.training.trainer import train_model
 from chessai.utils.paths import BEST_MODEL, CANDIDATE_MODEL, DATA_DIR, MODEL_DIR
 from chessai.utils.process import cleanup_memory
@@ -22,13 +22,11 @@ def _update_swa():
     if not SWA_ENABLE or not os.path.exists(CANDIDATE_MODEL):
         return
     swa_path = f"{MODEL_DIR}/swa_model.pth"
-    cand = torch.load(CANDIDATE_MODEL, map_location="cpu", weights_only=False)
-    cand_sd = cand["model_state_dict"] if isinstance(cand, dict) and "model_state_dict" in cand else cand
+    cand_sd = read_checkpoint(CANDIDATE_MODEL)[0]
     if not os.path.exists(swa_path):
         torch.save({"model_state_dict": cand_sd}, swa_path)
         print("  [SWA] initialized swa_model.pth from candidate"); return
-    swa = torch.load(swa_path, map_location="cpu", weights_only=False)
-    swa_sd = swa["model_state_dict"] if isinstance(swa, dict) and "model_state_dict" in swa else swa
+    swa_sd = read_checkpoint(swa_path)[0]
     for k in swa_sd:
         if k in cand_sd and torch.is_floating_point(swa_sd[k]):
             swa_sd[k].mul_(SWA_DECAY).add_(cand_sd[k].float(), alpha=1.0 - SWA_DECAY)

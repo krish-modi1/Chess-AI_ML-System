@@ -331,8 +331,8 @@ def report_training(r, metrics, iteration, args):
             print(f"  Candidate network: {entry['value_decisive_cand']}% of values have |v| >= 0.9 (recorded probe)")
     if args.ckpt and args.prev_ckpt:
         import torch
-        new, old = (torch.load(f, map_location="cpu", weights_only=False)["model_state_dict"]
-                    for f in (args.ckpt, args.prev_ckpt))
+        from chessai.model.checkpoints import read_checkpoint
+        new, old = (read_checkpoint(f)[0] for f in (args.ckpt, args.prev_ckpt))
         r.verdict(all(torch.isfinite(t).all() for t in new.values()), "checkpoint is finite")
         r.verdict(new.keys() == old.keys(), "checkpoint has the same tensors as the previous one")
         changed = sum(k in old and not torch.equal(t, old[k]) for k, t in new.items())

@@ -32,7 +32,7 @@ def run_probes(iteration):
         cmd = [sys.executable, "-m", "chessai.evaluation.probe_all",
                f"champ={BEST_MODEL}", f"cand={CANDIDATE_MODEL}", f"swa={MODEL_DIR}/swa_model.pth",
                "--data", DATA_DIR, "--games-per-iter", "60"]
-        out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=900).stdout
+        out = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900).stdout
         print(out)
         accs = dict(re.findall(r"^\s*(\w+)\s+mean\|v\|=.*?acc=\s*(\d+)%", out, re.M))
         if "cand" in accs and "champ" in accs:
@@ -60,7 +60,7 @@ def run_probes(iteration):
     try:
         cmd = [sys.executable, "-m", "chessai.evaluation.search_probe",
                "--model", CANDIDATE_MODEL, "--data", DATA_DIR, "--iter", str(iteration)]
-        out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=900).stdout
+        out = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900).stdout
         print(out)
         mkl = re.search(r"KL\(MCTS.*?:\s*([\d.]+)\s*nats", out)
         mov = re.search(r"override.*?:\s*([\d.]+)%", out)

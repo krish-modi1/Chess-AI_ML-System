@@ -20,7 +20,7 @@ import chess
 from chessai.config import STOCKFISH_PATH
 from chessai.evaluation.match import SearchPlayer, StockfishPlayer, play_game
 from chessai.search.mcts_worker_cpp import MCTSWorker
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 from chessai.utils.paths import MODEL_DIR
 
 from board_display import board_to_string, uci_to_san
@@ -43,13 +43,7 @@ def main():
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Loading model ... (device: {device})")
-    model = ChessCNN()
-    state = torch.load(model_path, map_location=device)
-    if "model_state_dict" in state:
-        state = state["model_state_dict"]
-    model.load_state_dict(state)
-    model.to(device)
-    model.eval()
+    model, _ = load_checkpoint(model_path, device)
 
     # ── MCTS worker (search_direct doesn't use the queues) ───────────────
     worker = MCTSWorker(

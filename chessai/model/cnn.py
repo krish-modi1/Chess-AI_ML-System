@@ -102,11 +102,7 @@ class ChessCNN(nn.Module):
             nn.Linear(32*8*8, 4672)
         )
 
-        # value_head_gp: renamed from the old `value_head` on purpose — old checkpoints carry
-        # value_head.* keys of a DIFFERENT shape, and load_state_dict(strict=False) still RAISES on
-        # a shape mismatch for a shared key. Renaming makes the old value_head.* keys "unexpected"
-        # (silently ignored) and the new value_head_gp.* keys "missing" (fresh init) → every existing
-        # strict=False load degrades gracefully instead of crashing.
+        # Checkpoints from before iteration 85 have another head, `value_head`. load_checkpoint() refuses them.
         self.value_head_gp = ValueHead(filters)
 
         # Auxiliary heads (training-only; ignored at play time). They feed the shared trunk dense,

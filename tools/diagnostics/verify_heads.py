@@ -18,20 +18,10 @@ import chess
 import torch
 import torch.nn.functional as F
 
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
 from chessai.search.mcts_worker_cpp import MCTSWorker
-
-
-def load_model(path, device):
-    model = ChessCNN()
-    ckpt = torch.load(path, map_location=device, weights_only=True)
-    state = ckpt.get('model_state_dict', ckpt)
-    if any(k.startswith('_orig_mod.') for k in state):
-        state = {k.removeprefix('_orig_mod.'): v for k, v in state.items()}
-    model.load_state_dict(state)
-    return model.eval().to(device)
 
 
 @torch.no_grad()
@@ -121,7 +111,7 @@ def main():
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"Device: {device} | Model: {args.model}")
-    model = load_model(args.model, device)
+    model = load_checkpoint(args.model, device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"Loaded ChessCNN: {n_params/1e6:.1f}M params")
 

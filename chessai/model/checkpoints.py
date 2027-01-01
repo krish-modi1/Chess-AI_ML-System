@@ -9,6 +9,30 @@ from chessai.model.cnn import ChessCNN
 from chessai.utils.paths import BEST_MODEL, CANDIDATE_MODEL
 
 
+TRAINING_ONLY = ("material_head.", "plies_head.", "reply_head.")    # may be missing: play does not use these heads
+
+
+def read_checkpoint(path):
+    """(weights, everything in the file). For code that needs the numbers; load_checkpoint() makes a network."""
+    # weights_only=False: these are our own files, and some hold numpy values, which weights_only=True rejects.
+    everything = torch.load(path, map_location="cpu", weights_only=False)
+    weights = everything.get("model_state_dict") or everything.get("state_dict") or everything
+    return {k.removeprefix("_orig_mod."): v for k, v in weights.items()}, everything    # the prefix is torch.compile's
+
+
+def load_checkpoint(path, device="cpu"):
+    """(network in eval mode, everything in the file). The only way to load a network: raises if any weight is
+    missing or left over, because the missing part would silently play with random weights."""
+    weights, everything = read_checkpoint(path)
+    model = ChessCNN()
+    result = model.load_state_dict(weights, strict=False)
+    missing = [k for k in result.missing_keys if not k.startswith(TRAINING_ONLY)]
+    if missing or result.unexpected_keys:
+        raise RuntimeError(f"{path} does not fit this network: {len(missing)} weights missing {missing[:4]}, "
+                           f"{len(result.unexpected_keys)} unknown {result.unexpected_keys[:4]}")
+    return model.eval().to(device), everything
+
+
 def require_champion(new_run):
     """Stop if there is no champion. Only a new run, without any data, may start from a random network."""
     if os.path.exists(BEST_MODEL):
@@ -25,13 +49,8 @@ def _params_finite(path):
     """True iff every tensor in the checkpoint is finite. Guards against training from a poisoned
     lineage base: if candidate.pth has NaN/Inf params (e.g. BN buffers from an fp16 forward
     overflow — see the batchnorm-nan-poisoning failure mode), lineage would train NaN every
-    iteration and spiral. On any load error, treat as not-finite so we fall back to the champion."""
-    try:
-        ck = torch.load(path, map_location='cpu', weights_only=True)
-        sd = ck.get('model_state_dict', ck) if isinstance(ck, dict) else ck
-        return all(torch.isfinite(v).all() for v in sd.values() if torch.is_tensor(v))
-    except Exception:
-        return False
+    iteration and spiral. A file that cannot be read raises."""
+    return all(torch.isfinite(v).all() for v in read_checkpoint(path)[0].values())
 
 
 def _promote_best():

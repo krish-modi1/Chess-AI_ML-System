@@ -247,12 +247,13 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
+from chessai.model.checkpoints import load_checkpoint, read_checkpoint
 model_path = "models/best_model.pth"
 
 raw = None
 def load_raw():
     global raw
-    raw = torch.load(model_path, map_location="cpu")
+    raw = read_checkpoint(model_path)[1]
 check("best_model.pth loads", load_raw)
 if raw is None:
     sys.exit(0)
@@ -290,10 +291,7 @@ from chessai.game.chess_env import ChessGame
 model = None
 def load_model():
     global model
-    m = ChessCNN()
-    m.load_state_dict(state)
-    m.eval()
-    model = m
+    model = load_checkpoint(model_path)[0]
 check("ChessCNN() loads from checkpoint", load_model)
 
 if model:
@@ -455,13 +453,10 @@ def check(name, fn):
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
 from chessai.game.chess_env import ChessGame
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 from chessai.search.mcts_worker_cpp import MCTSWorker
 
-raw = torch.load("models/best_model.pth", map_location="cpu")
-model = ChessCNN()
-model.load_state_dict(raw["model_state_dict"])
-model.eval()
+model = load_checkpoint("models/best_model.pth")[0]
 
 worker = MCTSWorker(worker_id=0, input_queue=None, output_queue=None,
                     simulations=50, batch_size=8)

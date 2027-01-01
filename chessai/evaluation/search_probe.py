@@ -24,19 +24,11 @@ import argparse
 import numpy as np
 import torch
 
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 
 
 # Probes run BEFORE the arena (GPU free) → use it when present, else CPU. Dynamic check.
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-def load(path):
-    raw = torch.load(path, map_location="cpu", weights_only=False)
-    sd = raw["model_state_dict"] if isinstance(raw, dict) and "model_state_dict" in raw else raw
-    sd = {k.removeprefix("_orig_mod."): v for k, v in sd.items()}
-    m = ChessCNN().eval(); m.load_state_dict(sd, strict=False)   # tolerate pre-aux checkpoints
-    return m.to(DEVICE)
 
 
 def latest_iter(data_dir):
@@ -63,7 +55,7 @@ def main():
         S.append(d["states"][idx]); P.append(d["policies"][idx])
     S = np.concatenate(S); P = np.concatenate(P)              # P = MCTS targets (sum to 1 over legal)
 
-    model = load(a.model)
+    model = load_checkpoint(a.model, DEVICE)[0]
     x = torch.from_numpy(S).float()
     parts = []
     with torch.no_grad():

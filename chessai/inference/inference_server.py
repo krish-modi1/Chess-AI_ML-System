@@ -6,7 +6,7 @@ import concurrent.futures
 import queue
 
 from chessai.config import SERVER_DEADLOCK_TIMEOUT
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 
 
 class InferenceServerError(RuntimeError):
@@ -92,7 +92,6 @@ class InferenceServer:
 
     def _serve(self):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        model = ChessCNN().to(self.device)
         self.streams = [torch.cuda.Stream() for _ in range(self.num_streams)]
         self.current_stream_idx = 0
 
@@ -113,17 +112,7 @@ class InferenceServer:
                        for _ in range(self.num_streams)]
         
         print(f"Server: Loading model from {self.model_path}")
-        # weights_only=False: these are the engine's OWN trusted checkpoints (self-generated), and
-        # they carry non-tensor metadata (e.g. numpy scalars in optimizer/scheduler state). Matches
-        # every other load site in the codebase; weights_only=True crashes on those globals.
-        checkpoint = torch.load(self.model_path, map_location=self.device, weights_only=False)
-        state = checkpoint.get('model_state_dict', checkpoint.get('state_dict', checkpoint))
-        if any(k.startswith('_orig_mod.') for k in state):
-            state = {k.removeprefix('_orig_mod.'): v for k, v in state.items()}
-        # strict=False: a pre-aux champion checkpoint lacks the aux-head keys; inference only
-        # reads policy+value, so random-init aux heads are harmless. (See auxiliary-targets plan.)
-        model.load_state_dict(state, strict=False)
-        model.eval()
+        model = load_checkpoint(self.model_path, self.device)[0]
         
         executor = concurrent.futures.ThreadPoolExecutor(max_workers=self.num_streams)
         print(f"Server Ready: Batch={self.batch_size}, Timeout={self.timeout}s, Streams={self.num_streams}, Device={self.device}")

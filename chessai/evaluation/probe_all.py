@@ -20,7 +20,7 @@ import argparse
 import numpy as np
 import torch
 
-from chessai.model.cnn import ChessCNN
+from chessai.model.checkpoints import load_checkpoint
 
 CLASS = {0: "win", 1: "draw", 2: "loss"}
 
@@ -28,15 +28,6 @@ CLASS = {0: "win", 1: "draw", 2: "loss"}
 # Probes run BEFORE the arena (GPU is free), so use it when present — far faster than CPU on a
 # GPU server; falls back to CPU on CPU-only boxes.
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-
-def load(path):
-    raw = torch.load(path, map_location="cpu", weights_only=False)
-    sd = raw["model_state_dict"] if isinstance(raw, dict) and "model_state_dict" in raw else (
-         raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw)
-    sd = {k.removeprefix("_orig_mod."): v for k, v in sd.items()}
-    m = ChessCNN().eval(); m.load_state_dict(sd, strict=False)   # tolerate pre-aux ckpts
-    return m.to(DEVICE)
 
 
 def infer(model, x, bs=1024):
@@ -89,7 +80,7 @@ def main():
     pols = {}
     print("=== VALUE HEAD (all positions) ===")
     for label, path in models:
-        pol, wdl = infer(load(path), x)
+        pol, wdl = infer(load_checkpoint(path, DEVICE)[0], x)
         av = np.abs(wdl[:, 0] - wdl[:, 2])               # |P(win)-P(loss)|
         acc = 100 * (wdl.argmax(1) == V).mean()
         by = {c: (wdl[V == c, c].mean() if (V == c).any() else float("nan")) for c in (0, 1, 2)}
