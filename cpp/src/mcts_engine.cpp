@@ -302,24 +302,8 @@ std::pair<std::string, py::array_t<float>> MCTSEngine::search(
             path.push_back(node);
 
             while (node->is_expanded()) {
-                std::uniform_real_distribution<float> epsilon_dist(0.0f, 1.0f);
-                constexpr float epsilon = 0.05f;
-
-                // Epsilon-greedy is an exploration aid for self-play only. Gate it on
-                // use_dirichlet so evaluation/arena (use_dirichlet=false) plays deterministic
-                // PUCT — otherwise 5% random selections add noise to strength/ELO measurements.
-                if (use_dirichlet && epsilon_dist(rng) < epsilon && node->children.size() > 1) {
-                    std::uniform_int_distribution<int> child_dist(0, node->children.size() - 1);
-                    int random_idx = child_dist(rng);
-                    auto it = node->children.begin();
-                    std::advance(it, random_idx);
-                    path.push_back(it->second);
-                    node = it->second;
-                } else {
-                    auto [action, next_node] = node->select_child();
-                    path.push_back(next_node);
-                    node = next_node;
-                }
+                node = node->select_child().second;
+                path.push_back(node);
             }
 
             // Apply virtual loss to EVERY node on the path (not just the leaf) so the next

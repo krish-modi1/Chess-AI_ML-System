@@ -1,0 +1,35 @@
+"""How the C++ search explores the tree."""
+import common  # noqa: F401  sets the search settings before the engine loads
+import numpy as np
+from chessai import mcts_engine_cpp
+from chessai.game.chess_env import ChessGame
+from chessai.game.move_encoding import move_to_index
+
+
+def one_move_policy(board):
+    """All the probability on one legal move. Every other move gets about e^-60."""
+    policy = np.full(4672, -30, np.float32)
+    policy[move_to_index(min(board.legal_moves()))] = 30
+    return policy
+
+
+def test_noise_only_at_the_root():
+    """Self-play's exploration is the root noise. Below the root the search must follow its formula: with all the
+    probability on one move and equal values, it never tries another."""
+    root, expected = ChessGame(), set()
+    for first in root.legal_moves():
+        game = ChessGame()
+        game.push(first)
+        for _ in range(40):
+            expected.add(game.board.board_fen())
+            game.push(min(game.legal_moves()))
+    reached = []
+
+    def evaluate(leaves):
+        reached.extend(leaf.fen().split()[0] for leaf in leaves)
+        return np.stack([one_move_policy(leaf) for leaf in leaves]), np.zeros(len(leaves), np.float32)
+
+    engine = mcts_engine_cpp.MCTSEngine(400, 1)
+    engine.search(mcts_engine_cpp.ChessBoard(), one_move_policy(root), 0.0, 0, evaluate, True)
+    strays = {fen for fen in reached if fen not in expected}
+    assert not strays, f"{len(strays)} of {len(reached)} positions came from random moves below the root"
