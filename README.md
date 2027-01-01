@@ -2,7 +2,10 @@
 
 AlphaZero-style chess engine: pretrained on human games from Lichess, then trained by self-play. PyTorch ResNet + C++ MCTS.
 
-**Current Elo**: about 2590 after 118 self-play iterations, measured with BayesElo against Stockfish 16 limited to 2500.
+**Current Elo**: the calibrated Elo of the champion (118 self-play iterations) is being measured.
+
+<!-- Fill in from the Vast run (tools/elo/eval_elo.py), then delete this comment and the sentence above:
+**Current Elo**: TODO ± TODO (95%), 1,500 games at 60 s + 0.6 s against Stockfish 16 at UCI_Elo TODO, TODO and TODO. -->
 
 ---
 
@@ -64,7 +67,7 @@ this machine. Without it, for example on a new clone, training starts at the ite
 champion is `models/best_model.pth`, or the file in `CHAMPION_PATH`. Promotions overwrite it.
 
 One iteration is: self-play with the champion, train a candidate on the last iterations of self-play, measure both
-against Stockfish, and promote the candidate if it is at least as strong. The loop is `chessai/pipeline/main.py`.
+against Stockfish, and promote the candidate if it is clearly stronger. The loop is `chessai/pipeline/main.py`.
 
 ### Settings
 
