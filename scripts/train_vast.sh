@@ -8,6 +8,8 @@
 #
 # Usage:  scripts/train_vast.sh                 in the foreground
 #         scripts/train_vast.sh --background    detached; stop with: kill -TERM $(cat logs/training.pid)
+#         scripts/train_vast.sh --setup         everything except starting the training
+#         TORCH_CUDA=cu128 scripts/train_vast.sh   another PyTorch build; an RTX 50 card needs cu128 or later
 #         SYNC_MODELS=1 scripts/train_vast.sh   first replace all models with the ones from Google Drive
 #         START_ITERATION=119 scripts/train_vast.sh   start with the self-play of iteration 119
 #         CHAMPION_PATH=models/other.pth scripts/train_vast.sh   use this champion; promotions overwrite it
@@ -19,10 +21,11 @@ cd "$ROOT"
 die() { echo "ERROR: $*" >&2; exit 1; }
 step() { printf '\n── %s\n' "$*"; }
 
-BACKGROUND=false
+BACKGROUND=false SETUP_ONLY=false
 case "${1:-}" in
   "") ;;
   --background) BACKGROUND=true ;;
+  --setup) SETUP_ONLY=true ;;
   *) die "unknown option: $1" ;;
 esac
 
@@ -51,9 +54,10 @@ if [[ -z "${VIRTUAL_ENV:-}" ]]; then
   source .venv/bin/activate
 fi
 # PyTorch first, from its CUDA 12.6 builds: the version on PyPI may need a newer driver. No change if it is there.
-python3 -m pip install -q --index-url https://download.pytorch.org/whl/cu126 torch
+python3 -m pip install -q --index-url "https://download.pytorch.org/whl/${TORCH_CUDA:-cu126}" torch
 python3 -m pip install -q -e .
-python3 -c "import torch; assert torch.cuda.is_available()" || die "PyTorch cannot use the GPU"
+# A real computation: a build that is too old for the card still reports it as available.
+python3 -c "import torch; torch.ones(1).cuda() + 1" || die "PyTorch cannot use the GPU (see TORCH_CUDA above)"
 
 # ── C++ engine ────────────────────────────────────────────────────────────────
 step "C++ engine"
@@ -79,6 +83,11 @@ elif [[ ! -f models/best_model.pth ]]; then
   python3 scripts/download_models.py
 else
   echo "models/best_model.pth is there"
+fi
+
+if $SETUP_ONLY; then
+  step "Setup done. For the tools: source .venv/bin/activate; export STOCKFISH_PATH=$STOCKFISH_PATH"
+  exit
 fi
 
 # ── Settings. The files win over the shell. ───────────────────────────────────
