@@ -58,4 +58,5 @@ def _promote_best():
     if NO_PROMOTE:
         print("  (NO_PROMOTE: keeping best_model.pth unchanged)")
     else:
-        shutil.copyfile(CANDIDATE_MODEL, BEST_MODEL)
+        shutil.copyfile(CANDIDATE_MODEL, BEST_MODEL + ".tmp")
+        os.replace(BEST_MODEL + ".tmp", BEST_MODEL)    # a crash during the copy leaves the old champion whole

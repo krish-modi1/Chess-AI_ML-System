@@ -5,6 +5,7 @@ import common
 import numpy as np
 import pytest
 import torch
+from chessai.model import checkpoints
 from chessai.model.checkpoints import _params_finite, load_checkpoint, read_checkpoint
 
 
@@ -64,3 +65,26 @@ def test_every_load_goes_through_the_loader():
              if p.suffix in (".py", ".sh")]
     loads = {str(p.relative_to(common.ROOT)) for p in files if re.search(r"torch\.load\(|strict=False", p.read_text())}
     assert loads == {"chessai/model/checkpoints.py"}
+
+
+def test_a_crash_during_promotion_keeps_the_champion(tmp_path, monkeypatch):
+    champion, candidate = tmp_path / "best_model.pth", tmp_path / "candidate.pth"
+    champion.write_bytes(b"old champion")
+    candidate.write_bytes(b"new champion")
+    monkeypatch.setattr(checkpoints, "BEST_MODEL", str(champion))
+    monkeypatch.setattr(checkpoints, "CANDIDATE_MODEL", str(candidate))
+    monkeypatch.setattr(checkpoints, "NO_PROMOTE", False)
+
+    def crash(source, target):
+        with open(target, "wb") as f:
+            f.write(b"new ch")
+        raise OSError("no space left")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(checkpoints.shutil, "copyfile", crash)
+        with pytest.raises(OSError):
+            checkpoints._promote_best()
+    assert champion.read_bytes() == b"old champion"
+    checkpoints._promote_best()
+    assert champion.read_bytes() == candidate.read_bytes() == b"new champion"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["best_model.pth", "candidate.pth"]
