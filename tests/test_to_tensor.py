@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
+from chessai.search.mcts_worker_cpp import cpp_board
 
 
 def boards(moves):
@@ -69,3 +70,18 @@ def test_repeated_position_in_history():
     case = next(c for c in common.CASES if c["name"] == "hist_repeat_2_then_move")
     py, py_hist, cpp = common.replay(case)
     assert_same(cpp.to_tensor(), py.to_tensor(py_hist))
+
+
+@pytest.mark.parametrize("fen, moves", [
+    ("r3k2r/8/8/8/8/8/6p1/R3K2R w Kq - 12 40", ""),
+    ("4k3/8/8/8/4P3/8/8/4K3 b - e3 0 1", ""),    # an en passant square that no pawn can use
+    ("4k3/P7/8/8/8/8/8/4K3 w - - 3 60", "a7a8q e8d7"),
+], ids=["castling-and-clocks", "en-passant", "with-moves"])
+def test_search_starts_from_the_games_position(fen, moves):
+    game, history = ChessGame(fen), collections.deque(maxlen=7)
+    for uci in moves.split():
+        assert game.push(uci)
+        history.appendleft(game.board.copy())
+    board = cpp_board(game.board)
+    assert_same(board.to_tensor(), game.to_tensor(list(history)))
+    assert sorted(board.legal_moves()) == sorted(game.legal_moves())

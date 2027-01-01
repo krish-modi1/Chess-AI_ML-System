@@ -1,13 +1,16 @@
 #include "chess_board.h"
 
+#include <sstream>
+
 ChessBoard::ChessBoard() : board_(), ep_square_(-1) {}
 
 ChessBoard::ChessBoard(const std::string &fen) : board_(fen), ep_square_(-1)
 {
-    // Initialise ep_square_ from the FEN if the library parsed one
-    auto ep = board_.enpassantSq();
-    if (ep != chess::Square::NO_SQ)
-        ep_square_ = ep.index();
+    // The en passant field, read directly: the library drops the square if no pawn can capture there.
+    std::string pieces, side, castling, ep;
+    std::istringstream(fen) >> pieces >> side >> castling >> ep;
+    if (ep.size() == 2)
+        ep_square_ = (ep[0] - 'a') + (ep[1] - '1') * 8;
 }
 
 // Everything but the cached legal moves: the search copies a board for every child, then plays a move on it.

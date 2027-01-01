@@ -19,8 +19,9 @@ from chessai.model.cnn import wdl_to_scalar
 
 
 def cpp_board(board):
-    """The C++ ChessBoard of a chess.Board. Replays its moves, because history and repetitions are not in a FEN."""
-    result = mcts_engine_cpp.ChessBoard()
+    """The C++ ChessBoard of a chess.Board. Replays its moves from the position it started from, because history and
+    repetitions are not in a FEN."""
+    result = mcts_engine_cpp.ChessBoard(board.root().fen(en_passant="fen"))
     for move in board.move_stack:
         result.push(move.uci())
     return result
