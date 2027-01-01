@@ -169,7 +169,7 @@ def evaluate_candidate(iteration):
     probe_markers = run_probes(iteration)
     cleanup_memory() # Clear VRAM before launching multiple evaluation workers
 
-    est_elo = None
+    est_elo = est_hi = None
     win_rate = None
     sf_gate = STOCKFISH_GATE and not NO_PROMOTE
 
@@ -197,10 +197,11 @@ def evaluate_candidate(iteration):
         cleanup_memory()
         champ_wr, champ_elo, champ_hi = _champ_sf_score(iteration)   # re-measures on best_model OR anchor change
         cleanup_memory()
-        cand_wr, cand_elo, _ = _sf_eval(CANDIDATE_MODEL, iteration, "cand")
+        cand_wr, cand_elo, cand_result = _sf_eval(CANDIDATE_MODEL, iteration, "cand")
         promote, reason = gate_decision(cand_wr, cand_elo, champ_wr, champ_elo, champ_hi)
         print(f" [SF-gate] {'⭐ PROMOTED' if promote else 'rejected'}: {reason}")
-        est_elo = cand_elo if promote else champ_elo    # the Elo of whoever is champion now, None if not measurable
+        # the Elo of whoever is champion now, None if not measurable, and the upper end of its interval
+        est_elo, est_hi = (cand_elo, cand_result["elo_upper"]) if promote else (champ_elo, champ_hi)
         # Record the SF-gate A/B scores into metrics.json (via probe markers) so the gate decision is
         # trackable per-iter alongside the diagnostic arena WR. est_elo already carries the champion's Elo.
         gate_markers = {"sf_gate_champ_wr": None if champ_wr is None else round(champ_wr, 4),
@@ -214,12 +215,13 @@ def evaluate_candidate(iteration):
             print(f" [Arena] ⭐ Candidate PROMOTED! (WR >= {100*PROMOTION_WIN_RATE:.0f}%) ⭐")
         else:
             print(f" [Arena] Candidate rejected (WR < {100*PROMOTION_WIN_RATE:.0f}%).")
-    return {"promote": promote, "sf_gate": sf_gate, "win_rate": win_rate, "elo": est_elo, "markers": probe_markers}
+    return {"promote": promote, "sf_gate": sf_gate, "win_rate": win_rate, "elo": est_elo, "elo_hi": est_hi,
+            "markers": probe_markers}
 
 
 def record_evaluation(iteration, evaluation, logger, p_loss, v_loss, train_metrics=None):
     """After the promotion: measure the champion's Elo if the gate has not done so, then write metrics.json."""
-    sf_gate, est_elo = evaluation["sf_gate"], evaluation["elo"]
+    sf_gate, est_elo, est_hi = evaluation["sf_gate"], evaluation["elo"], evaluation["elo_hi"]
     arena_promoted = evaluation["promote"] and not sf_gate
 
     # STOCKFISH EVALUATION — Elo vs Stockfish. With STOCKFISH_EVERY_ITER (default on) we measure
@@ -246,7 +248,7 @@ def record_evaluation(iteration, evaluation, logger, p_loss, v_loss, train_metri
                 pgn_path=pgn_path,
             )
             if bayeselo_results:
-                est_elo = bayeselo_results['model_elo']
+                est_elo, est_hi = bayeselo_results['model_elo'], bayeselo_results['elo_upper']
                 sf_w = bayeselo_results['win_count']; sf_d = bayeselo_results['draw_count']
                 sf_fd = bayeselo_results.get('forced_draw_count', 0); sf_l = bayeselo_results['loss_count']
                 sf_total = sf_w + sf_d + sf_fd + sf_l
@@ -268,4 +270,5 @@ def record_evaluation(iteration, evaluation, logger, p_loss, v_loss, train_metri
         print(f" [Stockfish] Skipped (STOCKFISH_EVERY_ITER=0, no promotion).")
 
     logger.log(iteration, p_loss, v_loss, evaluation["win_rate"], est_elo, stockfish_elo=STOCKFISH_ELO,
-               probe=evaluation["markers"], train=train_metrics)
+               probe=evaluation["markers"], train=train_metrics,
+               elo_ci=None if est_elo is None or est_hi is None else est_hi - est_elo)

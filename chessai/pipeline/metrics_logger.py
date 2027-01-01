@@ -10,7 +10,8 @@ class MetricsLogger:
     """Log training metrics to JSON file."""
 
     @staticmethod
-    def log(iteration, p_loss, v_loss, arena_win_rate, elo, stockfish_elo=None, probe=None, train=None):
+    def log(iteration, p_loss, v_loss, arena_win_rate, elo, stockfish_elo=None, probe=None, train=None,
+            elo_ci=None):
         """
         Log iteration metrics.
 
@@ -21,6 +22,7 @@ class MetricsLogger:
             arena_win_rate: Win rate from arena evaluation (0-1)
             elo: Model Elo rating from BayesElo (or None)
             stockfish_elo: Stockfish Elo used for evaluation
+            elo_ci: How far the 95% interval reaches above elo. Dropped with an elo that is carried forward
             probe: Optional dict of offline-probe markers (value_acc_gap, search_kl, ...) merged in
             train: Optional dict of extra training metrics (val_policy_loss, val_value_loss,
                    train_acc, val_acc, kl_anchor, grad_norm) merged in
@@ -63,6 +65,7 @@ class MetricsLogger:
             "arena_win_rate": float(arena_win_rate) if arena_win_rate is not None else None,
             "model_elo": float(elo) if elo is not None else None,
             "elo_measured": elo_measured,
+            "elo_ci": float(elo_ci) if elo_measured and elo_ci is not None else None,
             "stockfish_elo": int(stockfish_elo) if stockfish_elo is not None else None,
         }
         if train:
