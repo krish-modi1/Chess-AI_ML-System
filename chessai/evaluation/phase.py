@@ -13,6 +13,8 @@ from chessai.evaluation.stockfish_match import run_stockfish_eval_gpu
 from chessai.utils.paths import BEST_MODEL, CANDIDATE_MODEL, CHAMP_SF_CACHE, DATA_DIR, MODEL_DIR, PGN_DIR, ROOT
 from chessai.utils.process import cleanup_memory
 
+MIN_GAMES_PERCENT = 95    # a match with fewer finished games decides nothing
+
 
 def run_probes(iteration):
     """Offline diagnostics (read-only) run before the arena: value-head calibration vs the champion
@@ -78,8 +80,8 @@ def run_probes(iteration):
 
 
 def _sf_eval(model_path, iteration, tag, num_games=None):
-    """One Stockfish match for `model_path`; returns (win_rate, elo, results) or (None, None, None).
-    Used by the STOCKFISH_GATE. win_rate counts draws as 0.5. num_games defaults to STOCKFISH_GAMES."""
+    """One Stockfish match for `model_path`; returns (win_rate, elo, results) or (None, None, None), also when too
+    few games finished, so that nothing is promoted or cached on them. Used by the STOCKFISH_GATE. win_rate counts draws as 0.5. num_games defaults to STOCKFISH_GAMES."""
     n = num_games or STOCKFISH_GAMES
     pgn_path = f"{PGN_DIR}/iter_{iteration}_{tag}_{int(time.time())}.pgn"
     try:
@@ -94,6 +96,10 @@ def _sf_eval(model_path, iteration, tag, num_games=None):
     tot = w + d + fd + l
     wr = (w + 0.5 * fd + 0.5 * d) / tot if tot else 0.0
     print(f" [SF-gate] {tag:5s}: {wr*100:5.1f}%  ({w}W-{d}D-{fd}FD-{l}L)  Elo {r['model_elo']}  [{tot} games]")
+    if 100 * tot < MIN_GAMES_PERCENT * n:
+        print(f" [SF-gate] ⚠️ {tag}: only {tot} of {n} games finished, fewer than {MIN_GAMES_PERCENT}%. This score does "
+              "not count and is not saved; the reason is in the match's messages above.")
+        return None, None, None
     return wr, r['model_elo'], r
 
 
@@ -144,13 +150,14 @@ def _champ_sf_score(iteration):
 
 def gate_decision(cand_wr, cand_elo, champ_wr, champ_elo, champ_hi):
     """(promote, reason) from the two Stockfish matches. The champion stays unless the candidate is clearly better:
-      - a match without a result, or a candidate that scored 0: no
+      - a match that failed or is incomplete, or a candidate that scored 0: no
       - both Elos measured: yes if the candidate's is above the upper end of the champion's 95% interval. Comparing
         with the champion's Elo itself promoted coin flips (iterations 103-107: 4 promotions, and no gain)
       - a sweep has no Elo. If either side scored 0% or 100%: yes if the candidate's win rate is higher
     A tie is not higher, so it keeps the champion."""
     if cand_wr is None or champ_wr is None:
-        return False, "a Stockfish match gave no result"
+        who = " and ".join(name for name, wr in (("candidate", cand_wr), ("champion", champ_wr)) if wr is None)
+        return False, f"no complete Stockfish match for the {who}, so the champion stays"
     rates = f"win rate {cand_wr:.1%} against the champion's {champ_wr:.1%}"
     if cand_wr == 0:
         return False, f"the candidate scored nothing ({rates})"
@@ -210,8 +217,13 @@ def evaluate_candidate(iteration):
                         "sf_gate_champ_hi": champ_hi}   # the promotion bar (champion's CI upper)
         probe_markers = {**(probe_markers or {}), **gate_markers}
     else:
-        promote = win_rate >= PROMOTION_WIN_RATE
-        if promote:
+        # An arena that stops early is decided: enough points even if every missing game were lost.
+        complete = 100 * total_game_count >= MIN_GAMES_PERCENT * total_games
+        promote = win_rate >= PROMOTION_WIN_RATE and (complete or total_score / total_games >= PROMOTION_WIN_RATE)
+        if win_rate >= PROMOTION_WIN_RATE and not promote:
+            print(f" [Arena] Candidate rejected: only {total_game_count} of {total_games} games finished, fewer than "
+                  f"{MIN_GAMES_PERCENT}%, so the champion stays.")
+        elif promote:
             print(f" [Arena] ⭐ Candidate PROMOTED! (WR >= {100*PROMOTION_WIN_RATE:.0f}%) ⭐")
         else:
             print(f" [Arena] Candidate rejected (WR < {100*PROMOTION_WIN_RATE:.0f}%).")

@@ -41,3 +41,45 @@ def test_metrics_get_the_elo_with_its_interval(cand, elo, ci, tmp_path, monkeypa
     phase.record_evaluation(1, phase.evaluate_candidate(1), metrics_logger.MetricsLogger, 1.0, 0.5)
     [entry] = json.loads((tmp_path / "metrics.json").read_text())
     assert (entry["model_elo"], entry["elo_ci"], entry["elo_measured"]) == (elo, ci, elo is not None)
+
+
+def _stockfish_match(finished, wins):
+    """A stand-in for run_stockfish_eval_gpu."""
+    return lambda **_: dict(win_count=wins, draw_count=0, loss_count=finished - wins, model_elo=2600, elo_upper=2620)
+
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    for name, value in dict(run_probes=lambda i: None, cleanup_memory=lambda: None, NO_PROMOTE=False, STOCKFISH_GATE=True,
+                            STOCKFISH_GAMES=300, CHAMP_SF_CACHE=str(tmp_path / "champ_sf.json")).items():
+        monkeypatch.setattr(phase, name, value)
+    return monkeypatch
+
+
+@pytest.mark.parametrize("finished, counts", [(284, False), (285, True), (297, True)])
+def test_a_short_champion_match_is_not_saved(gate, tmp_path, capsys, finished, counts):
+    gate.setattr(phase, "run_stockfish_eval_gpu", _stockfish_match(finished, 200))
+    assert (phase._champ_sf_score(1)[1] == 2600) is counts
+    assert (tmp_path / "champ_sf.json").exists() is counts
+    assert (f"only {finished} of 300 games finished" in capsys.readouterr().out) is not counts
+
+
+@pytest.mark.parametrize("finished, promote", [(284, False), (285, True)])
+def test_a_short_candidate_match_does_not_promote(gate, capsys, finished, promote):
+    gate.setattr(phase, "_champ_sf_score", lambda i: tuple(CHAMPION.values()))
+    gate.setattr(phase, "run_stockfish_eval_gpu", _stockfish_match(finished, 250))
+    result = phase.evaluate_candidate(1)
+    assert result["promote"] is promote and result["elo"] == (2600 if promote else 2500)
+    assert ("no complete Stockfish match for the candidate" in capsys.readouterr().out) is not promote
+
+
+@pytest.mark.parametrize("wins, losses, promote", [
+    (380, 20, True),
+    (220, 20, True),     # stopped early: 55% even if the other 160 games were lost
+    (200, 20, False),    # 91%, but 180 games are missing
+])
+def test_arena_with_missing_games(gate, wins, losses, promote):
+    for name, value in dict(STOCKFISH_GATE=False, EVAL_WORKERS=100, GAMES_PER_EVAL_WORKER=4, PROMOTION_WIN_RATE=0.55,
+                            run_arena_eval_gpu=lambda *a: dict(wins=wins, draws=0, losses=losses, forced_draws=0)).items():
+        gate.setattr(phase, name, value)
+    assert phase.evaluate_candidate(1)["promote"] is promote
