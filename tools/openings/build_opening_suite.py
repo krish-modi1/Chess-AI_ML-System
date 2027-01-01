@@ -10,9 +10,11 @@ suite is clean.
 import os, io, collections, urllib.request, zipfile
 import chess, chess.engine, chess.pgn
 
+from chessai.config import STOCKFISH_PATH
+from chessai.evaluation.match import open_stockfish
+
 ROOT      = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT       = f"{ROOT}/assets/openings_suite.txt"
-SF        = "/usr/games/stockfish"
 
 TARGET_PLY   = 8          # opening depth in plies (4 moves/side) — matches the old book's depth range
 BAND_CP      = 70         # keep |white-POV eval| <= 0.70 pawns (drop already-won/lost openings)
@@ -98,6 +100,7 @@ CURATED = [
 
 
 def main():
+    eng = open_stockfish(STOCKFISH_PATH)
     a2 = fetch_a2()
     curated = set()
     for line in CURATED:
@@ -107,7 +110,6 @@ def main():
 
     print(f"\npool: A2={len(a2)} curated={len(curated)}")
 
-    eng = chess.engine.SimpleEngine.popen_uci(SF)
     def validate_and_eval(ucis):
         """Replay legally → no tempo-waste round-trip → non-terminal → SF white-POV eval in band.
         Returns (final_fen, cp) or None. Tempo-waste = a NON-capture move later exactly reversed

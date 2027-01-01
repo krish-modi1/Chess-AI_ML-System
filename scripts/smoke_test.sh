@@ -643,12 +643,12 @@ parse "$out"
 # =============================================================================
 header "9. Evaluation" 7
 
-# Greps the match workers that the pipeline runs.
-src_check "evaluation/arena.py: arena worker resets the tree per game"  "chessai/evaluation/arena.py" 'cand.reset_cache(); champ.reset_cache()'
-src_check "evaluation/arena.py: arena worker advances both trees"       "chessai/evaluation/arena.py" 'cand.advance_root(mv); champ.advance_root(mv)'
-src_check "evaluation/stockfish_match.py: SF eval worker resets the tree"         "chessai/evaluation/stockfish_match.py" 'worker.reset_cache()'
-src_check "evaluation/stockfish_match.py: SF eval worker advances the tree"       "chessai/evaluation/stockfish_match.py" 'worker.advance_root(mv)'
-src_check "evaluation/arena.py: eval workers guard illegal pushes"      "chessai/evaluation/arena.py" 'if not game.push(mv):'
+# Greps the match code that the pipeline runs.
+src_check "evaluation/match.py: resets the tree per game"        "chessai/evaluation/match.py" 'self.worker.reset_cache()'
+src_check "evaluation/match.py: advances the tree"               "chessai/evaluation/match.py" 'self.worker.advance_root(uci)'
+src_check "evaluation/match.py: an illegal move is an error"     "chessai/evaluation/match.py" 'raise RuntimeError(f"illegal move'
+src_check "evaluation/arena.py: plays through the match module"  "chessai/evaluation/arena.py" 'run_match(Network('
+src_check "evaluation/stockfish_match.py: plays through the match module" "chessai/evaluation/stockfish_match.py" 'run_match(Network('
 src_check "metrics_logger.py: MetricsLogger writes atomically"  "chessai/pipeline/metrics_logger.py" 'os.replace(tmp, metrics_file)'
 src_check "metrics_logger.py: uses 'model_elo' metrics key"     "chessai/pipeline/metrics_logger.py" '"model_elo"' 
 
@@ -674,20 +674,20 @@ def warn_check(name, fn):
     except Exception as e:
         print(f"WARN: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
-sf_path = os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish")
+sf_path = os.environ.get("STOCKFISH_PATH") or os.path.expanduser("~/.local/bin/stockfish")
 warn_check(f"stockfish binary exists ({sf_path})",
     lambda: None if os.path.exists(sf_path)
             else (_ for _ in ()).throw(Exception("not found — eval phase will fail")))
 
 if os.path.exists(sf_path):
-    import chess as chess_lib
-    import chess.engine
+    from chessai.evaluation.match import StockfishPlayer
+    from chessai.game.chess_env import ChessGame
     def test_sf():
-        with chess.engine.SimpleEngine.popen_uci(sf_path) as eng:
-            board = chess_lib.Board()
-            result = eng.play(board, chess.engine.Limit(time=0.05))
-            assert result.move is not None, "no move returned"
-    warn_check("stockfish responds to UCI play command", test_sf)
+        sf = StockfishPlayer(1320, seconds=0.05, path=sf_path)
+        sf.start_game()
+        assert sf.move(ChessGame()), "no move returned"
+        sf.close()
+    warn_check("Stockfish 16 plays a move at a limited strength", test_sf)
 else:
     print("SKIP:1 stockfish play check (no binary)")
 PY
@@ -907,7 +907,7 @@ for f in train_vast.sh smoke_local.sh; do
 done
 src_check "train_vast.sh: installs the package"          "scripts/train_vast.sh" 'pip install .*-e \.'
 src_check "train_vast.sh: builds the C++ engine"         "scripts/train_vast.sh" 'cmake --build cpp/build'
-src_check "train_vast.sh: builds Stockfish 16"           "scripts/train_vast.sh" 'branch sf_16 '
+src_check "build_stockfish.sh: builds Stockfish 16"      "scripts/build_stockfish.sh" 'branch sf_16 '
 src_check "train_vast.sh: builds BayesElo"               "scripts/train_vast.sh" 'g++ -o bayeselo'
 src_check "train_vast.sh: downloads the models"          "scripts/train_vast.sh" 'download_models.py'
 src_check "train_vast.sh: runs chessai.pipeline.main"    "scripts/train_vast.sh" 'chessai.pipeline.main'

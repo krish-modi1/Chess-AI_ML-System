@@ -7,38 +7,23 @@ Usage:
 
 Options:
   --sims N        MCTS simulations per AI move (default 200)
-  --elo N         Stockfish ELO limit (default 1200)
+  --elo N         Stockfish ELO limit (default 1320, the lowest)
   --ai-color W|B  Which color our AI plays (default W)
   --moves N       Max half-moves before declaring draw (default 80)
-  --stockfish P   Path to stockfish binary (auto-detected if omitted)
+  --stockfish P   Path of Stockfish 16 (default: $STOCKFISH_PATH)
 """
-import sys, os, queue, time, argparse, shutil
+import sys, os, queue, argparse
 
 import torch
 import chess
-import chess.engine
 
-from chessai.game.chess_env import ChessGame
+from chessai.config import STOCKFISH_PATH
+from chessai.evaluation.match import SearchPlayer, StockfishPlayer, play_game
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
 from chessai.utils.paths import MODEL_DIR
 
 from board_display import board_to_string, uci_to_san
-
-
-def find_stockfish() -> str:
-    # Common locations
-    candidates = [
-        shutil.which("stockfish"),
-        "/usr/games/stockfish",
-        "/usr/bin/stockfish",
-        "/usr/local/bin/stockfish",
-        os.path.join(os.path.dirname(__file__), "stockfish"),
-    ]
-    for p in candidates:
-        if p and os.path.isfile(p) and os.access(p, os.X_OK):
-            return p
-    return None
 
 
 def main():
@@ -47,15 +32,8 @@ def main():
     parser.add_argument("--elo", type=int, default=1320)
     parser.add_argument("--ai-color", choices=["W", "B"], default="W")
     parser.add_argument("--moves", type=int, default=80)
-    parser.add_argument("--stockfish", type=str, default=None)
+    parser.add_argument("--stockfish", default=STOCKFISH_PATH)
     args = parser.parse_args()
-
-    # ── Locate Stockfish ─────────────────────────────────────────────────
-    sf_path = args.stockfish or find_stockfish()
-    if not sf_path:
-        print("ERROR: Stockfish not found. Install it (apt install stockfish) or pass --stockfish PATH")
-        sys.exit(1)
-    print(f"Stockfish: {sf_path}")
 
     # ── Load our model ───────────────────────────────────────────────────
     model_path = os.path.join(MODEL_DIR, "best_model.pth")
@@ -83,20 +61,7 @@ def main():
         seed=42,
     )
 
-    # ── Stockfish engine ─────────────────────────────────────────────────
-    sf_engine = chess.engine.SimpleEngine.popen_uci(sf_path)
-    # Clamp ELO to the engine's supported range
-    elo_option = sf_engine.options.get("UCI_Elo")
-    elo = args.elo
-    if elo_option:
-        if elo_option.min is not None:
-            elo = max(elo, elo_option.min)
-        if elo_option.max is not None:
-            elo = min(elo, elo_option.max)
-    if elo != args.elo:
-        print(f"Note: ELO clamped to {elo} (engine range {elo_option.min}–{elo_option.max})")
-    sf_engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
-    args.elo = elo  # update for display
+    sf = StockfishPlayer(args.elo, seconds=0.5, path=args.stockfish)
 
     ai_is_white = (args.ai_color == "W")
     ai_label = f"Our AI ({args.sims} sims)"
@@ -107,75 +72,30 @@ def main():
     print(f"  {(ai_label if ai_is_white else sf_label):30s}  vs  {(sf_label if ai_is_white else ai_label):20s}")
     print(f"{'=' * 60}")
 
-    game = ChessGame()
-    move_count = 0
-
-    try:
-        while move_count < args.moves:
-            board = game.board
-            if board.is_game_over():
-                break
-
-            is_white_turn = (board.turn == chess.WHITE)
-            ai_turn = (is_white_turn == ai_is_white)
-            move_num = board.fullmove_number
-            side = "White" if is_white_turn else "Black"
-
-            print(f"\n{'─' * 60}")
-            print(f"  Move {move_num} — {side}  ({'AI' if ai_turn else 'Stockfish'})")
-            print(board_to_string(board))
-
-            if ai_turn:
-                # Our AI move via W2 C++ board
-                t0 = time.time()
-                uci, _ = worker.search_direct(
-                    game, model,
-                    temperature=0.1,
-                )
-                elapsed = time.time() - t0
-                san = uci_to_san(board, uci)
-                print(f"\n  AI plays: {san} ({uci})  [{elapsed:.1f}s]")
-            else:
-                # Stockfish move
-                t0 = time.time()
-                result = sf_engine.play(
-                    board,
-                    chess.engine.Limit(time=0.5),
-                )
-                elapsed = time.time() - t0
-                uci = result.move.uci()
-                san = uci_to_san(board, uci)
-                print(f"\n  Stockfish plays: {san} ({uci})  [{elapsed:.1f}s]")
-
-            # Apply move
-            game.push(uci)
-            worker.advance_root(uci)
-            move_count += 1
-
-        # ── Game over ─────────────────────────────────────────────────────
-        print(f"\n{'=' * 60}")
+    def show(game, uci):
         board = game.board
+        ai_turn = (board.turn == chess.WHITE) == ai_is_white
+        print(f"\n{'─' * 60}")
+        print(f"  Move {board.fullmove_number} — {'White' if board.turn else 'Black'}  ({'AI' if ai_turn else 'Stockfish'})")
         print(board_to_string(board))
+        print(f"\n  {'AI' if ai_turn else 'Stockfish'} plays: {uci_to_san(board, uci)} ({uci})")
 
-        if board.is_game_over():
-            result = board.result()
-            outcome = board.outcome()
-            if outcome and outcome.winner is not None:
-                winner_is_white = outcome.winner
-                if winner_is_white == ai_is_white:
-                    verdict = f"Our AI wins!  ({result})"
-                else:
-                    verdict = f"Stockfish wins.  ({result})"
-            else:
-                verdict = f"Draw.  ({result})"
-        else:
-            verdict = f"Move limit reached ({args.moves} half-moves) — position not resolved."
-
-        print(f"\n  {verdict}")
-        print(f"{'=' * 60}\n")
-
+    ai = SearchPlayer(worker, model)
+    try:
+        game, result = play_game(*((ai, sf) if ai_is_white else (sf, ai)), args.moves, on_move=show)
     finally:
-        sf_engine.quit()
+        sf.close()
+
+    print(f"\n{'=' * 60}")
+    print(board_to_string(game.board))
+    if not game.is_over:
+        verdict = f"Move limit reached ({args.moves} half-moves) — draw."
+    elif result == "1/2-1/2":
+        verdict = f"Draw.  ({result})"
+    else:
+        verdict = f"{'Our AI wins!' if (result == '1-0') == ai_is_white else 'Stockfish wins.'}  ({result})"
+    print(f"\n  {verdict}")
+    print(f"{'=' * 60}\n")
 
 
 if __name__ == "__main__":

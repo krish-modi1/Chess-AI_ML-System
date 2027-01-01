@@ -22,8 +22,8 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 # ── Preconditions ─────────────────────────────────────────────────────────────
 "$PYTHON" -c "import torch, sys; sys.exit(not torch.cuda.is_available())" \
   || die "no CUDA GPU: the inference server (inference_server.py) cannot run on CPU"
-export STOCKFISH_PATH="${STOCKFISH_PATH:-$(command -v stockfish || echo /usr/games/stockfish)}"
-[[ -x "$STOCKFISH_PATH" ]] || die "Stockfish not found (set STOCKFISH_PATH)"
+export STOCKFISH_PATH="${STOCKFISH_PATH:-$HOME/.local/bin/stockfish}"
+[[ -x "$STOCKFISH_PATH" ]] || die "Stockfish 16 not found at $STOCKFISH_PATH (scripts/build_stockfish.sh builds it)"
 [[ -x "$REPO/third_party/BayesElo/bayeselo" ]] || die "third_party/BayesElo/bayeselo is not built"
 TAG=$("$PYTHON" -c "import sys; print(f'cpython-{sys.version_info.major}{sys.version_info.minor}')")
 SO=$(ls "$REPO"/chessai/mcts_engine_cpp."$TAG"*.so 2>/dev/null | head -1) || true

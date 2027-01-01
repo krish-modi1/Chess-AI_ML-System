@@ -1,5 +1,6 @@
 {
   "_doc": "FROZEN Elo anchor definition for the training loop. The 1524-vs-846 drift was caused by DIFFERENT Stockfish binaries; pinning the binary + using fixed NODES (not wall-time) makes every anchor bit-identical on any machine. Do not change these values once games have been rated against them — add new higher anchors instead.",
+  "needs_recalibration": "Measured with Stockfish 16.1. Everything else now uses Stockfish 16, so run calibrate_anchors.py again before comparing these Elos with the promotion gate's.",
   "sf_version": "sf_16.1",
   "sf_build": "compiled from source, tag sf_16.1, ARCH=x86-64-sse41-popcnt (same binary local + CARC)",
   "scale_pin": "A_low == 1320 (defined); all other Elos are relative to it via BayesElo",

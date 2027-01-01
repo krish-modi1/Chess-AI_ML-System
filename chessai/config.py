@@ -139,15 +139,15 @@ PROMOTION_WIN_RATE      = float(env["PROMOTION_WIN_RATE"])
 # 1: promote the candidate if its Elo against Stockfish is at least the champion's. The arena is then only logged.
 # 0: promote on the arena win rate.
 STOCKFISH_GATE          = env.get("STOCKFISH_GATE", "0") == "1"
-STOCKFISH_PATH          = env.get("STOCKFISH_PATH", "/usr/games/stockfish")
+STOCKFISH_PATH          = env.get("STOCKFISH_PATH")    # must be Stockfish 16; scripts/build_stockfish.sh builds it
 STOCKFISH_ELO           = int(env["STOCKFISH_ELO"])
 STOCKFISH_GAMES         = int(env["STOCKFISH_GAMES"])
 STOCKFISH_WORKERS       = int(env["STOCKFISH_WORKERS"])
 STOCKFISH_EVERY_ITER    = env["STOCKFISH_EVERY_ITER"] == "1"
 # Stockfish thinks for this many nodes per move, which is reproducible. 0: 0.1 seconds.
 STOCKFISH_NODES         = int(env.get("STOCKFISH_NODES", 0))
-# Time limit for collecting results: this many seconds times the games of the busiest worker.
-SF_EVAL_DEADLINE_PER_GAME = int(env.get("SF_EVAL_DEADLINE_PER_GAME", 1200))
+# Time limit of a match, in seconds for each round of games (one per worker).
+MATCH_DEADLINE_PER_GAME = int(env.get("MATCH_DEADLINE_PER_GAME", 1200))
 
 # --- SIMS_DIAGNOSTIC=1: play the champion against itself at two search depths, then exit ---
 SIMS_DIAGNOSTIC = env.get("SIMS_DIAGNOSTIC", "0") == "1"

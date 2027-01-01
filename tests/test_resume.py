@@ -32,6 +32,7 @@ def run(tmp_path, monkeypatch):
                                      START_ITERATION=start_iteration, ITERATIONS=1000, setup_child_logging=mock.DEFAULT,
                                      TimeoutHandler=mock.Mock(return_value=mock.Mock(timeout_seconds=1)),
                                      GracefulKiller=mock.DEFAULT, stop_if_requested=mock.DEFAULT,
+                                     require_stockfish=mock.DEFAULT,
                                      run_iteration=mock.Mock(side_effect=main.StopRequested)), \
                     mock.patch.object(main.mp, "set_start_method"):
                 main.main()

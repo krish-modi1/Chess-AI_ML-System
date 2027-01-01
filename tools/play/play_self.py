@@ -12,12 +12,12 @@ Options:
   --seed-w N   RNG seed for White (default 0)
   --seed-b N   RNG seed for Black (default 1)
 """
-import sys, os, queue, time, argparse
+import sys, os, queue, argparse
 
 import torch
 import chess
 
-from chessai.game.chess_env import ChessGame
+from chessai.evaluation.match import SearchPlayer, play_game
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.model.cnn import ChessCNN
 from chessai.utils.paths import MODEL_DIR
@@ -51,8 +51,8 @@ def main():
     model.eval()
 
     # ── Two independent MCTS workers, one per side ───────────────────────
-    def make_worker(seed):
-        return MCTSWorker(
+    def make_player(seed):
+        worker = MCTSWorker(
             worker_id=seed,
             input_queue=queue.Queue(),
             output_queue=queue.Queue(),
@@ -60,69 +60,30 @@ def main():
             batch_size=8,
             seed=seed,
         )
-
-    workers = {
-        chess.WHITE: make_worker(args.seed_w),
-        chess.BLACK: make_worker(args.seed_b),
-    }
+        return SearchPlayer(worker, model, temperature=args.temp)
 
     print(f"\n{'=' * 60}")
     print(f"  AI (White, seed={args.seed_w})  vs  AI (Black, seed={args.seed_b})")
     print(f"  {args.sims} sims/move  |  temperature {args.temp}  |  max {args.moves} half-moves")
     print(f"{'=' * 60}")
 
-    game = ChessGame()
-    move_count = 0
     pgn_moves = []
 
-    while move_count < args.moves:
+    def show(game, uci):
         board = game.board
-        if board.is_game_over():
-            break
-
-        side = board.turn
-        side_label = "White" if side == chess.WHITE else "Black"
-        worker = workers[side]
-        move_num = board.fullmove_number
-
+        side = "White" if board.turn == chess.WHITE else "Black"
+        pgn_moves.append(uci_to_san(board, uci))
         print(f"\n{'─' * 60}")
-        print(f"  Move {move_num} — {side_label}")
+        print(f"  Move {board.fullmove_number} — {side}")
         print(board_to_string(board))
+        print(f"\n  {side} plays: {pgn_moves[-1]} ({uci})")
 
-        t0 = time.time()
-        uci, _ = worker.search_direct(
-            game, model,
-            temperature=args.temp,
-        )
-        elapsed = time.time() - t0
-
-        san = uci_to_san(board, uci)
-        print(f"\n  {side_label} plays: {san} ({uci})  [{elapsed:.1f}s]")
-        pgn_moves.append(san)
-
-        # Both workers advance their cached root with the played move
-        game.push(uci)
-        for w in workers.values():
-            w.advance_root(uci)
-
-        move_count += 1
+    game, result = play_game(make_player(args.seed_w), make_player(args.seed_b), args.moves, on_move=show)
 
     # ── Final board + result ──────────────────────────────────────────────
-    board = game.board
     print(f"\n{'=' * 60}")
-    print(board_to_string(board))
-
-    if board.is_game_over():
-        result = board.result()
-        outcome = board.outcome()
-        if outcome and outcome.winner is not None:
-            winner = "White" if outcome.winner == chess.WHITE else "Black"
-            verdict = f"{winner} wins  ({result})"
-        else:
-            verdict = f"Draw  ({result})"
-    else:
-        verdict = f"Move limit reached ({args.moves} half-moves) — adjudicated draw"
-        result = "1/2-1/2"
+    print(board_to_string(game.board))
+    verdict = result if game.is_over else f"Move limit reached ({args.moves} half-moves) — draw"
 
     # Print PGN-style move list
     pgn = ""

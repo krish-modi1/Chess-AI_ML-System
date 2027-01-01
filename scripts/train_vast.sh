@@ -62,20 +62,9 @@ cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(com
 cmake --build cpp/build -j "$(nproc)"    # copies the engine into chessai/
 python3 -c "from chessai import mcts_engine_cpp; print('Built', mcts_engine_cpp.__file__)"
 
-# ── Stockfish 16, the version the Elo anchors were measured with. Others play differently at the same UCI_Elo.
 step "Stockfish 16"
-export STOCKFISH_PATH="$HOME/.local/bin/stockfish"
-is_sf16() { [[ "$("$STOCKFISH_PATH" --version 2>/dev/null)" == *"Stockfish 16 "* ]]; }
-if ! is_sf16; then
-  BUILD="$(mktemp -d)"
-  git clone -q --depth 1 --branch sf_16 https://github.com/official-stockfish/Stockfish.git "$BUILD"
-  make -C "$BUILD/src" -j "$(nproc)" build ARCH=x86-64-sse41-popcnt > "$BUILD/build.log" 2>&1 \
-    || { tail -20 "$BUILD/build.log" >&2; die "the Stockfish build failed"; }
-  mkdir -p "$(dirname "$STOCKFISH_PATH")"
-  cp "$BUILD/src/stockfish" "$STOCKFISH_PATH"
-  rm -rf "$BUILD"
-  is_sf16 || die "$STOCKFISH_PATH is not Stockfish 16"
-fi
+STOCKFISH_PATH="$(scripts/build_stockfish.sh)"
+export STOCKFISH_PATH
 echo "$STOCKFISH_PATH"
 
 step "BayesElo"

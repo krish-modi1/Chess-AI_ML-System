@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).parent / "golden"
 CHAMPION = ROOT / "models/best_model.pth"
 BASE_ENV = ROOT / "configs/base.env"
+STOCKFISH = os.environ.get("STOCKFISH_PATH") or os.path.expanduser("~/.local/bin/stockfish")    # as in smoke_local.sh
 
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 

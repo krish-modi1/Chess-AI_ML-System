@@ -189,12 +189,11 @@ class MCTSWorker:
     # DIRECT SEARCH (for evaluation without queue server)
     # ═══════════════════════════════════════════════════════════════════════════
 
-    def search_direct(self, root_state, model, temperature=1.0, use_dirichlet=True):
+    def search_direct(self, root_state, model, temperature=0.0, use_dirichlet=False):
         """
         Direct MCTS search with direct model access (no queue server).
-        Used by the standalone dev/eval scripts (eval_elo.py, play_*.py, verify_heads.py).
-        use_dirichlet: root noise plus 5% random moves in the tree. On by default, so pass False to
-            measure strength.
+        Used by the tools that play in one process (play_*.py, verify_heads.py).
+        By default without noise, and playing the most visited move, as in every evaluation.
         """
         cpp_root = cpp_board(root_state.board)
 

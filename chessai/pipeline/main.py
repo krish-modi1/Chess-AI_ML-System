@@ -23,6 +23,7 @@ torch.multiprocessing.set_sharing_strategy('file_descriptor')
 from chessai.config import (
     ITERATION_TIMEOUT, ITERATIONS, MIN_TRAIN_ITERS, NUM_WORKERS, SIMS_DIAGNOSTIC, SIMULATIONS, SKIP_EVAL,
     START_ITERATION, WORKER_BATCH_SIZE)
+from chessai.evaluation.match import require_stockfish
 from chessai.evaluation.phase import evaluate_candidate, record_evaluation
 from chessai.evaluation.sims_diagnostic import run_sims_diagnostic
 from chessai.model.checkpoints import _promote_best, require_champion
@@ -118,6 +119,9 @@ def main():
         require_champion(new_run=False)
         run_sims_diagnostic()
         return
+
+    if not SKIP_EVAL:
+        require_stockfish()    # now, not after hours of self-play
 
     start_iter, start_phase, saved, reason = resume_point(DATA_DIR, RUN_STATE_FILE, START_ITERATION)
     require_champion(new_run=(start_iter == 1 and newest_iteration(DATA_DIR) == 0))

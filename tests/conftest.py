@@ -16,8 +16,7 @@ def _has_gpu():
 
 REQUIREMENTS = {
     "gpu": (_has_gpu, "no CUDA GPU on this machine"),
-    "stockfish": (lambda: Path(os.environ.get("STOCKFISH_PATH", "/usr/games/stockfish")).exists(),
-                  "Stockfish not found (set STOCKFISH_PATH)"),
+    "stockfish": (Path(common.STOCKFISH).exists, f"Stockfish 16 not found at {common.STOCKFISH}: set STOCKFISH_PATH"),
     "checkpoint": (common.CHAMPION.exists, f"no champion checkpoint at {common.CHAMPION}"),
 }
 

@@ -6,8 +6,9 @@ import time
 
 from chessai.config import (
     EVAL_MAX_MOVES_PER_GAME, EVAL_SIMULATIONS, EVAL_WORKERS, GAMES_PER_EVAL_WORKER, NO_PROMOTE, PROBE_ON_ITER,
-    PROMOTION_WIN_RATE, STOCKFISH_ELO, STOCKFISH_EVERY_ITER, STOCKFISH_GAMES, STOCKFISH_GATE, STOCKFISH_PATH)
+    PROMOTION_WIN_RATE, STOCKFISH_ELO, STOCKFISH_EVERY_ITER, STOCKFISH_GAMES, STOCKFISH_GATE)
 from chessai.evaluation.arena import run_arena_eval_gpu
+from chessai.evaluation.match import Stockfish
 from chessai.evaluation.stockfish_match import run_stockfish_eval_gpu
 from chessai.utils.paths import BEST_MODEL, CANDIDATE_MODEL, CHAMP_SF_CACHE, DATA_DIR, MODEL_DIR, PGN_DIR, ROOT
 from chessai.utils.process import cleanup_memory
@@ -83,8 +84,8 @@ def _sf_eval(model_path, iteration, tag, num_games=None):
     pgn_path = f"{PGN_DIR}/iter_{iteration}_{tag}_{int(time.time())}.pgn"
     try:
         r = run_stockfish_eval_gpu(model_path=model_path, num_games=n,
-                                   stockfish_path=STOCKFISH_PATH, sims=EVAL_SIMULATIONS,
-                                   sf_elo=STOCKFISH_ELO, max_moves=EVAL_MAX_MOVES_PER_GAME, pgn_path=pgn_path)
+                                   stockfish=Stockfish(STOCKFISH_ELO), sims=EVAL_SIMULATIONS,
+                                   max_moves=EVAL_MAX_MOVES_PER_GAME, pgn_path=pgn_path)
     except Exception as e:
         print(f" [SF-gate] {tag} match error: {e}"); return None, None, None
     if not r:
@@ -245,9 +246,8 @@ def record_evaluation(iteration, evaluation, logger, p_loss, v_loss, train_metri
             bayeselo_results = run_stockfish_eval_gpu(
                 model_path=sf_target,
                 num_games=STOCKFISH_GAMES,
-                stockfish_path=STOCKFISH_PATH,
+                stockfish=Stockfish(STOCKFISH_ELO),
                 sims=EVAL_SIMULATIONS,
-                sf_elo=STOCKFISH_ELO,
                 max_moves=EVAL_MAX_MOVES_PER_GAME,
                 pgn_path=pgn_path,
             )

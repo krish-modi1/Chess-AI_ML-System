@@ -83,6 +83,7 @@ The output folders are settings too: `DATA_DIR`, `MODEL_DIR`, `LOG_DIR`, `METRIC
 pytest -m "not slow"        # fast tests, about a minute
 pytest                      # everything; the slow tests run the two scripts below
 bash scripts/smoke_test.sh  # checks every layer, including the files and models on this machine
+scripts/build_stockfish.sh  # once: Stockfish 16 in ~/.local/bin. Every match needs exactly this version
 scripts/smoke_local.sh      # two tiny iterations of the real pipeline; needs a GPU, Stockfish and BayesElo
 ```
 

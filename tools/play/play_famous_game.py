@@ -101,9 +101,7 @@ def main():
 
         # Ask the engine for its preferred move
         t0 = time.time()
-        engine_uci, _ = worker.search_direct(
-            game, model, temperature=0.1
-        )
+        engine_uci, _ = worker.search_direct(game, model)
         elapsed = time.time() - t0
 
         # Convert moves to SAN for readability
