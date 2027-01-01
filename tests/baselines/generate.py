@@ -8,6 +8,7 @@ import platform
 import subprocess
 import sys
 
+import chess
 import common as c
 
 BASELINES = {   # board_planes first: network reads it
@@ -53,7 +54,7 @@ def main():
         else:
             path.write_text(json.dumps(result, indent=1) + "\n")
         env[name] = {"commit": head, "python": platform.python_version(), "torch": c.torch.__version__,
-                     "numpy": c.np.__version__, "chess": c.chess.__version__, "cpu": cpu,
+                     "numpy": c.np.__version__, "chess": chess.__version__, "cpu": cpu,
                      "cpp_module_sha256": c.file_hash(c.mcts_engine_cpp.__file__)}
         print(f"wrote {path.relative_to(c.ROOT)}")
     env_path.write_text(json.dumps(env, indent=1) + "\n")

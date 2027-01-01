@@ -81,10 +81,10 @@ class ChessGame:
 
         Layout:
           Planes   0-13  : Frame 0 — current position (12 piece + 2 repetition planes)
-          Planes  14-27  : Frame 1 — 1 move ago
-          Planes  28-41  : Frame 2 — 2 moves ago
+          Planes  14-27  : Frame 1 — the current position once more (see below)
+          Planes  28-41  : Frame 2 — 1 move ago
           ...
-          Planes 98-111  : Frame 7 — 7 moves ago
+          Planes 98-111  : Frame 7 — 6 moves ago
           Plane  112     : White kingside castling right
           Plane  113     : White queenside castling right
           Plane  114     : Black kingside castling right
@@ -93,6 +93,10 @@ class ChessGame:
           Plane  117     : Side to move (1.0 = Black, 0.0 = White)
           Plane  118     : 50-move clock  (normalized: halfmoves / 100)
           Plane  119     : Total move count (normalized: fullmove / 400)
+
+        Frame 1 is a duplicate because self-play adds a position to the history right after the move that led to
+        it. The network has been trained on that layout from the start, so it stays. For the same reason the
+        starting position is never a history frame.
 
         history: list of chess.Board objects, most recent first (up to 7 entries).
                  Boards must be full copies so is_repetition() works correctly.

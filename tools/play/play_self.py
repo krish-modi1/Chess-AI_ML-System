@@ -72,7 +72,6 @@ def main():
     print(f"{'=' * 60}")
 
     game = ChessGame()
-    board_history: list[chess.Board] = []
     move_count = 0
     pgn_moves = []
 
@@ -94,7 +93,6 @@ def main():
         uci, _ = worker.search_direct(
             game, model,
             temperature=args.temp,
-            history=board_history[:7],
         )
         elapsed = time.time() - t0
 
@@ -103,7 +101,6 @@ def main():
         pgn_moves.append(san)
 
         # Both workers advance their cached root with the played move
-        board_history.insert(0, game.board.copy())
         game.push(uci)
         for w in workers.values():
             w.advance_root(uci)

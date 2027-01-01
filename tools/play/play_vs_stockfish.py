@@ -108,7 +108,6 @@ def main():
     print(f"{'=' * 60}")
 
     game = ChessGame()
-    board_history: list[chess.Board] = []
     move_count = 0
 
     try:
@@ -132,7 +131,6 @@ def main():
                 uci, _ = worker.search_direct(
                     game, model,
                     temperature=0.1,
-                    history=board_history[:7],
                 )
                 elapsed = time.time() - t0
                 san = uci_to_san(board, uci)
@@ -150,7 +148,6 @@ def main():
                 print(f"\n  Stockfish plays: {san} ({uci})  [{elapsed:.1f}s]")
 
             # Apply move
-            board_history.insert(0, game.board.copy())
             game.push(uci)
             worker.advance_root(uci)
             move_count += 1

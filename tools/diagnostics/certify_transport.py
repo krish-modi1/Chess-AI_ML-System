@@ -54,15 +54,14 @@ def random_board(rng):
 
 
 def worker_proc(wid, in_q, out_q, shm_inp, shm_pol, shm_val, seed, result_q):
-    from chessai.search.mcts_worker_cpp import MCTSWorker, _cpp_board_from_history
+    from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board
     torch.set_num_threads(1)
     rng = random.Random(seed)
     worker = MCTSWorker(wid, in_q, out_q, simulations=1, batch_size=WB,
                         shm_inp=shm_inp, shm_pol=shm_pol, shm_val=shm_val)
-    worker._cpp_history = []
 
-    leaves = [_cpp_board_from_history(random_board(rng)) for _ in range(WB)]
-    tens = np.array([lf.to_tensor(worker._cpp_history) for lf in leaves])
+    leaves = [cpp_board(random_board(rng)) for _ in range(WB)]
+    tens = np.array([lf.to_tensor() for lf in leaves])
     model = ChessCNN().eval()
     model.load_state_dict(load_state(), strict=False)
     with torch.no_grad():

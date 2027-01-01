@@ -18,27 +18,12 @@ from chessai.inference.inference_server import InferenceServerError
 from chessai.model.cnn import wdl_to_scalar
 
 
-def _chess_game_to_cpp_board(chess_game):
-    """Build ChessBoard by replaying all moves from the starting position.
-
-    Creates from FEN alone would reset the chess-library's repetition history.
-    Replaying preserves it, which matters for isRepetition() in to_tensor().
-    """
-    cpp_board = mcts_engine_cpp.ChessBoard()
-    for move_uci in chess_game.moves:
-        cpp_board.push(move_uci)
-    return cpp_board
-
-
-def _cpp_board_from_history(b):
-    """Build a ChessBoard for a history position by REPLAYING its move stack, so repetition
-    tracking (isRepetition() in to_tensor) is preserved. Constructing from FEN alone resets the
-    chess-library's repetition history → the history frames' repetition planes would be all-zero.
-    """
-    cb = mcts_engine_cpp.ChessBoard()
-    for mv in b.move_stack:
-        cb.push(mv.uci())
-    return cb
+def cpp_board(board):
+    """The C++ ChessBoard of a chess.Board. Replays its moves, because history and repetitions are not in a FEN."""
+    result = mcts_engine_cpp.ChessBoard()
+    for move in board.move_stack:
+        result.push(move.uci())
+    return result
 
 
 class MCTSWorker:
@@ -89,10 +74,6 @@ class MCTSWorker:
         # Post-search backed-up root Q (STM-relative), refreshed each search() — the TD target.
         self.last_search_value = 0.0
 
-        # History for current game — list of ChessBoard copies, most recent first.
-        # Set by search() on each call; consumed by _batch_inference_callback.
-        self._cpp_history = []
-
         # Create C++ MCTS engine instance
         self.mcts_engine = mcts_engine_cpp.MCTSEngine(simulations, batch_size)
 
@@ -130,10 +111,8 @@ class MCTSWorker:
     def _batch_inference_callback(self, leaf_states):
         """
         Called by C++ with a batch of leaf positions.
-        leaf_states is List[mcts_engine_cpp.ChessBoard] (C++ objects exposed to Python).
-        Uses self._cpp_history set at search() start (frozen at root time) — leaf nodes at
-        depth N use root-era history, which is an approximation that worsens with tree depth
-        but matches the behavior of the previous Python implementation.
+        leaf_states is List[mcts_engine_cpp.ChessBoard] (C++ objects exposed to Python). Each knows the
+        positions before it, in the game and in the tree, so its planes look like those of training data.
         """
         batch_size = len(leaf_states)
 
@@ -143,7 +122,7 @@ class MCTSWorker:
                 np.zeros((0,), dtype=np.float32)
             )
 
-        tensors = [state.to_tensor(self._cpp_history) for state in leaf_states]
+        tensors = [state.to_tensor() for state in leaf_states]
         arr = np.array(tensors)   # (N, 120, 8, 8) float32
 
         n = batch_size
@@ -167,27 +146,21 @@ class MCTSWorker:
     # MAIN SEARCH METHOD
     # ═══════════════════════════════════════════════════════════════════════════
 
-    def search(self, root_state, temperature=1.0, history=None, use_dirichlet=True):
+    def search(self, root_state, temperature=1.0, use_dirichlet=True):
         """
         Perform MCTS search (server-routed).
 
         Args:
-            root_state: ChessGame object for root position
+            root_state: ChessGame object for root position, with its moves
             temperature: Temperature for move selection
-            history: list[chess.Board], most recent first, up to 7 entries.
             use_dirichlet: root exploration noise — True for self-play, False for eval (greedy).
         Returns:
             Tuple of (best_move: str, policy_vector: np.ndarray)
         """
-        # Convert ChessGame → ChessBoard by replaying moves (preserves repetition tracking)
-        cpp_root = _chess_game_to_cpp_board(root_state)
-
-        # Convert python-chess Board history → ChessBoard history by REPLAYING moves so the
-        # repetition planes in history frames are correct (FEN-only construction zeroed them).
-        self._cpp_history = [_cpp_board_from_history(b) for b in (history or [])]
+        cpp_root = cpp_board(root_state.board)
 
         # Get root position evaluation from inference server (N=1, same slot mechanism).
-        root_np = cpp_root.to_tensor(self._cpp_history)   # (120, 8, 8) float32
+        root_np = cpp_root.to_tensor()   # (120, 8, 8) float32
 
         self._inp_view[:1] = torch.from_numpy(root_np).unsqueeze(0)
         self._flush_output_queue()
@@ -215,15 +188,14 @@ class MCTSWorker:
     # DIRECT SEARCH (for evaluation without queue server)
     # ═══════════════════════════════════════════════════════════════════════════
 
-    def search_direct(self, root_state, model, temperature=1.0, use_dirichlet=True, history=None):
+    def search_direct(self, root_state, model, temperature=1.0, use_dirichlet=True):
         """
         Direct MCTS search with direct model access (no queue server).
         Used by the standalone dev/eval scripts (eval_elo.py, play_*.py, verify_heads.py).
         use_dirichlet: root noise plus 5% random moves in the tree. On by default, so pass False to
             measure strength.
         """
-        cpp_root = _chess_game_to_cpp_board(root_state)
-        cpp_history = [_cpp_board_from_history(b) for b in (history or [])]
+        cpp_root = cpp_board(root_state.board)
 
         device = next(model.parameters()).device
 
@@ -233,7 +205,7 @@ class MCTSWorker:
                     np.zeros((0, 4672), dtype=np.float32),
                     np.zeros((0,), dtype=np.float32)
                 )
-            tensors = [s.to_tensor(cpp_history) for s in leaf_states]
+            tensors = [s.to_tensor() for s in leaf_states]
             batch = torch.from_numpy(np.array(tensors)).to(device)
             with torch.no_grad():
                 policies, values = model(batch)
@@ -243,7 +215,7 @@ class MCTSWorker:
                 values_scalar
             )
 
-        root_tensor = torch.from_numpy(cpp_root.to_tensor(cpp_history)).unsqueeze(0).to(device)
+        root_tensor = torch.from_numpy(cpp_root.to_tensor()).unsqueeze(0).to(device)
         with torch.no_grad():
             root_policy, root_value = model(root_tensor)
 

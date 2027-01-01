@@ -1,5 +1,4 @@
 """Matches between two networks."""
-import collections
 import multiprocessing as mp
 import time
 
@@ -43,11 +42,10 @@ def run_arena_server_worker(worker_id, n_games, cand_in_q, cand_out_q, champ_in_
             cand_is_white = (game_id % 2 == 0)
             cand_label = "Cand" if cand_is_white else "Champ"
             champ_label = "Champ" if cand_is_white else "Cand"
-            history = collections.deque(maxlen=7)
             cand.reset_cache(); champ.reset_cache()
             # Opening: play a balanced suite opening as a COLOR-BALANCED PAIR — opening k (= game_id//2)
             # is played once with the candidate as White (even game_id) and once as Black (odd), so the
-            # opening's imbalance cancels (AZ/Lc0 eval methodology). Both trees + history track every
+            # opening's imbalance cancels (AZ/Lc0 eval methodology). Both trees track every
             # book ply; deterministic argmax play resumes after. Replaces the old uniform-random move
             # (which handed an engine a junk opening and never color-paired → unfair, noisy gate).
             if ARENA_OPENINGS:
@@ -58,8 +56,6 @@ def run_arena_server_worker(worker_id, n_games, cand_in_q, cand_out_q, champ_in_
                     if not game.push(u):
                         break
                     cand.advance_root(u); champ.advance_root(u)
-                    # POST-push board, matching self-play/training (see the SF worker's note).
-                    history.appendleft(game.board.copy())
             aborted = False
             try:
                 while not game.is_over and len(game.moves) < max_moves:
@@ -71,7 +67,7 @@ def run_arena_server_worker(worker_id, n_games, cand_in_q, cand_out_q, champ_in_
                         break
                     is_cand_turn = ((game.board.turn == chess.WHITE) == cand_is_white)
                     mover = cand if is_cand_turn else champ
-                    mv, _ = mover.search(game, temperature=0.0, history=list(history), use_dirichlet=False)
+                    mv, _ = mover.search(game, temperature=0.0, use_dirichlet=False)
                     if mv is None:
                         break
                     # Both trees track the same game line.
@@ -79,8 +75,6 @@ def run_arena_server_worker(worker_id, n_games, cand_in_q, cand_out_q, champ_in_
                     if not game.push(mv):   # illegal move → spins forever; see the SF worker's note
                         print(f"[Arena Worker {worker_id}] game {game_id}: illegal move {mv} — aborting game")
                         break
-                    # POST-push board, matching self-play/training (see the SF worker's note).
-                    history.appendleft(game.board.copy())
             except Exception as e:
                 print(f"[Arena Worker {worker_id}] game {game_id} error: {e}")
                 continue

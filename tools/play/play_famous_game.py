@@ -9,7 +9,6 @@ Usage:  python tools/play/play_famous_game.py [--sims N]
 import sys, os, queue, time, argparse
 
 import torch
-import chess
 
 from chessai.game.chess_env import ChessGame
 from chessai.search.mcts_worker_cpp import MCTSWorker
@@ -92,7 +91,6 @@ def main():
     print(f"{'=' * 66}")
 
     game = ChessGame()
-    board_history: list[chess.Board] = []   # newest first
 
     matches = 0
     total = 0
@@ -101,13 +99,10 @@ def main():
         side = "White" if i % 2 == 0 else "Black"
         move_num = i // 2 + 1
 
-        # Build history for to_tensor (up to 7 most recent boards, newest first)
-        history = board_history[:7]
-
         # Ask the engine for its preferred move
         t0 = time.time()
         engine_uci, _ = worker.search_direct(
-            game, model, temperature=0.1, history=history
+            game, model, temperature=0.1
         )
         elapsed = time.time() - t0
 
@@ -127,7 +122,6 @@ def main():
         print(f"  Engine     : {engine_san:<10}  ({engine_uci})  {marker}  [{elapsed:.1f}s]")
 
         # Advance the game with the historical move (stay in the famous game)
-        board_history.insert(0, game.board.copy())
         game.push(historical_uci)
         worker.advance_root(historical_uci)
 

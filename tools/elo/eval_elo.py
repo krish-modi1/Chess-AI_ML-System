@@ -51,24 +51,19 @@ def load_model(path, device):
 
 def play_game(model, worker, engine, model_is_white, move_time):
     game_state = ChessGame()
-    history    = []   # list[chess.Board], most recent first, up to 7
 
     while not game_state.is_over:
         model_turn = (game_state.board.turn == chess.WHITE) == model_is_white
 
         if model_turn:
             move_uci, _ = worker.search_direct(
-                game_state, model, temperature=0.1, history=history
+                game_state, model, temperature=0.1
             )
         else:
             result   = engine.play(game_state.board, chess.engine.Limit(time=move_time))
             move_uci = result.move.uci()
 
         worker.advance_root(move_uci)
-        history.insert(0, game_state.board.copy())
-        if len(history) > 7:
-            history.pop()
-
         game_state.push(move_uci)
 
     worker.reset_cache()

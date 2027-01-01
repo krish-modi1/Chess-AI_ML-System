@@ -102,8 +102,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                     # npz; now the WHOLE game is saved. use_dirichlet=False → a clean target (the book
                     # already supplies the exploration; play is forced, so no root noise is needed).
                     history_snapshot = list(position_history)
-                    _, mcts_policy = worker.search(game, temperature=0.0,
-                                                   history=history_snapshot, use_dirichlet=False)
+                    _, mcts_policy = worker.search(game, temperature=0.0, use_dirichlet=False)
                     current_turn = game.turn_player
                     state_tensor = game.to_tensor(history_snapshot)
                     if not game.push(u):
@@ -145,18 +144,11 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                 else:
                     is_full = True
 
-                # History snapshot for this search. NOTE the actual convention (the comment here used
-                # to claim the opposite): position_history is appended AFTER game.push() below, so
-                # from move 2 on history_snapshot[0] IS the current board — to_tensor's Frame 1
-                # duplicates Frame 0 and every deeper frame is shifted a ply. That costs one frame of
-                # history depth, but it defines the distribution the net has been trained on for 100+
-                # iterations, so the EVAL workers were changed to match this (not the reverse).
-                # Changing it here would shift the training distribution and needs a full window to
-                # wash through — do it only at a deliberate reset.
+                # position_history is appended AFTER game.push() below, so from move 2 on
+                # history_snapshot[0] IS the current board: see ChessGame.to_tensor.
                 history_snapshot = list(position_history)
                 best_move, mcts_policy = worker.search(
-                    game, temperature=current_temp, history=history_snapshot,
-                    use_dirichlet=is_full
+                    game, temperature=current_temp, use_dirichlet=is_full
                 )
 
                 # KataGo-style decided-game detection: if the position has been lopsided for

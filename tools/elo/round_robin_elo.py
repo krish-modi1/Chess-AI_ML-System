@@ -10,7 +10,7 @@ Doubles as a live test of: the inference-server/SHM path, the rebuilt BayesElo, 
 
 The server settings come from chessai/config.py.
 """
-import argparse, collections, itertools, json, os, re, subprocess, time
+import argparse, itertools, json, os, re, subprocess, time
 import multiprocessing as mp
 import warnings; warnings.filterwarnings("ignore")
 import numpy as np, chess, chess.engine
@@ -42,20 +42,19 @@ def _rr_model_worker(wid, n_games, color_start, sa, sb, name_a, name_b, sims, ma
     try:
         for gi in range(n_games):
             a_white = ((color_start + gi) % 2 == 0)
-            game = ChessGame(); history = collections.deque(maxlen=7)
+            game = ChessGame()
             wa.reset_cache(); wb.reset_cache()
             legal = list(game.board.legal_moves)
             if legal:                                   # one random opening ply for variety
-                op = random.choice(legal).uci(); history.appendleft(game.board.copy())
+                op = random.choice(legal).uci()
                 game.push(op); wa.advance_root(op); wb.advance_root(op)
             try:
                 while not game.is_over and len(game.moves) < max_moves:
                     a_turn = ((game.board.turn == chess.WHITE) == a_white)
-                    mv, _ = (wa if a_turn else wb).search(game, temperature=0.1,
-                                                          history=list(history), use_dirichlet=False)
+                    mv, _ = (wa if a_turn else wb).search(game, temperature=0.1, use_dirichlet=False)
                     if mv is None: break
                     wa.advance_root(mv); wb.advance_root(mv)
-                    history.appendleft(game.board.copy()); game.push(mv)
+                    game.push(mv)
             except Exception as e:
                 print(f"[RR W{wid}] {name_a} v {name_b} g{gi}: {e}"); continue
             res = game.result if game.is_over else "1/2-1/2"
@@ -84,15 +83,15 @@ def _rr_sf_worker(wid, n_games, color_start, sm, model_name, anchor_name, uci_el
     pgns = []
     for gi in range(n_games):
         m_white = ((color_start + gi) % 2 == 0)
-        game = ChessGame(); history = collections.deque(maxlen=7); wm.reset_cache()
+        game = ChessGame(); wm.reset_cache()
         try:
             while not game.is_over and len(game.moves) < max_moves:
                 if (game.board.turn == chess.WHITE) == m_white:
-                    mv, _ = wm.search(game, temperature=0.1, history=list(history), use_dirichlet=False)
+                    mv, _ = wm.search(game, temperature=0.1, use_dirichlet=False)
                 else:
                     mv = eng.play(game.board, chess.engine.Limit(nodes=int(nodes))).move.uci()
                 if mv is None: break
-                wm.advance_root(mv); history.appendleft(game.board.copy()); game.push(mv)
+                wm.advance_root(mv); game.push(mv)
         except Exception as e:
             print(f"[RR W{wid}] {model_name} v {anchor_name} g{gi}: {e}"); continue
         res = game.result if game.is_over else "1/2-1/2"

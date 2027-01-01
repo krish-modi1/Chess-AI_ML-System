@@ -5,7 +5,7 @@ compares it, so a refactor step that changes behaviour fails.
 
 **Golden files are regenerated deliberately, never as part of a refactor step.** If a test fails during a
 refactor, the refactor is wrong. Regenerate only when behaviour is meant to change (a bug fix, a new loss weight),
-in a commit of its own that says why.
+together with that change, and log it in `CHANGELOG.md`.
 
 | File in `golden/` | Contents | Comparison |
 |---|---|---|

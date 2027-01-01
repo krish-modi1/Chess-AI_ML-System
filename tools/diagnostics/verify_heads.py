@@ -94,14 +94,12 @@ def play_game(model, device, sims, n_moves):
     worker = MCTSWorker(0, None, None, simulations=sims, batch_size=8)
     game = ChessGame()
     board = chess.Board()
-    history = []
     print(f"  {'#':>3}  {'move':>7}  {'value(stm)':>10}")
     for ply in range(n_moves):
         if game.is_over:
             print(f"  game over: {game.result}")
             break
-        mv, _ = worker.search_direct(game, model, temperature=0.0,
-                                     use_dirichlet=False, history=list(history))
+        mv, _ = worker.search_direct(game, model, temperature=0.0, use_dirichlet=False)
         # raw value of the position the model just moved from
         _, wdl, _ = raw_eval(model, board.fen(), device)
         v = wdl[0] - wdl[2]
@@ -109,7 +107,6 @@ def play_game(model, device, sims, n_moves):
         legal_ok = chess.Move.from_uci(mv) in board.legal_moves
         print(f"  {ply+1:>3}  {san:>7}  {v:+.3f}   {'' if legal_ok else '❌ ILLEGAL'}")
         worker.advance_root(mv)
-        history.insert(0, board.copy()); history[:] = history[:7]
         board.push(chess.Move.from_uci(mv))
         game.push(mv)
     worker.reset_cache()

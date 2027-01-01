@@ -10,12 +10,13 @@ ChessBoard::ChessBoard(const std::string &fen) : board_(fen), ep_square_(-1)
         ep_square_ = ep.index();
 }
 
-ChessBoard::ChessBoard(const chess::Board& b, int ep_sq)
-    : board_(b), ep_square_(ep_sq) {}
+// Everything but the cached legal moves: the search copies a board for every child, then plays a move on it.
+ChessBoard::ChessBoard(const ChessBoard& b, NoCache)
+    : board_(b.board_), frame_(b.frame_), prev_(b.prev_), moved_(b.moved_), ep_square_(b.ep_square_) {}
 
 ChessBoard ChessBoard::copy() const
 {
-    return ChessBoard(board_, ep_square_);
+    return ChessBoard(*this, NoCache{});
 }
 
 bool ChessBoard::push(const std::string &uci)
@@ -27,6 +28,10 @@ bool ChessBoard::push(const std::string &uci)
         return false;
     if (!chess::movegen::isLegal(board_, move))
         return false;
+
+    if (moved_) prev_ = frame();
+    frame_.reset();
+    moved_ = true;
 
     // Track EP square using python-chess semantics: any pawn double-push sets
     // ep_square_ to the target square regardless of whether capture is possible.
@@ -98,37 +103,44 @@ std::string ChessBoard::fen() const
     return board_.getFen();
 }
 
-void ChessBoard::fill_planes(float* t, const chess::Board& board, int offset)
+const std::shared_ptr<const ChessBoard::Frame>& ChessBoard::frame() const
 {
-    for (int sq = 0; sq < 64; sq++) {
-        auto piece = board.at(chess::Square(sq));
-        if (piece != chess::Piece::NONE) {
-            int pt = static_cast<int>(piece.type());  // 0-5
-            int color_off = (piece.color() == chess::Color::BLACK) ? 6 : 0;
-            int plane = offset + pt + color_off;
-            t[plane * 64 + (sq / 8) * 8 + (sq % 8)] = 1.0f;
-        }
+    if (!frame_) {
+        auto f = std::make_shared<Frame>();
+        for (int i = 0; i < 12; i++)
+            f->pieces[i] = board_.pieces(chess::PieceType(static_cast<chess::PieceType::underlying>(i % 6)),
+                                         i < 6 ? chess::Color::WHITE : chess::Color::BLACK).getBits();
+        f->repeated       = board_.isRepetition(1);   // 1 earlier occurrence = python-chess is_repetition(2)
+        f->repeated_twice = board_.isRepetition(2);   // 2 earlier occurrences = python-chess is_repetition(3)
+        f->prev = prev_;
+        frame_ = std::move(f);
     }
-    if (board.isRepetition(1))   // 1 prior occurrence = 2 total = python-chess is_repetition(2)
-        for (int i = 0; i < 64; i++) t[(offset + 12) * 64 + i] = 1.0f;
-    if (board.isRepetition(2))   // 2 prior occurrences = 3 total = python-chess is_repetition(3)
-        for (int i = 0; i < 64; i++) t[(offset + 13) * 64 + i] = 1.0f;
+    return frame_;
 }
 
-py::array_t<float> ChessBoard::to_tensor(py::object history_py) const
+void ChessBoard::write_frame(float* t, const Frame& frame, int offset)
+{
+    for (int i = 0; i < 12; i++)
+        for (uint64_t bits = frame.pieces[i]; bits; bits &= bits - 1)
+            t[(offset + i) * 64 + __builtin_ctzll(bits)] = 1.0f;   // square a1 = 0, b1 = 1, ... = rank * 8 + file
+    if (frame.repeated)       std::fill_n(t + (offset + 12) * 64, 64, 1.0f);
+    if (frame.repeated_twice) std::fill_n(t + (offset + 13) * 64, 64, 1.0f);
+}
+
+py::array_t<float> ChessBoard::to_tensor() const
 {
     auto result = py::array_t<float>({120, 8, 8});
     float* raw = result.mutable_data();
     std::fill(raw, raw + 120 * 64, 0.0f);
 
-    fill_planes(raw, board_, 0);
+    write_frame(raw, *frame(), 0);
 
-    if (!history_py.is_none()) {
-        auto history = history_py.cast<std::vector<ChessBoard>>();
-        int hist_count = std::min((int)history.size(), 7);
-        for (int i = 0; i < hist_count; i++) {
-            fill_planes(raw, history[i].board_, 14 * (i + 1));
-        }
+    // Frames 1-7 as in the training data: frame 1 repeats the current position, then come the earlier ones.
+    // The starting position is never among them.
+    if (moved_) {
+        const Frame* f = frame().get();
+        for (int i = 1; i <= 7 && f; i++, f = f->prev.get())
+            write_frame(raw, *f, 14 * i);
     }
 
     // Castling rights (planes 112-115)

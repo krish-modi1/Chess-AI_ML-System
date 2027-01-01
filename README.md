@@ -97,7 +97,7 @@ BayesElo is built with `g++ -o bayeselo -O3 -w bayeselo.cpp` in `third_party/Bay
 
 | Component | Detail |
 |-----------|--------|
-| Input | 120 × 8 × 8 float32 (8 history frames × 14 planes + 8 aux) |
+| Input | 120 × 8 × 8 float32: 8 frames × 14 planes, plus 8 planes for castling, en passant, side to move and clocks. Frame 0 is the position, frame 1 repeats it, frames 2–7 are the previous 6 positions |
 | Network | ResNet with 320 channels and 20 blocks, squeeze-and-excitation in every block, Mish activation |
 | Policy head | 4672 logits (AlphaZero move encoding) |
 | Value head | Win, draw and loss logits, from global average and max pooling |

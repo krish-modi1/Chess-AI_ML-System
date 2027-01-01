@@ -1,5 +1,4 @@
 """Matches between a network and Stockfish, and the Elo they give."""
-import collections
 import multiprocessing as mp
 import os
 import time
@@ -55,13 +54,12 @@ def run_stockfish_server_worker(worker_id, in_q, out_q, n_games, stockfish_path,
         game_id = worker_id * n_games + gi
         game = ChessGame()
         agent_is_white = (game_id % 2 == 0)
-        history = collections.deque(maxlen=7)
         worker.reset_cache()
         try:
             while not game.is_over and len(game.moves) < max_moves:
                 is_agent = ((game.board.turn == chess.WHITE) == agent_is_white)
                 if is_agent:
-                    mv, _ = worker.search(game, temperature=0.0, history=list(history), use_dirichlet=False)
+                    mv, _ = worker.search(game, temperature=0.0, use_dirichlet=False)
                 else:
                     _sf_limit = chess.engine.Limit(nodes=STOCKFISH_NODES) if STOCKFISH_NODES > 0 \
                         else chess.engine.Limit(time=0.1)
@@ -76,12 +74,6 @@ def run_stockfish_server_worker(worker_id, in_q, out_q, n_games, stockfish_path,
                 if not game.push(mv):
                     print(f"[SF Worker {worker_id}] game {game_id}: illegal move {mv} — aborting game")
                     break
-                # Append AFTER the push, matching self-play (run_worker_batch). The net is
-                # trained exclusively on self-play tensors, where history[0] is the position the NEXT
-                # search runs from. Appending the PRE-push board here (the old code) shifted every one
-                # of the 7 history frames by a ply, so every Elo/gate number was measured on input
-                # planes the net had never seen in training.
-                history.appendleft(game.board.copy())
         except Exception as e:
             print(f"[SF Worker {worker_id}] game {game_id} error: {e}")
             result_q.put(None)

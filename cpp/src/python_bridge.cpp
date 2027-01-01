@@ -19,8 +19,7 @@ PYBIND11_MODULE(mcts_engine_cpp, m)
         .def("legal_moves", &ChessBoard::legal_moves,
              "Return list of legal move UCI strings")
         .def("to_tensor", &ChessBoard::to_tensor,
-             py::arg("history") = py::none(),
-             "Return (120,8,8) float32 array. history: optional list of ChessBoard (most recent first)")
+             "Return the network's input, a (120,8,8) float32 array. The history planes come from the moves pushed.")
         .def("fen", &ChessBoard::fen,
              "Return FEN string for current position");
 

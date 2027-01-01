@@ -59,24 +59,23 @@ MCTS_SIMS = 64
 
 
 def replay(case):
-    """Play a case on both encoders' boards. History follows self-play: appended AFTER each push."""
+    """Play a case on both encoders' boards. The Python history follows self-play: appended AFTER each push."""
     py = ChessGame(fen=case["fen"])
     cpp = mcts_engine_cpp.ChessBoard(case["fen"]) if case["fen"] else mcts_engine_cpp.ChessBoard()
-    py_hist, cpp_hist = collections.deque(maxlen=7), collections.deque(maxlen=7)
+    py_hist = collections.deque(maxlen=7)
     for uci in case["moves"].split():
         assert py.push(uci) and cpp.push(uci), f"{case['name']}: illegal move {uci}"
         py_hist.appendleft(py.board.copy())
-        cpp_hist.appendleft(cpp.copy())
-    return py, list(py_hist), cpp, list(cpp_hist)
+    return py, list(py_hist), cpp
 
 
 def board_planes():
     """{'py/<case>' and 'cpp/<case>': (120, 8, 8) planes}"""
     out = {}
     for case in CASES:
-        py, py_hist, cpp, cpp_hist = replay(case)
+        py, py_hist, cpp = replay(case)
         out[f"py/{case['name']}"] = py.to_tensor(py_hist)
-        out[f"cpp/{case['name']}"] = cpp.to_tensor(cpp_hist)
+        out[f"cpp/{case['name']}"] = cpp.to_tensor()
     return out
 
 
@@ -92,7 +91,7 @@ def move_indices():
     """
     out = {}
     for case in CASES:
-        py, _, cpp, _ = replay(case)
+        py, _, cpp = replay(case)
         table = {}
         for uci in sorted(py.legal_moves()):
             idx = move_to_index(uci)
@@ -144,10 +143,10 @@ def mcts_result(model):
     """Visit counts and root value: no noise, no random moves, one thread."""
     out = {}
     for case in (c for c in CASES if c["name"] in MCTS_CASES):
-        py, py_hist, _, _ = replay(case)
+        py, _, _ = replay(case)
         worker = MCTSWorker(0, None, None, simulations=MCTS_SIMS, batch_size=8, seed=0)
         # temperature 1 returns visits / total; the played move is sampled from it with the fixed seed.
-        move, policy = worker.search_direct(py, model, temperature=1.0, use_dirichlet=False, history=py_hist)
+        move, policy = worker.search_direct(py, model, temperature=1.0, use_dirichlet=False)
         visits = policy * MCTS_SIMS
         assert np.abs(visits - visits.round()).max() < 1e-3, "policy is not visits / simulations"
         out[case["name"]] = {
@@ -169,7 +168,7 @@ def mcts_deep_result():
     """A seeded random network searches almost uniformly, so also pin a deep, peaked tree and its reuse."""
     out = {}
     for case in (c for c in CASES if c["name"] in MCTS_CASES):
-        _, _, board, _ = replay(case)
+        _, _, board = replay(case)
         engine, moves = mcts_engine_cpp.MCTSEngine(1200, 8), []
         for _ in range(4):
             prior, value = _hash_evaluator([board])
