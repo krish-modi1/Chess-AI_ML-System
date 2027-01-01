@@ -8,6 +8,11 @@ import queue
 from chessai.config import SERVER_DEADLOCK_TIMEOUT
 from chessai.model.cnn import ChessCNN
 
+
+class InferenceServerError(RuntimeError):
+    """The server failed, or did not answer in time. The search cannot go on."""
+
+
 class InferenceServer:
     def __init__(self, model_path, shm_inp, shm_pol, shm_val, batch_size=512, timeout=0.1, streams=4):
         self.model_path = model_path
@@ -24,6 +29,7 @@ class InferenceServer:
 
         self.input_queue = mp.Queue()
         self.output_queues = {}
+        self.batches_done = mp.Value('q', 0)    # read by the self-play watchdog
 
     def register_worker(self, worker_id):
         self.output_queues[worker_id] = mp.Queue()
@@ -70,8 +76,21 @@ class InferenceServer:
             self.shm_val[wid, :n] = val[cursor:cursor + n]
             cursor += n
             self.output_queues[wid].put((n,))
+        with self.batches_done.get_lock():
+            self.batches_done.value += 1
 
     def loop(self):
+        """Serve until "STOP". An error reaches every worker, which would otherwise wait for its reply, and ends
+        this process with an error code."""
+        try:
+            self._serve()
+        except Exception as e:
+            print(f"[InferenceServer] ❌ failed: {e!r}", flush=True)
+            for q in self.output_queues.values():
+                q.put(InferenceServerError(f"the inference server failed: {e!r}"))
+            raise
+
+    def _serve(self):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model = ChessCNN().to(self.device)
         self.streams = [torch.cuda.Stream() for _ in range(self.num_streams)]
@@ -124,6 +143,12 @@ class InferenceServer:
                 print(f"🚨 DEADLOCK DETECTED: No batch processed in {SERVER_DEADLOCK_TIMEOUT}s")
                 return
 
+            # Raise the error of a failed batch (GPU out of memory, for example). On every pass, also without
+            # a new batch: if all workers wait for the failed one, no new batch ever comes.
+            for f in [f for f in pending_futures if f.done()]:
+                f.result()
+                pending_futures.remove(f)
+
             current_batch_count = 0
             start_time = time.time()
 
@@ -154,17 +179,6 @@ class InferenceServer:
 
                 last_successful_batch_time = time.time()
                 batches_since_cache_clear += 1
-
-                # Collect done futures to free batch_data references. Re-raise anything a worker
-                # threw: process_batch failures (CUDA OOM, driver hiccup, shm indexing) used to be
-                # swallowed here, so the workers waiting on those replies just hung until the
-                # 1800 s deadlock guard fired, with no line in the log naming the real cause.
-                for f in pending_futures:
-                    if f.done() and f.exception() is not None:
-                        print(f"[InferenceServer] ❌ inference batch failed: {f.exception()!r}",
-                              flush=True)
-                        raise f.exception()
-                pending_futures = [f for f in pending_futures if not f.done()]
 
                 # Periodically free CUDA allocator cache
                 if batches_since_cache_clear >= 200:

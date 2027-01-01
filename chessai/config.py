@@ -68,7 +68,10 @@ SEED_BASE              = _optional("SEED_BASE", int)
 ITERATION_TIMEOUT       = int(env["ITERATION_TIMEOUT"])
 INFERENCE_TIMEOUT_MS    = int(env["INFERENCE_TIMEOUT_MS"])
 SERVER_DEADLOCK_TIMEOUT = int(env["SERVER_DEADLOCK_TIMEOUT"])
-# If the inference server dies during self-play with at least this share of the games done, train on those games.
+# Stop the run if self-play makes no progress for this long: no game finished and no batch processed.
+# Keep it above SERVER_DEADLOCK_TIMEOUT, which can still save an iteration that hangs near its end.
+SELFPLAY_STALL_MINUTES  = float(env["SELFPLAY_STALL_MINUTES"])
+# If the server stops itself after SERVER_DEADLOCK_TIMEOUT with at least this share of the games done, train on them.
 SELFPLAY_DEADLOCK_GRACE = float(env.get("SELFPLAY_DEADLOCK_GRACE", 0.5))
 
 # --- Self-play search ---

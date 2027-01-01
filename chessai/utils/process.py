@@ -1,4 +1,5 @@
 """Process plumbing shared by every phase: logging, shutdown signals, the iteration timeout, memory."""
+import faulthandler
 import gc
 import os
 import signal
@@ -67,6 +68,8 @@ class Logger(object):
 
 def setup_child_logging():
     sys.stdout = Logger()
+    # `kill -USR1 PID` writes to the log what every thread of the process is doing. The self-play watchdog uses it.
+    faulthandler.register(signal.SIGUSR1, file=sys.stdout.log)
     # Pin this process to 1 CPU thread. We parallelise across worker PROCESSES; letting each also
     # spin up a torch/MKL intra-op thread pool (≈cores per process) thrashes the box (load ~570 on
     # 32 vCPUs). Belt-and-suspenders to the OMP_NUM_THREADS=1 env in base.env.

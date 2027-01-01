@@ -13,6 +13,7 @@ from chessai.config import (
     USE_OPENING_BOOK, WORKER_BATCH_SIZE)
 from chessai.game.chess_env import ChessGame
 from chessai.game.openings import OPENING_BOOK
+from chessai.inference.inference_server import InferenceServerError
 from chessai.search.mcts_worker_cpp import MCTSWorker
 from chessai.training.aux_labels import derive_aux_labels
 from chessai.utils.paths import DATA_DIR
@@ -229,6 +230,9 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                 nps = cur_sims / dur if dur > 0 else 0
                 print(f" [Worker {worker_id}] Move {move_count+1}: {best_move} "
                       f"({dur:.2f}s | {nps:.0f} sim/s | {cur_sims} sims | v={worker.last_root_value:+.2f})")
+        except InferenceServerError as e:
+            print(f" [Worker {worker_id}] ❌ stopping during game {i+1}: {e}")
+            raise    # no further game can be played, so run_self_play_phase stops the run
         except Exception as e:
             print(f" [Worker {worker_id}] ❌ ERROR during game {i+1}: {e}")
             import traceback

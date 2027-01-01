@@ -14,6 +14,7 @@ import queue
 from chessai.config import INFERENCE_TIMEOUT_MS
 
 from chessai import mcts_engine_cpp
+from chessai.inference.inference_server import InferenceServerError
 from chessai.model.cnn import wdl_to_scalar
 
 
@@ -100,15 +101,17 @@ class MCTSWorker:
     # ═══════════════════════════════════════════════════════════════════════════
 
     def _get_inference_result(self, timeout_ms=INFERENCE_TIMEOUT_MS):
-        """Block for this worker's inference reply, or raise TimeoutError.
-
-        (Was a 1 ms spin-loop wrapped in a bare `except:` — which also swallowed KeyboardInterrupt
-        and every genuine queue error, spinning until the full timeout instead of failing.)
-        """
+        """Block for this worker's inference reply. Raises InferenceServerError if the server failed or is silent."""
         try:
-            return self.output_queue.get(timeout=timeout_ms / 1000.0)
+            reply = self.output_queue.get(timeout=timeout_ms / 1000.0)
         except queue.Empty:
-            raise TimeoutError(f"[Worker {self.worker_id}] No inference response in {timeout_ms}ms")
+            raise InferenceServerError(f"[Worker {self.worker_id}] No inference response in {timeout_ms}ms")
+        self._raise_if_failed(reply)
+
+    def _raise_if_failed(self, reply):
+        if isinstance(reply, InferenceServerError):
+            self.output_queue.put(reply)    # the server is gone, so the next request must fail as well
+            raise reply
 
     def _flush_output_queue(self):
         """Discard any stale result still in the queue (e.g. a late arrival from a previously
@@ -116,8 +119,8 @@ class MCTSWorker:
         invariant can't desync the SHM slot ↔ response pairing after a timeout."""
         try:
             while True:
-                self.output_queue.get_nowait()
-        except Exception:
+                self._raise_if_failed(self.output_queue.get_nowait())
+        except queue.Empty:
             pass
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -151,9 +154,8 @@ class MCTSWorker:
         # logits (= uniform priors) and backed up a FABRICATED 0.0 eval, silently poisoning the
         # visit distribution that becomes the recorded policy target — and, since a timeout can
         # mean "server slow", the worker would race ahead and overwrite its SHM input slot while
-        # the still-running server wrote the old request's result into it. Raise instead: the
-        # root path (search()) already does, pybind11 propagates it out of the C++ search, and
-        # the deadlock-salvage machinery handles a dead worker. Loud beats silently wrong.
+        # the still-running server wrote the old request's result into it. Raise instead: pybind11
+        # propagates it out of the C++ search, and self-play stops. Loud beats silently wrong.
         self._get_inference_result()                        # block for (n,) sentinel; raises on timeout
         # .clone() is mandatory: the next request will overwrite this slot.
         policies_np = self._pol_view[:n].clone().numpy()
@@ -190,11 +192,7 @@ class MCTSWorker:
         self._inp_view[:1] = torch.from_numpy(root_np).unsqueeze(0)
         self._flush_output_queue()
         self.input_queue.put((self.worker_id, 1))
-        try:
-            self._get_inference_result()
-        except TimeoutError:
-            print(f"[Worker {self.worker_id}] ❌ Server timeout - no root inference")
-            raise RuntimeError("Server communication timeout")
+        self._get_inference_result()
         policy_np = self._pol_view[:1].clone().numpy()[0]   # (4672,)
         v = self._val_view[:1].clone()                      # (1, 3) raw logits
         value_f = float(wdl_to_scalar(v)[0])
