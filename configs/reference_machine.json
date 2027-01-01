@@ -1,0 +1,6 @@
+{
+  "machine": "Ryzen 9 6900HS laptop, 16 threads, WSL2",
+  "stockfish": "Stockfish 16, ARCH=x86-64-avx2",
+  "command": "stockfish bench 16 1 13",
+  "nodes_per_second": 1774011
+}
