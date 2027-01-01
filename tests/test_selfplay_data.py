@@ -87,3 +87,22 @@ def test_labels_follow_the_moves_of_the_game(saved_game):
     assert data["played"].tolist() == [moves[p] for p in ply]
     assert data["reply"].tolist() == [moves[p + 1] for p in ply]
     np.testing.assert_allclose(data["plies_left"], (len(game.moves) - 1 - ply) / 100, atol=1e-6)
+
+
+def test_workers_do_not_share_random_numbers(monkeypatch, tmp_path):
+    """The engine's seed is the worker's plus the number of the search: no two workers may reach the same one."""
+    seeds = []
+
+    class NoSearch(worker.MCTSWorker):
+        def __init__(self, *args, seed, **kwargs):
+            seeds.append(seed)
+
+    monkeypatch.setattr(worker, "MCTSWorker", NoSearch)
+    monkeypatch.setattr(worker, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(worker, "setup_child_logging", lambda: None)
+    monkeypatch.setattr(worker.time, "time", lambda: 1.8e9)
+    monkeypatch.delattr(worker.os, "sched_setaffinity", raising=False)
+    for worker_id in range(200):
+        worker.run_worker_batch(worker_id, None, None, game_limit=0, iteration=1)
+    searches = 100 * 250    # far more games than a worker plays in an iteration
+    assert min(np.diff(seeds)) > searches and max(seeds) + searches < 2 ** 32

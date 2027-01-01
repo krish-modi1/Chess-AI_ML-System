@@ -18,12 +18,15 @@ from chessai.training.aux_labels import labels_from_game
 from chessai.utils.paths import DATA_DIR
 from chessai.utils.process import setup_child_logging
 
+SEED_STEP = 1_000_000
+
 
 def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration, games_counter=None,
                      shm_inp=None, shm_pol=None, shm_val=None):
-    # Generate unique seed for this worker (same for python and C++ RNG).
+    # One seed for the numpy and the C++ random numbers. The engine adds 1 for every search, so the workers' seeds must
+    # be further apart than the searches one worker makes: with neighbouring seeds they shared their noise.
     # SEED_BASE makes runs reproducible for A/B correctness tests; default = wall clock.
-    mcts_seed = (int(time.time()) if SEED_BASE is None else SEED_BASE) + worker_id
+    mcts_seed = (int(time.time()) if SEED_BASE is None else SEED_BASE) + worker_id * SEED_STEP
     np.random.seed(mcts_seed)  # Use same seed for numpy RNG
     
     if hasattr(os, 'sched_setaffinity'):
