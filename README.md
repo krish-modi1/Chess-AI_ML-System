@@ -4,8 +4,8 @@ AlphaZero-style chess engine: pretrained on human games from Lichess, then train
 
 **Current Elo**: the calibrated Elo of the champion (118 self-play iterations) is being measured.
 
-<!-- Fill in from the Vast run (tools/elo/eval_elo.py), then delete this comment and the sentence above:
-**Current Elo**: TODO ± TODO (95%), 1,500 games at 60 s + 0.6 s against Stockfish 16 at UCI_Elo TODO, TODO and TODO. -->
+<!-- Fill in from the Vast run (tools/elo/calibrated_elo.py), then delete this comment and the sentence above:
+**Current Elo**: TODO (95% interval TODO to TODO), 600 games at 60 s + 0.6 s against Stockfish 16 at UCI_Elo TODO, TODO and TODO. -->
 
 ---
 
@@ -80,6 +80,48 @@ The output folders are settings too: `DATA_DIR`, `MODEL_DIR`, `LOG_DIR`, `METRIC
 
 ---
 
+## Measuring
+
+Both need Stockfish 16 in `STOCKFISH_PATH` (`scripts/build_stockfish.sh` builds it).
+
+### The machine
+
+```bash
+python3 scripts/machine_report.py                    # save a report in results/machines/
+python3 scripts/machine_report.py --no-save          # only print, for example before renting a machine for longer
+python3 scripts/machine_report.py --model models/best_model.pth      # also the model's hash and search speed
+python3 scripts/machine_report.py --compare results/machines/A.json results/machines/B.json
+```
+
+It records the CPU, RAM, GPU, software versions, git commit and the speed of Stockfish, and needs nothing installed but
+Python and Stockfish. It stops with an error if Stockfish is not version 16 or its build is older than AVX2. Other
+problems are warnings at the end: Stockfish more than 20% faster or slower than `configs/reference_machine.json` or than
+the last report of the same machine, or too many self-play workers for the threads or the RAM.
+
+Training makes a report at the start and before every evaluation. Its id is in `results/metrics.json`, under `markers`.
+
+### The Elo of a model
+
+```bash
+python3 tools/elo/calibrated_elo.py --model models/best_model.pth --auto     # hours; nothing else may run meanwhile
+python3 tools/elo/calibrated_elo.py --model models/best_model.pth --levels 2300 2500 2700
+python3 tools/elo/calibrated_elo.py --model models/best_model.pth --quick    # minutes; only tests the tool
+```
+
+The model plays 200 games against each of three levels of Stockfish 16, which has 60 s + 0.6 s per game. `--auto` finds
+the levels with a pilot of 40 games. To continue a stopped run, give the same command again.
+
+The result is `report.md` (and `report.json`) in `results/calibration/<model hash>_<date>/`, next to the games. Read it
+in this order:
+
+1. **Warnings.** With `NOT CALIBRATED` in the title, the Elo is not comparable with others. Time losses, or much less
+   than 100% processor time for Stockfish, mean the machine was too busy.
+2. **Elo and its 95% interval**, from all games together. Each level counts as exactly its `UCI_Elo`.
+3. **The table.** Scores between 25% and 75% say the most. The Elos from the single levels should agree within their
+   intervals; if they rise or fall steadily with the level, quote all three.
+
+---
+
 ## Tests
 
 ```bash
@@ -129,16 +171,16 @@ chessai/            Python package (pip install -e .)
 ├── selfplay/       # Self-play workers and stage
 ├── training/       # Trainer, auxiliary labels, training stage
 ├── evaluation/     # Stockfish and arena matches, probes, promotion gate
-├── pipeline/       # main.py: the training loop; resume state; metrics
+├── pipeline/       # main.py: the training loop; resume state; metrics; machine reports
 ├── config.py       # Settings: configs/base.env and the environment
 └── utils/          # Paths, process helpers
-configs/            Settings: base.env, vast.env, smoke.env
-scripts/            Training launcher, model download, smoke tests
+configs/            Settings: base.env, vast.env, smoke.env; the reference machine
+scripts/            Training launcher, machine report, model download, smoke tests
 tools/              Elo, data checks, diagnostics, openings, play scripts
 tests/              pytest suite and recorded baselines
 notebooks/          Pretraining notebook (historical)
 assets/             Opening suite, Elo anchors
-results/            metrics.json, evaluation games, plots
+results/            metrics.json, evaluation games, plots, machine reports, calibrated Elos
 third_party/        BayesElo source
 data/self_play/     Generated training data (.npz)
 models/, logs/      Checkpoints and training logs (not in git)
