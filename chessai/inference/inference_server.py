@@ -65,7 +65,8 @@ class InferenceServer:
         # DEFAULT stream, NOT `stream`, so without this it can copy BEFORE the compute finishes
         # → ~5% non-deterministic / wrong leaf evals (verified: self-inconsistent reads). Wait
         # for the producing stream first.
-        stream.synchronize()
+        if stream is not None:
+            stream.synchronize()
         pol = pol_gpu.cpu()
         val = val_gpu.cpu()
         del pol_gpu, val_gpu
@@ -92,7 +93,9 @@ class InferenceServer:
 
     def _serve(self):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.streams = [torch.cuda.Stream() for _ in range(self.num_streams)]
+        # Without a GPU there are no streams: torch.cuda.stream(None) does nothing, and a batch is done when the model
+        # returns.
+        self.streams = [torch.cuda.Stream() if self.device.type == "cuda" else None for _ in range(self.num_streams)]
         self.current_stream_idx = 0
 
         # One pinned staging buffer per stream, plus a lock per stream. The buffer alone is NOT

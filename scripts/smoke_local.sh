@@ -2,8 +2,8 @@
 # =============================================================================
 # smoke_local.sh — the real main.py pipeline, end to end, at toy size.
 #
-# Two iterations of self-play → training → evaluation in a few minutes. Needs a
-# CUDA GPU: InferenceServer creates torch.cuda streams unconditionally.
+# Two iterations of self-play → training → evaluation in a few minutes. Uses the
+# GPU if there is one; on the CPU it takes longer.
 #
 # Everything it writes goes to the output directory, laid out like the repo
 # (chessai/utils/paths.py). Nothing in the repo is written.
@@ -20,8 +20,6 @@ PYTHON="${PYTHON:-python3}"
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 # ── Preconditions ─────────────────────────────────────────────────────────────
-"$PYTHON" -c "import torch, sys; sys.exit(not torch.cuda.is_available())" \
-  || die "no CUDA GPU: the inference server (inference_server.py) cannot run on CPU"
 export STOCKFISH_PATH="${STOCKFISH_PATH:-$HOME/.local/bin/stockfish}"
 [[ -x "$STOCKFISH_PATH" ]] || die "Stockfish 16 not found at $STOCKFISH_PATH (scripts/build_stockfish.sh builds it)"
 [[ -x "$REPO/third_party/BayesElo/bayeselo" ]] || die "third_party/BayesElo/bayeselo is not built"

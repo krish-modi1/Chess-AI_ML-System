@@ -84,7 +84,7 @@ pytest -m "not slow"        # fast tests, about a minute
 pytest                      # everything; the slow tests run the two scripts below
 bash scripts/smoke_test.sh  # checks every layer, including the files and models on this machine
 scripts/build_stockfish.sh  # once: Stockfish 16 in ~/.local/bin. Every match needs exactly this version
-scripts/smoke_local.sh      # two tiny iterations of the real pipeline; needs a GPU, Stockfish and BayesElo
+scripts/smoke_local.sh      # two tiny iterations of the real pipeline; needs Stockfish and BayesElo
 ```
 
 Tests that need a GPU, Stockfish or the champion are skipped where those are missing. The markers `slow`, `gpu`,

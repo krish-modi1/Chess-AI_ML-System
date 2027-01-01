@@ -54,7 +54,6 @@ if __name__ == "__main__":
     run_phase_with_broken_server(sys.argv[1])
 
 
-@pytest.mark.gpu
 @pytest.mark.parametrize("how, expected", [
     ("fails", ["batch failed on purpose", "RuntimeError"]),
     ("goes quiet", ["No game finished and no batch was processed", "_get_inference_result", "in loop"]),
@@ -63,8 +62,8 @@ def test_self_play_stops_with_an_error(how, expected, tmp_path):
     import common
     settings = dict(line.split("#")[0].strip().split("=") for line in open(common.ROOT / "configs/smoke.env")
                     if line.strip() and not line.startswith("#"))
-    env = {k: v for k, v in os.environ.items() if k != "CUDA_VISIBLE_DEVICES"}    # common.py hides the GPU
-    env.update(settings, SELFPLAY_STALL_MINUTES="0.5", PYTHONPATH=str(common.ROOT), DATA_DIR=str(tmp_path / "data"),
+    env = dict(os.environ, **settings)    # on the CPU: common.py hides the GPU
+    env.update( SELFPLAY_STALL_MINUTES="0.5", PYTHONPATH=str(common.ROOT), DATA_DIR=str(tmp_path / "data"),
                MODEL_DIR=str(tmp_path / "models"), LOG_DIR=str(tmp_path / "logs"))
     run = subprocess.Popen([sys.executable, __file__, how], cwd=tmp_path, env=env, start_new_session=True,
                            stdout=open(tmp_path / "out.txt", "w"), stderr=subprocess.STDOUT)

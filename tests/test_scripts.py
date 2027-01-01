@@ -33,7 +33,6 @@ def test_inference_transport(workers):
 
 
 @pytest.mark.slow
-@pytest.mark.gpu
 @pytest.mark.stockfish
 def test_smoke_loop(tmp_path):
     """Two toy iterations of the real pipeline, then the autopsy on the second."""
