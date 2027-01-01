@@ -101,6 +101,7 @@ for it in range(1, iterations + 1):
     losses = {k: m.get(k) for k in ("policy_loss", "value_loss", "val_policy_loss", "val_value_loss", "kl_anchor", "grad_norm")}
     need(all(v is not None and math.isfinite(v) for v in losses.values()), f"iteration {it}: missing or non-finite loss")
     print("  training:  ", ", ".join(f"{k} {v}" if v is None else f"{k} {v:.4f}" for k, v in losses.items()))
+    need(os.path.exists(f"results/machines/{m.get('machine_report')}.json"), f"iteration {it}: no machine report")
     need("search_kl" in m and "value_acc_cand" in m, f"iteration {it}: a probe produced no markers")
     pgns = glob.glob(f"results/pgn/iter_{it}_*.pgn")
     played = sum(open(p).read().count("[Result ") for p in pgns)

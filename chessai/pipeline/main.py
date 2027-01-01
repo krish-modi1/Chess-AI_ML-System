@@ -27,6 +27,7 @@ from chessai.evaluation.match import require_stockfish
 from chessai.evaluation.phase import evaluate_candidate, record_evaluation
 from chessai.evaluation.sims_diagnostic import run_sims_diagnostic
 from chessai.model.checkpoints import _promote_best, require_champion
+from chessai.pipeline.machine import machine_report
 from chessai.pipeline.metrics_logger import MetricsLogger
 from chessai.pipeline.run_state import PHASES, newest_iteration, resume_point, save_phase
 from chessai.selfplay.phase import run_self_play_phase
@@ -96,7 +97,9 @@ def run_iteration(it, start_phase, losses, killer):
         print(f"\nITERATION {it} - PHASE 3: EVALUATION SKIPPED (SKIP_EVAL=1)")
     else:
         with stage(it, 3, "EVALUATION", killer):
+            report_id = machine_report()    # first, while the CPU is idle
             evaluation = evaluate_candidate(it)
+            evaluation["markers"] = {**(evaluation["markers"] or {}), "machine_report": report_id}
             if evaluation["promote"]:
                 _promote_best()
             record_evaluation(it, evaluation, MetricsLogger(), *losses)
@@ -142,6 +145,7 @@ def main():
     print(f"Data: {DATA_DIR} | Models: {MODEL_DIR}")
     print(f"Workers: {NUM_WORKERS} | Sims: {SIMULATIONS} | Batch: {WORKER_BATCH_SIZE}")
     print("=" * 60)
+    machine_report()
     losses = (float(saved.get("p_loss") or 0.0), float(saved.get("v_loss") or 0.0), saved.get("train_metrics") or {})
 
     killer = GracefulKiller()
