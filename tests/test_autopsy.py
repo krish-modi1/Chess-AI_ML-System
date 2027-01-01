@@ -1,5 +1,4 @@
 """tools/data_checks/autopsy.py must pass a clean game and notice each kind of damage."""
-import collections
 import sys
 
 import common
@@ -9,6 +8,7 @@ from chessai.training.aux_labels import derive_aux_labels
 from chessai.training import trainer
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
+from chessai.search.mcts_worker_cpp import cpp_board
 
 import autopsy
 
@@ -16,12 +16,11 @@ import autopsy
 @pytest.fixture
 def game():
     """Fool's mate, saved the way self-play does it. Black mates on the last stored row."""
-    board, hist, states, policies = ChessGame(), collections.deque(maxlen=7), [], []
+    board, states, policies = ChessGame(), [], []
     for uci in "f2f3 e7e5 g2g4 d8h4".split():
-        states.append(board.to_tensor(list(hist)))
+        states.append(cpp_board(board.board).to_tensor())
         policies.append(np.eye(1, 4672, move_to_index(uci), dtype=np.float32)[0])
         assert board.push(uci)
-        hist.appendleft(board.board.copy())
     states, policies, values = np.array(states), np.array(policies), np.array([2, 0, 2, 0], np.int8)
     material, plies_left, reply = derive_aux_labels(states, policies)
     return dict(states=states, policies=policies, values=values, qvals=np.zeros(4, np.float32),

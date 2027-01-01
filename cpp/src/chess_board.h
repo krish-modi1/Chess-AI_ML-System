@@ -27,7 +27,17 @@ public:
     float turn_player() const;
     float get_reward_for_turn(float turn_player_val) const;
 
-    // The network's input, (120, 8, 8). ChessGame.to_tensor() in chessai/game/chess_env.py describes the planes.
+    // The network's input, float32 (120, 8, 8) as [plane, rank, file]. The only encoder: search and training data
+    // both use it.
+    //   14k + 0..5, 6..11   frame k: white and black P N B R Q K
+    //   14k + 12, 13        frame k: 1 if that position had occurred 2+, 3+ times in the game
+    //   112..115            castling rights: white K, white Q, black K, black Q
+    //   116                 en passant square, after any double push
+    //   117                 1 = black to move
+    //   118, 119            halfmove clock / 100 and fullmove number / 400, both capped at 1
+    // Frame 0 is the position, frame 1 repeats it, frames 2-7 are the 6 positions before it. The network has been
+    // trained on that layout from the start, so the duplicate stays. For the same reason the starting position is
+    // never a history frame. Missing frames are zero.
     py::array_t<float> to_tensor() const;
 
     std::string fen() const;

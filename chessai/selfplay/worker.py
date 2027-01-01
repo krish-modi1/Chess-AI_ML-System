@@ -1,5 +1,4 @@
 """One self-play worker process: plays games against itself and saves each as an .npz."""
-import collections
 import gc
 import os
 import time
@@ -13,7 +12,7 @@ from chessai.config import (
 from chessai.game.chess_env import ChessGame
 from chessai.game.openings import OPENING_BOOK
 from chessai.inference.inference_server import InferenceServerError
-from chessai.search.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board
 from chessai.training.aux_labels import derive_aux_labels
 from chessai.utils.paths import DATA_DIR
 from chessai.utils.process import setup_child_logging
@@ -73,9 +72,6 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
         game = ChessGame()
         game_data = []
         forced_draw = False
-        # Per-game position history: chess.Board copies, most recent first.
-        # Populated before each search so the NN sees the last 7 board states.
-        position_history = collections.deque(maxlen=7)
 
         # Reset MCTS tree cache at game start so we never carry state across games.
         worker.reset_cache()
@@ -99,15 +95,13 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                     # plies used to be pushed UNRECORDED → book games were missing their opening from the
                     # npz; now the WHOLE game is saved. use_dirichlet=False → a clean target (the book
                     # already supplies the exploration; play is forced, so no root noise is needed).
-                    history_snapshot = list(position_history)
                     _, mcts_policy = worker.search(game, temperature=0.0, use_dirichlet=False)
                     current_turn = game.turn_player
-                    state_tensor = game.to_tensor(history_snapshot)
+                    state_tensor = cpp_board(game.board).to_tensor()
                     if not game.push(u):
                         print(f" [Worker {worker_id}] ⚠️ book move {u} rejected ({opening}) — ending opening")
                         break
                     worker.advance_root(u)
-                    position_history.appendleft(game.board.copy())
                     game_data.append({
                         "state": state_tensor,
                         "policy": mcts_policy,
@@ -142,9 +136,6 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                 else:
                     is_full = True
 
-                # position_history is appended AFTER game.push() below, so from move 2 on
-                # history_snapshot[0] IS the current board: see ChessGame.to_tensor.
-                history_snapshot = list(position_history)
                 best_move, mcts_policy = worker.search(
                     game, temperature=current_temp, use_dirichlet=is_full
                 )
@@ -167,7 +158,7 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                 # Capture state and turn BEFORE push — MCTS searched this position.
                 # Storing post-push state would mismatch the policy targets.
                 current_turn = game.turn_player
-                state_tensor = game.to_tensor(history_snapshot)
+                state_tensor = cpp_board(game.board).to_tensor()
 
                 # Advance tree cache to the played move before the next search.
                 # This retains the explored subtree, saving redundant simulations.
@@ -181,9 +172,6 @@ def run_worker_batch(worker_id, input_queue, output_queue, game_limit, iteration
                     worker.reset_cache()
                     game_aborted = True
                     break
-
-                # Update history with the committed board for the next move's search
-                position_history.appendleft(game.board.copy())
 
                 if is_full:   # playout-cap: only full-search positions enter the training data
                     game_data.append({

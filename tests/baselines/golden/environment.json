@@ -1,12 +1,12 @@
 {
  "board_planes": {
-  "commit": "242bf466b6a4b6f61403751234ab0b60d255bf89",
+  "commit": "79e9090349d4dd70de83343bcdf505698311221b",
   "python": "3.12.3",
   "torch": "2.9.0+cu126",
   "numpy": "1.26.4",
   "chess": "1.11.2",
   "cpu": "AMD Ryzen 9 6900HS with Radeon Graphics",
-  "cpp_module_sha256": "50c3de4ab5d68e8e0d5d868d42126d2542bdd769d385cf6125dae206df4c5fd0"
+  "cpp_module_sha256": "524dcf6bb0c67a88816c7731deb6d827f02f260a8a546c7ba57cfde926e9fe42"
  },
  "move_indices": {
   "commit": "242bf466b6a4b6f61403751234ab0b60d255bf89",

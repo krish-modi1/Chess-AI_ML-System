@@ -343,7 +343,7 @@ def check(name, fn):
         print(f"FAIL: {name} | {str(e).replace(chr(10),' ')[:120]}")
 
 from chessai.game.chess_env import ChessGame
-import chess
+from chessai.search.mcts_worker_cpp import cpp_board
 
 game = ChessGame()
 
@@ -352,8 +352,8 @@ check("initial position: 20 legal moves",
     lambda: None if len(game.legal_moves()) == 20
             else (_ for _ in ()).throw(Exception(f"got {len(game.legal_moves())}")))
 
-# to_tensor() without history
-t = game.to_tensor()
+# The network's input at the starting position
+t = cpp_board(game.board).to_tensor()
 check("to_tensor() shape is (120, 8, 8)",
     lambda: None if t.shape == (120, 8, 8)
             else (_ for _ in ()).throw(Exception(f"got {t.shape}")))
@@ -373,10 +373,12 @@ check("castling plane 115 (BQ) = 1.0 at start",
 check("side-to-move plane 117 = 0.0 (White) at start",
     lambda: None if t[117].max() == 0.0 else (_ for _ in ()).throw(Exception(f"plane117={t[117].max()}")))
 
-# to_tensor() with history
-boards = [chess.Board()] * 3
-t_hist = game.to_tensor(history=boards)
-check("to_tensor(history=3 boards) shape is (120, 8, 8)",
+# The network's input after some moves
+later = ChessGame()
+for uci in ("e2e4", "e7e5"):
+    later.push(uci)
+t_hist = cpp_board(later.board).to_tensor()
+check("to_tensor() shape after two moves is (120, 8, 8)",
     lambda: None if t_hist.shape == (120, 8, 8)
             else (_ for _ in ()).throw(Exception(f"got {t_hist.shape}")))
 check("history planes 14-27 non-zero (history frame 1 populated)",
@@ -885,9 +887,9 @@ src_absent "trainer.py: no ExponentialLR"            "chessai/training/trainer.p
 src_check  "trainer.py: saves scheduler_state_dict"  "chessai/training/trainer.py" 'scheduler_state_dict'
 src_check  "trainer.py: AMP uses torch.amp.autocast" "chessai/training/trainer.py" 'torch\.amp\.autocast'
 
-# chess_env.py: 120-plane encoding
-src_check "chess_env.py: to_tensor accepts history param" "chessai/game/chess_env.py" 'def to_tensor.*history'
-src_check "chess_env.py: 120 planes defined"              "chessai/game/chess_env.py" '120'
+# One encoder, 120 planes
+src_absent "chess_env.py: no second encoder"     "chessai/game/chess_env.py" 'def to_tensor'
+src_check  "chess_board.cpp: 120 planes defined" "cpp/src/chess_board.cpp" '120, 8, 8'
 
 # cnn.py: 120 input channels
 src_check "cnn.py: input_channels = 120" "chessai/model/cnn.py" 'input_channels = 120'

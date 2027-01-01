@@ -177,13 +177,15 @@ def check_game(path):
                     fails["history has a frame for every earlier ply, and no others"] += 1
                 elif expected and not np.array_equal(seen.setdefault(int(shown), pieces[i, k]), pieces[i, k]):
                     fails["history frames match the game's earlier positions"] += 1
-        # KNOWN, audit 4.1: C++ marks repetitions in history frames, the stored planes never do.
-        check("history repetition planes are empty (documented convention)", ~frames[:, 1:, 12:].any(axis=(1, 2, 3, 4)))
-        first = {}
-        for x in sorted(seen):
-            first.setdefault((x % 2, seen[x].tobytes()), x)
-        repeated = {x for x in seen if first[(x % 2, seen[x].tobytes())] < x}
-        known["4.1"] = sum(any(ply[i] - k + 1 in repeated for k in range(1, 8)) for i in range(n))
+        # A history frame must carry the repetition marks which that position has in its own row, if it has one.
+        marks = frames[:, :, 12:].max(axis=(3, 4))
+        own = {int(x): marks[i, 0] for i, x in enumerate(ply)}
+        differ = np.array([any(not np.array_equal(own.get(int(ply[i]) - k + 1, marks[i, k]), marks[i, k])
+                               for k in range(1, 8) if filled[i, k]) for i in range(n)])
+        if marks[:, 1:].any():
+            check("history repetition planes match the position's own", ~differ)
+        else:
+            known["4.1"] = int(differ.sum())    # games saved before the C++ encoder never have the marks
 
     # ── Aux labels ──
     if all(k in d for k in ("material", "plies_left", "reply")):

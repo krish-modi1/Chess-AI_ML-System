@@ -21,14 +21,14 @@ import torch.nn.functional as F
 from chessai.model.checkpoints import load_checkpoint
 from chessai.game.chess_env import ChessGame
 from chessai.game.move_encoding import move_to_index
-from chessai.search.mcts_worker_cpp import MCTSWorker
+from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board
 
 
 @torch.no_grad()
 def raw_eval(model, fen, device):
     """Return (policy_probs[4672], wdl_probs[3]) for the side to move."""
     game = ChessGame(fen=fen)
-    t = torch.from_numpy(game.to_tensor()).unsqueeze(0).to(device)
+    t = torch.from_numpy(cpp_board(game.board).to_tensor()).unsqueeze(0).to(device)
     pol_logits, val_logits = model(t)
     pol = F.softmax(pol_logits.float(), dim=1)[0].cpu().numpy()
     wdl = F.softmax(val_logits.float(), dim=1)[0].cpu().numpy()

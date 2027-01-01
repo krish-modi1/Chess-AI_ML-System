@@ -47,7 +47,7 @@ from chessai.training import trainer  # noqa: E402
 from chessai.training.aux_labels import derive_aux_labels  # noqa: E402
 from chessai.game.chess_env import ChessGame  # noqa: E402
 from chessai.model.cnn import ChessCNN  # noqa: E402
-from chessai.search.mcts_worker_cpp import MCTSWorker  # noqa: E402
+from chessai.search.mcts_worker_cpp import MCTSWorker, cpp_board  # noqa: E402
 from chessai.game.move_encoding import move_to_index  # noqa: E402  (the Python port of cpp/src/mcts_engine.h)
 
 torch.set_num_threads(1)
@@ -60,24 +60,17 @@ MCTS_SIMS = 64
 
 
 def replay(case):
-    """Play a case on both encoders' boards. The Python history follows self-play: appended AFTER each push."""
+    """Play a case on both boards."""
     py = ChessGame(fen=case["fen"])
     cpp = mcts_engine_cpp.ChessBoard(case["fen"]) if case["fen"] else mcts_engine_cpp.ChessBoard()
-    py_hist = collections.deque(maxlen=7)
     for uci in case["moves"].split():
         assert py.push(uci) and cpp.push(uci), f"{case['name']}: illegal move {uci}"
-        py_hist.appendleft(py.board.copy())
-    return py, list(py_hist), cpp
+    return py, cpp
 
 
 def board_planes():
-    """{'py/<case>' and 'cpp/<case>': (120, 8, 8) planes}"""
-    out = {}
-    for case in CASES:
-        py, py_hist, cpp = replay(case)
-        out[f"py/{case['name']}"] = py.to_tensor(py_hist)
-        out[f"cpp/{case['name']}"] = cpp.to_tensor()
-    return out
+    """{case: (120, 8, 8) planes}"""
+    return {case["name"]: replay(case)[1].to_tensor() for case in CASES}
 
 
 def _no_network(leaves):
@@ -92,7 +85,7 @@ def move_indices():
     """
     out = {}
     for case in CASES:
-        py, _, cpp = replay(case)
+        py, cpp = replay(case)
         table = {}
         for uci in sorted(py.legal_moves()):
             idx = move_to_index(uci)
@@ -116,7 +109,7 @@ def seeded_network(seed=0):
 def network_outputs(model):
     """All five heads on fixed planes. Input comes from the golden file, so an encoder change can't leak in."""
     planes = np.load(GOLDEN / "board_planes.npz")
-    x = torch.from_numpy(np.stack([planes[f"cpp/{n}"] for n in NETWORK_CASES]))
+    x = torch.from_numpy(np.stack([planes[n] for n in NETWORK_CASES]))
     with torch.no_grad():
         heads = model(x, with_aux=True)
     return {n: h.numpy() for n, h in zip(("policy", "value", "material", "plies", "reply"), heads)}
@@ -144,7 +137,7 @@ def mcts_result(model):
     """Visit counts and root value: no noise, no random moves, one thread."""
     out = {}
     for case in (c for c in CASES if c["name"] in MCTS_CASES):
-        py, _, _ = replay(case)
+        py, _ = replay(case)
         worker = MCTSWorker(0, None, None, simulations=MCTS_SIMS, batch_size=8, seed=0)
         # temperature 1 returns visits / total; the played move is sampled from it with the fixed seed.
         move, policy = worker.search_direct(py, model, temperature=1.0, use_dirichlet=False)
@@ -169,7 +162,7 @@ def mcts_deep_result():
     """A seeded random network searches almost uniformly, so also pin a deep, peaked tree and its reuse."""
     out = {}
     for case in (c for c in CASES if c["name"] in MCTS_CASES):
-        _, _, board = replay(case)
+        _, board = replay(case)
         engine, moves = mcts_engine_cpp.MCTSEngine(1200, 8), []
         for _ in range(4):
             prior, value = _hash_evaluator([board])
@@ -187,15 +180,14 @@ def mcts_deep_result():
 def _synthetic_game():
     """Four positions of a fixed line, in exactly the format self-play saves."""
     rng = np.random.default_rng(0)
-    game, hist, states, policies = ChessGame(), collections.deque(maxlen=7), [], []
+    game, states, policies = ChessGame(), [], []
     for uci in "e2e4 c7c5 g1f3 d7d6".split():
-        states.append(game.to_tensor(list(hist)))
+        states.append(cpp_board(game.board).to_tensor())
         policy = np.zeros(4672, np.float32)
         legal = [move_to_index(m) for m in sorted(game.legal_moves())]
         policy[legal] = rng.dirichlet(np.ones(len(legal)))
         policies.append(policy)
         game.push(uci)
-        hist.appendleft(game.board.copy())
     states, policies = np.array(states), np.array(policies)
     values = np.array([0, 2, 0, 2], np.int8)
     material, plies_left, reply = derive_aux_labels(states, policies)

@@ -9,7 +9,7 @@ together with that change, and log it in `CHANGELOG.md`.
 
 | File in `golden/` | Contents | Comparison |
 |---|---|---|
-| `board_planes.npz` | 120 input planes for the 50 positions in `cases.json`, from the Python and the C++ encoder | exact |
+| `board_planes.npz` | 120 input planes for the 50 positions in `cases.json`, from the C++ encoder | exact |
 | `move_indices.json` | Policy index of every legal move in those positions (1,155 moves), checked both ways against C++ | exact |
 | `network.npz` | All five heads of `ChessCNN`, seed 0, on six positions | 1e-6 |
 | `mcts.json` | Visits, played move and root value: seeded network, 64 simulations, no noise | exact |
@@ -22,7 +22,7 @@ together with that change, and log it in `CHANGELOG.md`.
 constant passes `mcts.json` and fails `mcts_deep.json`.
 
 `cases.json` holds the positions: hand-picked FENs, short opening lines, and prefixes of games from a committed
-evaluation PGN. Cases with moves carry history the way self-play builds it.
+evaluation PGN. Cases with moves have history frames.
 
 ## Regenerating
 
