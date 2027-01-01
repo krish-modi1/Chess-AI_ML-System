@@ -142,6 +142,26 @@ def _champ_sf_score(iteration):
     return wr, elo, elo_hi
 
 
+def gate_decision(cand_wr, cand_elo, champ_wr, champ_elo, champ_hi):
+    """(promote, reason) from the two Stockfish matches. The champion stays unless the candidate is clearly better:
+      - a match without a result, or a candidate that scored 0: no
+      - both Elos measured: yes if the candidate's is above the upper end of the champion's 95% interval. Comparing
+        with the champion's Elo itself promoted coin flips (iterations 103-107: 4 promotions, and no gain)
+      - a sweep has no Elo. If either side scored 0% or 100%: yes if the candidate's win rate is higher
+    A tie is not higher, so it keeps the champion."""
+    if cand_wr is None or champ_wr is None:
+        return False, "a Stockfish match gave no result"
+    rates = f"win rate {cand_wr:.1%} against the champion's {champ_wr:.1%}"
+    if cand_wr == 0:
+        return False, f"the candidate scored nothing ({rates})"
+    if cand_elo is not None and champ_elo is not None:
+        return cand_elo > champ_hi, (f"candidate Elo {cand_elo:.0f}, champion {champ_elo:.0f}, needed more than "
+                                     f"{champ_hi:.0f} ({rates})")
+    if cand_wr == 1 or champ_wr in (0, 1):
+        return cand_wr > champ_wr, f"no Elo after a sweep, so the higher win rate decides: {rates}"
+    return False, f"BayesElo gave no rating ({rates})"
+
+
 def evaluate_candidate(iteration):
     """Probe the candidate, play it, and decide whether it replaces the champion. Changes no model.
     Returns the decision and scores; record_evaluation() needs them after the promotion."""
@@ -171,42 +191,16 @@ def evaluate_candidate(iteration):
 
     # 2. PROMOTION GATE.
     if sf_gate:
-        # GROUND-TRUTH gate: promote iff the candidate is >= the champion in ANCHORED Elo vs a neutral
-        # Stockfish. We gate on Elo (not raw win rate) because the SF anchor is RAISED as the net gets
-        # stronger — a WR vs SF-2500 is not comparable to a WR vs SF-2300, but the BayesElo-anchored
-        # Elo is. (This is what silently broke the gate: the champ was cached at 2300 while the cand ran
-        # at 2500, so raw-WR falsely rejected a stronger candidate.) champ is re-measured whenever the
-        # anchor changes, so both sides are always scored at the SAME SF. Ties promote.
+        # GROUND-TRUTH gate: both networks play the same neutral Stockfish, and gate_decision() compares the
+        # results. The champion is measured again whenever the anchor changes, so both always met the SAME SF.
         print(f" [SF-gate] gating vs SF-{STOCKFISH_ELO}: candidate ({STOCKFISH_GAMES} games) vs cached champion baseline")
         cleanup_memory()
         champ_wr, champ_elo, champ_hi = _champ_sf_score(iteration)   # re-measures on best_model OR anchor change
         cleanup_memory()
         cand_wr, cand_elo, _ = _sf_eval(CANDIDATE_MODEL, iteration, "cand")
-        if champ_wr is None or cand_wr is None:
-            print(" [SF-gate] ⚠️ a Stockfish match failed — NO promotion this iter (safe default).")
-            est_elo = champ_elo
-            promote = False
-        elif cand_elo is not None and champ_elo is not None:
-            # Promote only when the candidate is CLEARLY better: its Elo must clear the champion's
-            # BayesElo CI UPPER bound, not merely tie the point estimate. A >= point-estimate gate
-            # promoted coin-flips (it103-107: 4 promotions in 5 iters, all marginal, champion flat at
-            # ~2470) — at parity, half of equal-strength candidates clear the bar by noise alone. This
-            # bar is self-calibrating: more games → tighter CI → smaller edge required.
-            bar = champ_hi if champ_hi is not None else champ_elo   # CI missing → fall back to point est
-            promote = cand_elo > bar
-            verb = "⭐ PROMOTED" if promote else "rejected"
-            print(f" [SF-gate] {verb} — cand Elo {cand_elo:.0f} {'>' if promote else '<='} champ CI-upper "
-                  f"{bar:.0f} (champ Elo {champ_elo:.0f})  (WR {cand_wr*100:.1f}% vs {champ_wr*100:.1f}%)")
-        else:
-            # A 0%/100% sweep left one Elo unbounded (None). Both sides are at the SAME anchor, so raw WR
-            # is a valid tiebreak here (e.g. cand swept 100% → clearly promote & time to raise the anchor).
-            promote = cand_wr >= champ_wr
-            print(f" [SF-gate] {'⭐ PROMOTED' if promote else 'rejected'} (Elo unbounded — sweep) — "
-                  f"cand {cand_wr*100:.1f}% {'>=' if promote else '<'} champ {champ_wr*100:.1f}% vs SF")
-        if promote:
-            est_elo = cand_elo if cand_elo is not None else champ_elo   # candidate is now the champion
-        elif champ_wr is not None:
-            est_elo = champ_elo
+        promote, reason = gate_decision(cand_wr, cand_elo, champ_wr, champ_elo, champ_hi)
+        print(f" [SF-gate] {'⭐ PROMOTED' if promote else 'rejected'}: {reason}")
+        est_elo = cand_elo if promote else champ_elo    # the Elo of whoever is champion now, None if not measurable
         # Record the SF-gate A/B scores into metrics.json (via probe markers) so the gate decision is
         # trackable per-iter alongside the diagnostic arena WR. est_elo already carries the champion's Elo.
         gate_markers = {"sf_gate_champ_wr": None if champ_wr is None else round(champ_wr, 4),
