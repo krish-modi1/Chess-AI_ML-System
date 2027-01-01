@@ -5,6 +5,7 @@ inference server. Networks search as in training (same history, same FPU, both b
 noise and always play the most visited move. Stockfish is version 16 at a limited strength, or an error.
 """
 import multiprocessing as mp
+import os
 import queue
 import time
 from dataclasses import dataclass, field
@@ -32,11 +33,18 @@ class SearchPlayer:
 
     def start_game(self):
         self.worker.reset_cache()
+        self.seconds_used = self.turns = 0
 
     def move(self, game):
-        if self.model is None:
-            return self.worker.search(game, temperature=self.temperature, use_dirichlet=False)[0]
-        return self.worker.search_direct(game, self.model, temperature=self.temperature, use_dirichlet=False)[0]
+        started = time.perf_counter()
+        search, model = (self.worker.search, ()) if self.model is None else (self.worker.search_direct, (self.model,))
+        move = search(game, *model, temperature=self.temperature, use_dirichlet=False)[0]
+        self.seconds_used += time.perf_counter() - started
+        self.turns += 1
+        return move
+
+    def usage(self):
+        return {"seconds": round(self.seconds_used, 2), "moves": self.turns}
 
     def played(self, uci):
         self.worker.advance_root(uci)
@@ -45,18 +53,23 @@ class SearchPlayer:
         pass
 
 
+class OutOfTime(Exception):
+    """A player with a clock used more time than it had left, and loses the game."""
+
+
 class StockfishPlayer:
     """Stockfish 16 limited to `elo` (UCI_Elo). Per move it gets `nodes`, or its share of `clock` = (seconds, increment)
-    for the whole game, or `seconds`. elo=None plays at full strength and is only accepted with `nodes`."""
+    for the whole game, or `seconds`. elo=None plays at full strength and is only accepted with `nodes`. It runs on one
+    thread with `hash_mb` of memory for its table."""
 
-    def __init__(self, elo, nodes=0, seconds=0.1, clock=None, path=STOCKFISH_PATH):
+    def __init__(self, elo, nodes=0, seconds=0.1, clock=None, path=STOCKFISH_PATH, hash_mb=16):
         if elo is None and not nodes:
             raise ValueError("refusing to play against Stockfish without a limit: give an Elo or a number of nodes")
         self.nodes, self.seconds, self.clock = nodes, seconds, clock
         self.engine = open_stockfish(path)
         if elo is not None:
             try:
-                self.engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo})
+                self.engine.configure({"UCI_LimitStrength": True, "UCI_Elo": elo, "Threads": 1, "Hash": hash_mb})
             except chess.engine.EngineError:
                 self.close()
                 raise
@@ -64,6 +77,8 @@ class StockfishPlayer:
     def start_game(self):
         self.left = self.clock[0] if self.clock else None
         self.game = object()    # python-chess sends ucinewgame when this changes
+        self.seconds_used = self.turns = 0
+        self.cpu_before = self._cpu_seconds()
 
     def move(self, game):
         if self.nodes:
@@ -76,9 +91,25 @@ class StockfishPlayer:
             limit = chess.engine.Limit(time=self.seconds)
         started = time.perf_counter()
         move = self.engine.play(game.board, limit, game=self.game).move
+        used = time.perf_counter() - started
+        self.seconds_used += used
+        self.turns += 1
         if self.clock:
-            self.left = max(0.05, self.left - (time.perf_counter() - started) + increment)
+            if used > self.left:
+                raise OutOfTime
+            self.left += increment - used
         return move.uci()
+
+    def _cpu_seconds(self):
+        """Processor time of the engine so far."""
+        with open(f"/proc/{self.engine.transport.get_pid()}/stat") as f:
+            user, system = f.read().rsplit(")", 1)[1].split()[11:13]
+        return (int(user) + int(system)) / os.sysconf("SC_CLK_TCK")
+
+    def usage(self):
+        """cpu_seconds clearly below seconds: the machine was too busy to give Stockfish the time on its clock."""
+        return {"seconds": round(self.seconds_used, 2), "moves": self.turns,
+                "cpu_seconds": round(self._cpu_seconds() - self.cpu_before, 2)}
 
     def played(self, uci):
         pass
@@ -115,8 +146,8 @@ class Stopped(Exception):
 
 
 def play_game(white, black, max_moves, opening="", on_move=None, stop=None):
-    """Returns (game, result). A game that reaches max_moves plies is a draw. An illegal move is an error, so the game
-    counts nowhere. on_move(game, uci) is called before each move is played."""
+    """Returns (game, result). A game that reaches max_moves plies is a draw, and a player out of time loses. An illegal
+    move is an error, so the game counts nowhere. on_move(game, uci) is called before each move is played."""
     game = ChessGame()
     players = {chess.WHITE: white, chess.BLACK: black}
     for player in players.values():
@@ -126,7 +157,10 @@ def play_game(white, black, max_moves, opening="", on_move=None, stop=None):
         if stop is not None and stop.value:
             raise Stopped
         from_book = len(game.moves) < len(book)
-        uci = book[len(game.moves)] if from_book else players[game.board.turn].move(game)
+        try:
+            uci = book[len(game.moves)] if from_book else players[game.board.turn].move(game)
+        except OutOfTime:
+            return game, "0-1" if game.board.turn == chess.WHITE else "1-0"
         if on_move and not from_book:
             on_move(game, uci)
         if not game.push(uci):
@@ -153,6 +187,7 @@ class Stockfish:
     seconds: float = 0.1
     clock: tuple = None
     path: str = STOCKFISH_PATH
+    hash_mb: int = 16
 
 
 @dataclass
@@ -163,6 +198,7 @@ class Result:
     result: str
     capped: bool    # a draw because of the move limit
     moves: list = field(repr=False)
+    usage: tuple = field(default=(), repr=False)    # usage() of the first and of the second side
 
     @property
     def score(self):
@@ -180,7 +216,7 @@ def tally(results):
             "win_rate": sum(r.score for r in results) / n if n else 0.0}
 
 
-def _match_worker(worker_id, games, next_game, sides, max_moves, openings, stop, out):
+def _match_worker(worker_id, game_ids, next_game, sides, max_moves, openings, stop, out):
     """Plays the next game that no worker has taken, until none is left. The first side is White in the even games,
     and games 2k and 2k+1 share an opening."""
     setup_child_logging()
@@ -188,7 +224,8 @@ def _match_worker(worker_id, games, next_game, sides, max_moves, openings, stop,
         players = []
         for side, server in sides:
             if server is None:
-                players.append(StockfishPlayer(side.elo, side.nodes, side.seconds, side.clock, side.path))
+                players.append(StockfishPlayer(side.elo, side.nodes, side.seconds, side.clock, side.path,
+                                               side.hash_mb))
             else:
                 input_queue, output_queue, (inp, pol, val) = server
                 players.append(SearchPlayer(MCTSWorker(
@@ -197,10 +234,11 @@ def _match_worker(worker_id, games, next_game, sides, max_moves, openings, stop,
         first, second = players
         while True:
             with next_game.get_lock():
-                game_id = next_game.value
+                position = next_game.value
                 next_game.value += 1
-            if game_id >= games:
+            if position >= len(game_ids):
                 break
+            game_id = game_ids[position]
             first_is_white = game_id % 2 == 0
             opening = openings[game_id // 2 % len(openings)] if openings else ""
             try:
@@ -211,21 +249,25 @@ def _match_worker(worker_id, games, next_game, sides, max_moves, openings, stop,
             except Exception as e:
                 out.put(f"game {game_id} failed: {e!r}")
                 continue
-            out.put(Result(game_id, first_is_white, result, not game.is_over, game.moves))
+            capped = not game.is_over and len(game.moves) >= max_moves
+            out.put(Result(game_id, first_is_white, result, capped, game.moves, (first.usage(), second.usage())))
         for player in players:
             player.close()
     except Exception as e:
         print(f"❌ match worker {worker_id} failed: {e!r}")
 
 
-def run_match(first, second, games, workers, max_moves, label, openings=None, decided=None):
+def run_match(first, second, games, workers, max_moves, label, openings=None, decided=None, on_result=None):
     """Play `games` games between two sides (Network or Stockfish) and return the finished ones as Results.
 
-    decided(tally) may end the match early; games still running then are dropped. Games that fail are reported and
+    games is their number, or a list of game ids: the id decides the colours and the opening. on_result(result) is
+    called after each game. decided(tally) may end the match early; games still running then are dropped. Games that fail are reported and
     missing from the results. Raises if an inference server fails."""
     for side in (first, second):
         if isinstance(side, Stockfish):
             require_stockfish(side.path)
+    game_ids = list(range(games)) if isinstance(games, int) else list(games)
+    games = len(game_ids)
     workers = max(1, min(games, workers))
     servers, processes, results = [], [], []
     out, stop, next_game = mp.Queue(), mp.Value("i", 0), mp.Value("i", 0)
@@ -237,7 +279,7 @@ def run_match(first, second, games, workers, max_moves, label, openings=None, de
                 CUDA_TIMEOUT_INFERENCE) if isinstance(side, Network) else None)
         for i in range(workers):
             sides = [(side, s and (s[0].input_queue, s[2][i], s[3])) for side, s in zip((first, second), servers)]
-            p = mp.Process(target=_match_worker, args=(i, games, next_game, sides, max_moves, openings, stop, out))
+            p = mp.Process(target=_match_worker, args=(i, game_ids, next_game, sides, max_moves, openings, stop, out))
             p.start()
             processes.append(p)
 
@@ -260,6 +302,8 @@ def run_match(first, second, games, workers, max_moves, label, openings=None, de
                 print(f"[{label}] ❌ {item}")
                 continue
             results.append(item)
+            if on_result:
+                on_result(item)
             t = tally(results)
             print(f"[{label}] Game {item.game_id}: {item.result}{' (move limit)' if item.capped else ''} | "
                   f"{'White' if item.first_is_white else 'Black'} | Moves: {len(item.moves)}  ||  "
